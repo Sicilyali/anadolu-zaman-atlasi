@@ -1,0 +1,210 @@
+Byzantine Empire|Bizans|Konstantinopolis|28.976|41.012|by
+Eastern Roman Empire|Doğu Roma|Konstantinopolis|28.976|41.012|by
+Empire of Trebizond|Trabzon İmparatorluğu|Trabzon|39.72|41.004|tr
+Beylik of Isfendiyar|Candaroğulları|Kastamonu|33.78|41.38|ca
+Beylik of Dulkadir|Dulkadiroğulları|Elbistan|37.19|38.2|du
+Beylik of Karaman|Karamanoğulları|Lârende|33.22|37.18|kar
+Beylik of Karasi|Karesioğulları|Balıkesir|27.88|39.65|ka
+Beylik of Aydin|Aydınoğulları|Birgi|28.06|38.25
+Beylik of Hamid|Hamîdoğulları|Eğirdir|30.85|37.87
+Beylik of Menteshe|Menteşeoğulları|Beçin|27.78|37.27|mt
+Ramadanid Emirate|Ramazanoğulları|Adana|35.32|37|ra
+Germiyanids|Germiyanoğulları|Kütahya|29.98|39.42|ge
+Sultanate of Rum|Anadolu Selçukluları|Konya|32.49|37.87|sel
+Armenian Kingdom of Cilicia|Kilikya Ermeni Krallığı|Sis|35.815|37.443|kil
+Aq Qoyunlu|Akkoyunlular|Diyarbakır|40.23|37.91|aq
+Qara Qoyunlu|Karakoyunlular|Tebriz|46.29|38.08|qq
+Mamluk Sultanate|Memlük Sultanlığı|Kahire|31.24|30.04|mam
+Ilkhanate|İlhanlılar|Tebriz|46.29|38.08|ilk
+Kingdom of Georgia|Gürcistan Krallığı|Tiflis|44.8|41.69|geo
+Kingdom of Kartli|Kartli Krallığı|Tiflis|44.8|41.69
+Kingdom of Kartli-Kakheti|Kartli-Kaheti|Tiflis|44.8|41.69
+Kingdom of Imereti|İmereti Krallığı|Kutaisi|42.7|42.27
+Kingdom of Cyprus|Kıbrıs Krallığı|Lefkoşa|33.38|35.18|cy
+Kingdom of Hungary|Macaristan Krallığı|Budin|19.04|47.5|hun
+Kingdom of Bohemia|Bohemya Krallığı|Prag|14.42|50.08
+Republic of Venice|Venedik Cumhuriyeti|Venedik|12.34|45.44|ven
+Republic of Genoa|Ceneviz Cumhuriyeti|Cenova|8.93|44.41
+Republic of Ragusa|Ragusa Cumhuriyeti|Dubrovnik|18.11|42.64
+Papal States|Papalık Devleti|Roma|12.48|41.89
+Kingdom of Naples|Napoli Krallığı|Napoli|14.27|40.85
+Kingdom of the Two Sicilies|İki Sicilya Krallığı|Napoli|14.27|40.85
+Kingdom of Sicily|Sicilya Krallığı|Palermo|13.36|38.12
+Grand Duchy of Tuscany|Toskana Büyük Dukalığı|Floransa|11.25|43.77
+Republic of Florence|Floransa Cumhuriyeti|Floransa|11.25|43.77
+Kingdom of Sardinia|Sardinya Krallığı|Torino|7.68|45.07
+Kingdom of Italy|İtalya Krallığı|Roma|12.48|41.89
+Habsburg Monarchy|Habsburg Monarşisi|Viyana|16.37|48.21
+Austrian Empire|Avusturya İmparatorluğu|Viyana|16.37|48.21
+Austria-Hungary|Avusturya-Macaristan|Viyana|16.37|48.21
+Republic of Austria|Avusturya|Viyana|16.37|48.21
+Kingdom of Prussia|Prusya Krallığı|Berlin|13.4|52.52
+German Empire|Alman İmparatorluğu|Berlin|13.4|52.52
+Weimar Republic|Weimar Cumhuriyeti|Berlin|13.4|52.52
+Nazi Germany|Almanya|Berlin|13.4|52.52
+Duchy of Bavaria|Bavyera|Münih|11.58|48.14
+Kingdom of Bavaria|Bavyera Krallığı|Münih|11.58|48.14
+Kingdom of Saxony|Saksonya|Dresden|13.74|51.05
+Second Bulgarian Empire|İkinci Bulgar Devleti|Tırnova|25.62|43.08
+Principality of Bulgaria|Bulgaristan Prensliği|Sofya|23.32|42.7|bg
+Kingdom of Bulgaria|Bulgaristan Krallığı|Sofya|23.32|42.7|bg
+Kingdom of Romania|Romanya Krallığı|Bükreş|26.1|44.43|ro
+Principality of Wallachia|Eflak|Târgovişte|25.46|44.93
+Principality of Moldavia|Boğdan|Suceava|26.26|47.65
+Kingdom of Serbia|Sırbistan Krallığı|Belgrad|20.46|44.81
+Principality of Serbia|Sırbistan Prensliği|Belgrad|20.46|44.81
+Kingdom of Montenegro|Karadağ|Çetine|18.92|42.39
+Principality of Montenegro|Karadağ Prensliği|Çetine|18.92|42.39
+Kingdom of Yugoslavia|Yugoslavya Krallığı|Belgrad|20.46|44.81
+Kingdom of Greece|Yunanistan Krallığı|Atina|23.73|37.98|gr
+Albania|Arnavutluk|Tiran|19.82|41.33
+Grand Principality of Moscow|Moskova Büyük Knezliği|Moskova|37.62|55.75
+Tsardom of Russia|Rus Çarlığı|Moskova|37.62|55.75
+Russian Empire|Rus İmparatorluğu|St. Petersburg|30.31|59.94|rus
+Russian Republic|Rusya Cumhuriyeti|Petrograd|30.31|59.94
+Soviet Union|Sovyetler Birliği|Moskova|37.62|55.75|uss
+Kingdom of Poland|Polonya Krallığı|Krakov|19.94|50.06
+Polish-Lithuanian Commonwealth|Lehistan-Litvanya|Krakov|19.94|50.06
+Grand Duchy of Lithuania|Litvanya Büyük Dukalığı|Vilnius|25.28|54.68
+Second Polish Republic|Polonya|Varşova|21.01|52.23
+Duchy of Warsaw|Varşova Dukalığı|Varşova|21.01|52.23
+Kingdom of Spain|İspanya Krallığı|Madrid|-3.7|40.42
+Kingdom of Castile|Kastilya Krallığı|Toledo|-4.02|39.86
+Kingdom of Aragon|Aragon Krallığı|Zaragoza|-0.89|41.65
+Kingdom of Portugal|Portekiz Krallığı|Lizbon|-9.14|38.72
+Portuguese Republic|Portekiz|Lizbon|-9.14|38.72
+Kingdom of France|Fransa Krallığı|Paris|2.35|48.86
+First French Empire|Fransız İmparatorluğu|Paris|2.35|48.86
+Second French Empire|İkinci Fransız İmparatorluğu|Paris|2.35|48.86
+French Third Republic|Fransa|Paris|2.35|48.86
+Kingdom of England|İngiltere Krallığı|Londra|-0.13|51.51
+Kingdom of Great Britain|Büyük Britanya|Londra|-0.13|51.51
+United Kingdom|Birleşik Krallık|Londra|-0.13|51.51
+Kingdom of Scotland|İskoçya Krallığı|Edinburgh|-3.19|55.95
+Kingdom of Denmark|Danimarka|Kopenhag|12.57|55.68
+Denmark-Norway|Danimarka-Norveç|Kopenhag|12.57|55.68
+Kingdom of Sweden|İsveç|Stockholm|18.07|59.33
+Swedish Empire|İsveç İmparatorluğu|Stockholm|18.07|59.33
+Netherlands|Hollanda|Amsterdam|4.9|52.37
+Dutch Republic|Hollanda Cumhuriyeti|Lahey|4.3|52.08
+Kingdom of Belgium|Belçika|Brüksel|4.35|50.85
+Safavid Dynasty|Safevîler|Tebriz|46.29|38.08|saf
+Afsharid Iran|Afşarlar|Meşhed|59.61|36.29
+Qajar Dynasty|Kaçar İranı|Tahran|51.39|35.69|iran
+Pahlavi Dynasty|Pehlevî İranı|Tahran|51.39|35.69|pah
+Timurid Empire|Timurlular|Semerkant|66.97|39.65
+Golden Horde|Altın Orda|Saray|47.45|47.17|gold
+Crimean Khanate|Kırım Hanlığı|Bahçesaray|33.88|44.75|crime
+Khanate of Kazan|Kazan Hanlığı|Kazan|49.12|55.79
+Khanate of Khiva|Hive Hanlığı|Hive|60.36|41.38
+Khanate of Bukhara|Buhara Hanlığı|Buhara|64.42|39.77
+Emirate of Bukhara|Buhara Emirliği|Buhara|64.42|39.77
+Emirate of Afghanistan|Afganistan Emirliği|Kabil|69.19|34.53
+Kingdom of Afghanistan|Afganistan Krallığı|Kabil|69.19|34.53
+Mughal Empire|Babür İmparatorluğu|Agra|78.02|27.18
+Delhi Sultanate|Delhi Sultanlığı|Delhi|77.22|28.66
+British Raj|Britanya Hindistanı|Kalküta|88.36|22.57
+Yuan Dynasty|Yuan Hanedanı|Hanbalık|116.4|39.9
+Ming Dynasty|Ming Hanedanı|Nankin|118.79|32.06
+Qing Dynasty|Çing Hanedanı|Pekin|116.4|39.9
+Republic of China|Çin Cumhuriyeti|Pekin|116.4|39.9
+Joseon|Joseon|Hanyang|126.98|37.56
+Tokugawa Shogunate|Tokugawa Şogunluğu|Edo|139.75|35.68
+Ashikaga Shogunate|Ashikaga Şogunluğu|Kyoto|135.77|35.01
+Empire of Japan|Japon İmparatorluğu|Tokyo|139.75|35.68
+Khedivate of Egypt|Mısır Hidivliği|Kahire|31.24|30.04
+Kingdom of Egypt|Mısır Krallığı|Kahire|31.24|30.04
+Beylik of Tunis|Tunus Beyliği|Tunus|10.18|36.8
+Hafsid Dynasty|Hafsîler|Tunus|10.18|36.8
+Marinid Sultanate|Merînîler|Fes|-5|34.03
+Kingdom of Hejaz|Hicaz Krallığı|Mekke|39.82|21.42
+Kingdom of Iraq|Irak Krallığı|Bağdat|44.38|33.34
+Kingdom of Saudi Arabia|Suudi Arabistan|Riyad|46.72|24.71
+Emirate of Kuwait|Kuveyt Emirliği|Kuveyt|47.98|29.37
+French Mandate for Syria and Lebanon|Suriye ve Lübnan Mandası|Beyrut|35.5|33.89
+United States of America|Amerika Birleşik Devletleri|Washington|-77.04|38.91
+Empire of Brazil|Brezilya İmparatorluğu|Rio de Janeiro|-43.17|-22.91
+Brazilian Republic|Brezilya|Rio de Janeiro|-43.17|-22.91
+Argentine Republic|Arjantin|Buenos Aires|-58.38|-34.6
+Aztec Empire|Aztekler|Tenochtitlan|-99.13|19.43
+Inca Empire|İnkalar|Cusco|-71.97|-13.53
+Union of Soviet Socialist Republics|Sovyetler Birliği|Moskova|37.62|55.75|uss
+United Principalities of Moldavia and Wallachia|Birleşik Prenslikler|Bükreş|26.10|44.43
+Ottoman Tripolitania|Trablusgarp|Trablus|13.19|32.89
+British Empire|Britanya İmparatorluğu|Londra|-0.13|51.51
+British Colonial Empire|Britanya sömürgeleri||0|0
+Portuguese Empire|Portekiz İmparatorluğu|Lizbon|-9.14|38.72
+Spanish Empire|İspanyol İmparatorluğu|Madrid|-3.70|40.42
+Sultanate of Oman|Umman Sultanlığı|Maskat|58.4|23.6
+Kingdom of Hejaz|Hicaz Krallığı|Mekke|39.82|21.42
+Zand Dynasty|Zendler|Şiraz|52.54|29.6
+Shirvan|Şirvan|Şamahı|48.64|40.63
+Principality of Transylvania|Erdel Prensliği|Alba Iulia|23.57|46.07
+Holy Roman Empire Minor States|Kutsal Roma • Yerel devletler||0|0
+Hittites|Hititler|Hattuşa|34.615|40.02|hit
+Phrygia|Frigya|Gordion|31.994|39.655|fr
+Lydia|Lidya|Sardes|28.04|38.49|ly
+Kingdom of Urartu|Urartu|Tuşpa|43.34|38.5|ur
+Sasanian Empire|Sâsânîler|Tizfon|44.58|33.09|sas
+Abbasid Caliphate|Abbâsî Halifeliği|Bağdat|44.38|33.34|abb
+Fatimid Caliphate|Fâtımîler|Kahire|31.24|30.04|fat
+Ayyubid Sultanate|Eyyûbîler|Kahire|31.24|30.04|ayy
+Nicaean Empire|İznik İmparatorluğu|İznik|29.72|40.43|nik
+Latin Empire|Latin İmparatorluğu|Konstantinopolis|28.976|41.012|lat
+Achaemenid Empire|Ahamenişler|Susa|48.26|32.19|pers
+Roman Empire|Roma İmparatorluğu|Roma|12.48|41.89|rom
+Parthian Empire|Part İmparatorluğu|Tizfon|44.58|33.09|par
+Ghaznavid Empire|Gazneliler|Gazne|68.42|33.55|gh
+Great Seljuk Empire|Büyük Selçuklular|İsfahan|51.68|32.65
+First Bulgarian Empire|Birinci Bulgar Devleti|Preslav|26.81|43.16|bul
+Beylik of Saruhan|Saruhanoğulları|Manisa|27.43|38.62
+Beylik of Sinop|Pervâneoğulları|Sinop|35.15|42.025
+Beylik of Teke|Tekeoğulları|Antalya|30.71|36.89
+Eshrefids|Eşrefoğulları|Beyşehir|31.72|37.68
+Kastamonu|Kastamonu|Kastamonu|33.78|41.38
+Ahi Republic|Ankara Ahileri|Ankara|32.86|39.93
+Duchy of Athens|Atina Dukalığı|Atina|23.73|37.98
+Kingdom of Bosnia|Bosna Krallığı|Yayça|17.27|44.34
+Serbian Despots|Sırp Despotluğu|Semendire|20.93|44.67
+Teutonic Order|Töton Şövalyeleri|Marienburg|19.03|54.04
+Duchy of Styria|Steiermark Dukalığı|Graz|15.44|47.07
+Electorate of Brandenburg|Brandenburg|Berlin|13.4|52.52
+Electorate of Trier|Trier Elektörlüğü|Trier|6.64|49.75
+Electorate of Saxony|Saksonya Elektörlüğü|Dresden|13.74|51.05
+House of Jagiellon|Jagiellon Hanedanı|Krakov|19.94|50.06
+House of Habsburg|Habsburglar|Viyana|16.37|48.21
+House of Savoy|Savoy Hanedanı|Torino|7.68|45.07
+Brandenburg-Prussia|Brandenburg-Prusya|Berlin|13.4|52.52
+Principality of Smolensk|Smolensk Knezliği|Smolensk|32.05|54.78
+Principality of Pinsk|Pinsk Knezliği|Pinsk|26.1|52.12
+Principality of Turov|Turov Knezliği|Turov|27.74|52.07
+Principality of Minsk|Minsk Knezliği|Minsk|27.56|53.9
+Principality of Vladimir-Suzdal|Vladimir-Suzdal|Vladimir|40.41|56.13
+Ryazan|Ryazan Knezliği|Ryazan|39.74|54.62
+Crown of Aragon|Aragon Tacı|Zaragoza|-0.89|41.65
+Crown of Castile|Kastilya Tacı|Toledo|-4.02|39.86
+Denmark|Danimarka|Kopenhag|12.57|55.68
+Kalmar Union|Kalmar Birliği|Kopenhag|12.57|55.68
+Khanate of Sibir|Sibir Hanlığı|İsker|68.52|58.15
+Chagatai Khanate|Çağatay Hanlığı|Almalık|80.5|44.25
+Nogai Horde|Nogay Ordası|Saraycık|51.72|47.5
+Sloboda Ukraine|Sloboda Ukraynası||0|0
+Kalmyk Khanate|Kalmuk Hanlığı||0|0
+Principality of Theodoro|Theodoro Prensliği|Mangup|33.8|44.59
+Principality of Mingrelia|Megrelya|Zugdidi|41.87|42.51
+Lodi Dynasty|Lûdîler|Delhi|77.22|28.66
+Bahmani Sultanate|Behmenîler|Bîder|77.52|17.91
+Khanate of Bukhara|Buhara Hanlığı|Buhara|64.42|39.77
+Sultanate of Brunei|Brunei Sultanlığı|Brunei|114.94|4.9
+Sultanate of Malacca|Malakka Sultanlığı|Malakka|102.24|2.2
+Kingdom of Nepal|Nepal Krallığı|Katmandu|85.32|27.72
+Kingdom of Bhutan|Bhutan|Punakha|89.87|27.59
+Dutch East Indies|Hollanda Doğu Hint Adaları|Batavia|106.83|-6.18
+Third Saudi State|Üçüncü Suudi Devleti|Riyad|46.72|24.71
+Emirate of Nejd|Necid Emirliği|Riyad|46.72|24.71
+Emirate of Jabal Shammar|Cebel Şemmer|Hâil|41.69|27.52
+Funj Sultanate|Fûnc Sultanlığı|Sennar|33.57|13.55
+Sultanate of Darfur|Darfur Sultanlığı|El Faşir|25.35|13.63
+Rattanakosin Kingdom|Siyam|Bangkok|100.5|13.76
+Afsharid Iran|Afşarlar|Meşhed|59.61|36.29
+United Principalities of Moldavia and Wallachia|Birleşik Prenslikler|Bükreş|26.1|44.43
