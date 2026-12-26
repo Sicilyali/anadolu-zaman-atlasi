@@ -1,5 +1,5 @@
 import * as T from "./three.js";
-import { research } from "../study.js?v=14";
+import { research } from "../study.js?v=15";
 let lab, second, secondTex;
 const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await (async () => {
   const res = await fetch("./atlas-data.txt");
@@ -861,7 +861,8 @@ function elevation(x, y) {
       Math.min(1, 47 - x, x - 23, 46 - y, y - 32),
     );
   }
-  return a * Math.min(1, span / 3);
+  const base=a*Math.min(1,span/3);
+  return lab?.relief.height(x,y,base,span) ?? base;
 }
 function resize() {
   W = innerWidth;

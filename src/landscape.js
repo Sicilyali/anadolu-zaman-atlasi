@@ -1,5 +1,6 @@
-import {guide} from "./guide.js?v=14";
-import { waterways } from "./harbours.js?v=14";
+import {relief} from "./terrain.js?v=15";
+import {guide} from "./guide.js?v=15";
+import { waterways } from "./harbours.js?v=15";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
 
@@ -418,7 +419,7 @@ export function landscape({ state, api, t, link, fmt }) {
       t("Local frame · sand and blue, pink shore. Dashed · trial only. ","Yerel çerçeve · kum rengi kara, mavi su, pembe kıyı. Kesikli çizgi denemedir. ")+
       link("Miletgrabung · CC BY","https://www.miletgrabung.uni-hamburg.de/en/material/karten.html")+'</small></div>';
   }
-  fetch("./milet.geojson?v=14").then(r=>r.json()).then(d=>{
+  fetch("./milet.geojson?v=15").then(r=>r.json()).then(d=>{
     dataset=Object.fromEntries(d.features.map(r=>[r.properties.name,r.geometry]));
     milControl();if(active(8))api.paint(false);
   }).catch(()=>{dataset=false;milControl()});
@@ -431,6 +432,7 @@ export function landscape({ state, api, t, link, fmt }) {
   at("geoNote").addEventListener("click",ev=>{
     if(ev.target.dataset.mil)api.place(...(ev.target.dataset.mil==="town"?[27.272,37.528,.06]:[27.33,37.56,.27]),0,0);
   });
+  const terrain=relief(api,t,active,ui);
   const seas = [
     [ef, "efes", 27.20214843, 38.03169723, 0.230026105, 0.10827344],
     [mi, "milet", 27.10327156, 37.76782508, 0.50811778, 0.315323797],
@@ -440,7 +442,7 @@ export function landscape({ state, api, t, link, fmt }) {
       ctx = canvas.getContext("2d", { willReadFrequently: true });
     const strip=new Image();
     strip.onload=()=>{if(active(8)&&bands)api.paint(false)};
-    strip.src="./"+name+"-bands.png?v=14";
+    strip.src="./"+name+"-bands.png?v=15";
     let alpha,
       index = -1,
       W,
@@ -450,7 +452,7 @@ export function landscape({ state, api, t, link, fmt }) {
       H = canvas.height = im.height / (list.length + 1);
       if (active(8)) api.paint(false);
     };
-    im.src = "./" + name + "-sea.png?v=14";
+    im.src = "./" + name + "-sea.png?v=15";
     function select(y) {
       if (!W) return false;
       let f = stage(list, y),
@@ -538,6 +540,9 @@ export function landscape({ state, api, t, link, fmt }) {
   function ui() {
     const { enabled: e, y, open } = state();
     story.render(y,active(8),[ef,mi].map((l,i)=>y===2026?t("Modern","Günümüz"):title(i,stage(l,y)?.[0])));
+    const topo=terrain.ui();
+    stamp.hidden=terrain.enabled();
+    if(terrain.enabled())at("phase").textContent=t("Historical markers · ","Tarihsel işaretler · ")+fmt(y)+t(" / fixed terrain"," / sabit topoğrafya");
     if (!open) return;
     if (active(6) && !loading && !failed)
       load(() => {
@@ -550,6 +555,7 @@ export function landscape({ state, api, t, link, fmt }) {
         .map((n, i) => '<button data-focus="' + i + '">' + n + "</button>")
         .join("") +
       '</div><div class="row"><button data-story="0">'+t("Ephesus story","Efes hikâyesi")+'</button><button data-story="1">'+t("Miletus story","Milet hikâyesi")+'</button></div>';
+    at("geo8").insertAdjacentHTML("beforeend",'<div class="row"><button data-terrain="milet">'+t("Miletus 3D","Milet 3B")+'</button><button data-terrain="efes">'+t("Ephesus 3D","Efes 3B")+'</button></div>');
     let s = "";
     if (e[8]) {
       s +=
@@ -636,7 +642,7 @@ export function landscape({ state, api, t, link, fmt }) {
           "Ağ dönem genelini gösterir. Çizgiye dokun. Sarı rotalar belgeli duraklar arasındaki yaklaşık bağlantılardır.",
         ) +
         "</small>";
-    at("geoNote").innerHTML = s;
+    at("geoNote").innerHTML = terrain.enabled()?topo+rivers.inventory()+rivers.ui():s;
   }
   function nearest(a, b) {
     let { enabled: e } = state(),
@@ -694,7 +700,8 @@ export function landscape({ state, api, t, link, fmt }) {
         if (im.naturalWidth) g.drawImage(im, x, -y, w, h);
       g.restore();
     }
-    if (e[8]) for (const sea of seas) sea.render(g, y);
+    if(terrain.enabled())terrain.paint(g,S);
+    else if (e[8]) for (const sea of seas) sea.render(g, y);
     for (let group of [active(6) ? roman : [], active(7) ? caravans : []])
       for (let {
         p,
@@ -718,7 +725,7 @@ export function landscape({ state, api, t, link, fmt }) {
       }
     rivers.paint(g, S);
     story.satellite(g);
-    if(active(8)&&dataset&&api.camera()[2]<3){
+    if(active(8)&&dataset&&api.camera()[2]<3&&!terrain.enabled()){
       const key=period(),geo=dataset[key];
       if(geo){
         const water=dataset[key+"Water"];
@@ -758,5 +765,5 @@ export function landscape({ state, api, t, link, fmt }) {
     }
     g.restore();
   }
-  return { get mil(){return selected},get net(){return network}, get bands(){return bands}, story, ui, nearest, paint, active, water, rivers };
+  return { terrain, get mil(){return selected},get net(){return network}, get bands(){return bands}, story, ui, nearest, paint, active, water, rivers };
 }

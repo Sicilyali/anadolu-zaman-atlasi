@@ -1,4 +1,4 @@
-# Anatolia Through Time · V14 · one 3D atlas
+# Anatolia Through Time · V15 · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
@@ -148,3 +148,22 @@ V14 kontrol farkları sırasıyla yaklaşık 62, 20, 1019, 524, 520, 138 ve 38 m
 ### Reproduction
 
 Run `python scripts/registration.py` with NumPy, pyproj and Shapely 2.x. The script requests four WFS feature collections, caches them under cache/ and writes milet.geojson and cores.geojson. An optional directory argument selects a local WFS cache. The seven checks were excluded from fitting but inspected during development. No independent survey validation of the regional shoreline is claimed.
+
+## V15
+
+[Veri sahipleri, kaynak dosyalar, lisanslar ve üretim adımları](terrain/README.md)
+
+Milet 3B ve Efes 3B düğmeleri aynı haritanın yüzeyini değiştirir. Zaman çizelgesi işaretlerin tarihini seçer. Seçili topoğrafya sabittir. Tarihsel deniz dolgusu, belirsizlik kuşakları ve yerel karşılaştırma poligonları için Kıyıya dön seçilir. Akarsu ve liman işaretleri tarihsel yorumlardır. Modeldeki kıyı ile uyuşmaları garanti edilmez.
+
+| Özellik | Milet | Efes |
+|---|---|---|
+| Kaynak | F. Neupert / BHT, Pléiades stereo, antik kıyıya göre düzenlenmiş ve yumuşatılmış | Copernicus GLO-30, güncel yüzey, yapı ve bitki örtüsü etkisi |
+| Girdi | UTM 35N, yaklaşık 2 m hücre | 1 yay saniyesi, bu enlemde yaklaşık 24,5 × 30,9 m |
+| Web yüksekliği | 2200 × 1676 | 565 × 302 |
+| Üretilen eş yükselti aralığı | 5 m | 20 m |
+
+Milet kuzeyinde 0,09 dereceden dar görünümde küçük çerçeve içinde 5 m çizgilerin yerini ayrı BHT WMS çizgileri alır. WMS sunum görüntüsünden kot verisi okunmaz. Zemin kotu Pléiades türevine aittir. Bu iki veri kaynağı arasında, özellikle dolgu ve kıyı alanlarında fark görülebilir. Kuzeydeki çizgiler antik deniz derinliği değildir.
+
+[Klotz ve diğerlerinin Efes fotogrametri çalışması](https://www.cipaheritagedocumentation.org/wp-content/uploads/2018/11/Klotz-Photogrammetry-in-Ephesos-%E2%80%93-Recording-basic-spatial-data.pdf) yerel model ve eş yükselti üretimini belgeler. Çalışmanın indirilebilir, yeniden dağıtılabilir sayısal yüzeyini doğrulayamadık. Bu sürüm çalışmanın verisini içermez.
+
+Dönüşümde iki doğrultuda doğrusal enterpolasyon kullanıldı. Eksi yükseklikler sıfıra kırpıldı. Yükseklik kodlaması desimetre birimindedir. Bu kodlama ölçüm duyarlılığı vermez. Harita üzerindeki sorgu yaklaşık değerleri metreye yuvarlar. Düşey abartı yalnızca görüntüye uygulanır. Yüzeyin kenarlarındaki yüzde dörtlük şeritte ana araziye geçiş yumuşatılır. Three.js ağı bakış ölçeğine göre yeniden örneklenir. Kaynak çözünürlüğü ekranda her noktada korunmaz. Çizgiler ve sanal arazi mühendislik ölçüsü, antik kot veya batimetri için kullanılmamalıdır.

@@ -61,3 +61,9 @@ Sarı kuşak evreler arasındaki model değişimini gösterir. Mor kuşak yakla�
 [Yarımada ve sabit noktalar](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&mil=auto&net=1&cores=1&y=200&x=27.272&v=37.528&z=0.06&tilt=0) · [Delta denemesi](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&mil=auto&y=395&x=27.33&v=37.56&z=0.27&tilt=0) · [Kaynaklar ve hata analizi](METHODS.md#v14)
 
 Miletgrabung 2022 ve Miletgrabung (DAI–RUB–UHH–BHT) CC BY verilerinden uyarlanmıştır. Pembe ≈ işaretli sondajlar plandan okunan tahmini konumlardır. Kesikli delta çizgisi deneysel bir karşılaştırmadır.
+
+## V15 · Yerel topoğrafya
+
+[Milet 3B](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&terrain=milet&y=200&x=27.273&v=37.528&z=0.054&tilt=0.65) · [Milet kuzeyi](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&terrain=milet&y=200&x=27.2803&v=37.53358&z=0.011&tilt=0.53) · [Efes 3B](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&terrain=efes&y=200&x=27.33&v=37.95&z=0.165&tilt=0.65)
+
+Milet Pléiades türevleri Miletgrabung 2022 CC BY-NC-SA 4.0. Kuzey eğrileri BHT. Efes yüzeyi Copernicus DEM GLO-30. [Kaynak ve kullanım koşulları](terrain/README.md) · [Yöntem](METHODS.md#v15)

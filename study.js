@@ -1,4 +1,4 @@
-import { landscape } from "./src/landscape.js?v=14";
+import { landscape } from "./src/landscape.js?v=15";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
@@ -998,7 +998,7 @@ export async function research(api) {
       z: api.camera()[2],
       az: api.camera()[3],
       tilt: api.camera()[4],
-      mil:geo.mil, net:+geo.net, bands:+geo.bands, cores:+geo.rivers.showCores,
+      ...geo.terrain.params(),mil:geo.mil, net:+geo.net, bands:+geo.bands, cores:+geo.rivers.showCores,
       layers: enabled.map(Number).join(""),
       cut: $("split").value,
       ...(geo.story.site<0?{}:{story:geo.story.site?"milet":"efes",step:geo.story.step+1}),
@@ -1098,7 +1098,7 @@ export async function research(api) {
     if(![0,1].includes(i)||!Number.isInteger(n)||n<0||n>4)return;
     stop();api.stop();m=2;pt=null;
     enabled=Array.from({length:9},(_,j)=>j===8);
-    y=geo.story.view(i,n);
+    geo.terrain.set("");y=geo.story.view(i,n);
     ui();
     api.place(27.33,i?37.605:37.965,i ? (innerWidth<600 ? .46 : .64) : (innerWidth<600 ? .18 : .24),0,0);
   }
@@ -1111,6 +1111,15 @@ export async function research(api) {
   $("geo8").onclick = (ev) => {
     if(ev.target.dataset.story!=null)return chapter(+ev.target.dataset.story,0);
     geo.story.close();
+    const terrain=ev.target.dataset.terrain;
+    geo.terrain.set(terrain||"");
+    if(terrain){
+      stop();api.stop();m=2;pt=null;
+      enabled=Array.from({length:9},(_,j)=>j===8);
+      $("geoPick").textContent="";ui();
+      api.place(...(terrain==="milet"?[27.273,37.528,.054]:[27.33,37.95,.165]),0,.65);
+      return;
+    }
     if (ev.target.dataset.focus == null) return;
     let i = +ev.target.dataset.focus;
     stop();
@@ -1139,7 +1148,8 @@ export async function research(api) {
     sync,
     overlay,
     landscape: geo.paint,
-    water: geo.water,
+    relief:geo.terrain,
+    water: (x,y)=>!geo.terrain.enabled()&&geo.water(x,y),
     hydrology: () => open && enabled[8],
     markers,
     compare,
@@ -1156,7 +1166,7 @@ export async function research(api) {
         return true;
       }
       pt = [a, h];
-      geo.nearest(a, h);
+      if(!geo.terrain.inspect(a,h))geo.nearest(a, h);
       refreshInfo();
       document.querySelector("aside").classList.remove("fold");
       document.querySelector("aside").scrollTop = 0;
