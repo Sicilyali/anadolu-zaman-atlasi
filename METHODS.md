@@ -1,4 +1,4 @@
-# Anatolia Through Time · V13 · one 3D atlas
+# Anatolia Through Time · V14 · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
@@ -111,3 +111,40 @@ Sekiz noktanın her biri sırayla çıkarıldı. Kalan yedi nokta ile model yeni
 ### English summary
 
 Three published coordinate pairs, two with unverified datums. Four records have null geometry. Yellow compares adjacent historical model phases and marks raster edges. Purple illustrates the local V12 registration scenario only. These are not confidence intervals. Similarity improves internal leave-one-out RMSE from 811 to 726 m but lacks independent validation. V12 geometry is retained.
+
+## V14
+
+### Milet yarımadası
+
+[Hamburg Üniversitesi Milet kazı projesi](https://www.miletgrabung.uni-hamburg.de/en/material/karten.html) · [DAI WFS](https://geoserver.dainst.org/gs/wfs?service=WFS&request=GetCapabilities) · [QGIS verisi](milet.geojson)
+
+| Kaynak | Kapsam ve işlem |
+|---|---|
+| [6374](https://geoserver.dainst.org/catalogue/#/dataset/6374), [6371](https://geoserver.dainst.org/catalogue/#/dataset/6371), [6370](https://geoserver.dainst.org/catalogue/#/dataset/6370) | Miletgrabung 2022, Lisa Steinmann, H. Brückner ve diğerlerinin yayımladığı rekonstrüksiyonlardan. İlk Tunç (yaklaşık MÖ 2500), Arkaik, Roma İmparatorluk. DAI lisans alanı cc_by. |
+| [6319](https://geoserver.dainst.org/catalogue/#/dataset/6319) | Miletgrabung (DAI–RUB–UHH–BHT), 2013–2022 ölçüm ağı, cc_by. Haritada yalnızca 108 istasyonun konumları korunmuştur. |
+| [Bölge](https://doi.org/10.11588/propylaeum.905.c11770) | Brückner (2021), Şekil 1. Kesikli deneme çizgisi atlasın kendi yorumudur. DAI tarafından sağlanmamıştır. |
+
+Attribution for CC BY materials: Miletgrabung 2022 (coastlines), Miletgrabung DAI–RUB–UHH–BHT (network). Adapted by the atlas. Original metadata and licence links above. WFS layers retrieved in EPSG:4326, clipped to 27.2456–27.2953 E, 37.51325–37.5424 N, simplified at 2 m in UTM 35N. The tolerance is not a statement of accuracy. The local window displays interpreted water and its shoreline over the existing base. No new bathymetry or terrain is inferred.
+
+Karşılaştırma çerçevesinin düz kenarları veri sınırıdır. Elle seçilen dönem zaman çizelgesinden bağımsızdır. Otomatik seçim MÖ 560 için Arkaik, MS 200 için Roma, MS 395 için bölgesel MS 300 denemesini açar. MÖ 2500 siyasi zaman dizisinin dışında kaldığı için elle seçilir. Belirsizlik kuşakları ve temel su modeli V13'e aittir. Yeni karşılaştırma katmanına aktarılmaz. Yerel katmanlar özgün saha ölçüm dosyası değil, yayımlanmış yorumların sayısallaştırılmış biçimidir.
+
+### İki farklı konum deneyi
+
+**Yerel ağ.** İstasyon kimliğine göre sıralanan 108 kayıt arasından ilk ve her beşinci kayıt test için ayrıldı. 86 nokta ile yerel Bendt koordinatlarından UTM 35N'ye dört parametreli benzerlik dönüşümü kuruldu. Ayrılan 22 noktada yatay RMSE 0,0092 m. Bu, aynı katalogdaki iki koordinat gösteriminin tutarlılığıdır. Kıyının, sondajların ya da istasyonların mutlak konum doğruluğunu ölçmez. 108 nokta bölgesel yayının üzerinde tanımlanamadığı için bölgesel denkleme alınmadı.
+
+**Delta.** V12'de tanımlanan Şekil 1 görüntüsü ve 950 × 620 piksele indirilen Milet Sentinel kırpımı kullanıldı. Görsel olarak ayırt edilen kayalık burunlar, ada ve kıyı ayrıntıları Dilek–Sisam ve Bafa çevresinde eşleştirildi. Bunlar ölçülmüş nirengi noktaları değildir. Görüntü piksel merkezleri EPSG:32635'e dönüştürüldü. Yeni modelin sekiz eşleşmesinin yedisini sırayla kullanıp kalan birini tahmin eden çapraz doğrulamada RMSE yaklaşık 99 m. Aynı iki kümenin kendi içinde benzemesi bu değeri iyimser kılabilir.
+
+| Uygulama | Hesaba katılmayan yedi görüntü eşleşmesindeki RMSE |
+|---|---:|
+| V13 benzerlik denemesi | 1.201 m |
+| V14 benzerlik denemesi | 479 m |
+
+V14 kontrol farkları sırasıyla yaklaşık 62, 20, 1019, 524, 520, 138 ve 38 metredir. V13'teki 726 m başka bir test düzenine aittir. Yedi kontrol noktası denkleme girmedi ancak geliştirme sırasında hatalar görüldü. İlk denemede belirsiz bir kıyı eşleşmesi (231,307 → 198,284) yerine Sisam'daki burun (103,115 → 98,120) kullanıldı. Aynı kontrol setinde ilk deneme yaklaşık 513 m idi (yaklaşık piksel ölçeği). Kör saha doğrulaması yoktur. Orta deltada yeni sabit kontrol noktaları bulunmadan kesikli çizgi ana su modeline işlenmeyecek.
+
+### Ek sondajlar
+
+[Brückner vd. (2010), Şekil 5b ve 5f](https://doi.org/10.1016/j.quaint.2008.11.016). MIL 233 koordinatı, planın kuzey oku ve 20 m grafik ölçeği (77 piksel) kullanılarak MIL 30, 151, 153, 231 ve 232 için göreli konumlar okundu. Tek dayanak konumundaki hata tüm gruba aktarılır. Bunlar doğrudan yayımlanmış koordinatlar değildir. [Envanter](cores.geojson) içinde estimated=true ve ekranda pembe ≈ işaretiyle ayrılırlar. Yakın noktaları ayırt etmek için kayıt adına dokunun. Altlık bu büyütmede parsel hassasiyetinde değildir.
+
+### Reproduction
+
+Run `python scripts/registration.py` with NumPy, pyproj and Shapely 2.x. The script requests four WFS feature collections, caches them under cache/ and writes milet.geojson and cores.geojson. An optional directory argument selects a local WFS cache. The seven checks were excluded from fitting but inspected during development. No independent survey validation of the regional shoreline is claimed.

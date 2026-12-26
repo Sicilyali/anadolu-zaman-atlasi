@@ -102,6 +102,101 @@
         "en": "Location unverified",
         "tr": "Konum doğrulanamadı"
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.271522,
+          37.528213
+        ]
+      },
+      "properties": {
+        "code": "MIL 231",
+        "estimated": true,
+        "original": "Fig. 5b · MIL 233",
+        "datum": null,
+        "source": "https://doi.org/10.1016/j.quaint.2008.11.016",
+        "tr": "Ölçekli plandan yaklaşık konum. Ölçüm veya sabit nokta olarak kullanmayın.",
+        "en": "Approximate plan position. Do not use as a survey or control point."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.271604,
+          37.528152
+        ]
+      },
+      "properties": {
+        "code": "MIL 232",
+        "estimated": true,
+        "original": "Fig. 5b · MIL 233",
+        "datum": null,
+        "source": "https://doi.org/10.1016/j.quaint.2008.11.016",
+        "tr": "Ölçekli plandan yaklaşık konum. Ölçüm veya sabit nokta olarak kullanmayın.",
+        "en": "Approximate plan position. Do not use as a survey or control point."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.271197,
+          37.528589
+        ]
+      },
+      "properties": {
+        "code": "MIL 153",
+        "estimated": true,
+        "original": "Fig. 5b · MIL 233",
+        "datum": null,
+        "source": "https://doi.org/10.1016/j.quaint.2008.11.016",
+        "tr": "Ölçekli plandan yaklaşık konum. Ölçüm veya sabit nokta olarak kullanmayın.",
+        "en": "Approximate plan position. Do not use as a survey or control point."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.271692,
+          37.528733
+        ]
+      },
+      "properties": {
+        "code": "MIL 30",
+        "estimated": true,
+        "original": "Fig. 5b · MIL 233",
+        "datum": null,
+        "source": "https://doi.org/10.1016/j.quaint.2008.11.016",
+        "tr": "Ölçekli plandan yaklaşık konum. Ölçüm veya sabit nokta olarak kullanmayın.",
+        "en": "Approximate plan position. Do not use as a survey or control point."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.272315,
+          37.528829
+        ]
+      },
+      "properties": {
+        "code": "MIL 151",
+        "estimated": true,
+        "original": "Fig. 5b · MIL 233",
+        "datum": null,
+        "source": "https://doi.org/10.1016/j.quaint.2008.11.016",
+        "tr": "Ölçekli plandan yaklaşık konum. Ölçüm veya sabit nokta olarak kullanmayın.",
+        "en": "Approximate plan position. Do not use as a survey or control point."
+      }
     }
   ]
 }

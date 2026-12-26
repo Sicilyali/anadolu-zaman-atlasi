@@ -1,5 +1,5 @@
-import {guide} from "./guide.js?v=13";
-import { waterways } from "./harbours.js?v=13";
+import {guide} from "./guide.js?v=14";
+import { waterways } from "./harbours.js?v=14";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
 
@@ -397,6 +397,40 @@ export function landscape({ state, api, t, link, fmt }) {
     bands=ev.target.checked;
     api.paint(false);
   });
+  const query=new URLSearchParams(location.search);
+  const choices=["off","auto","MaxTrans","Archaic","Imperial","candidate"];
+  let selected=choices.includes(query.get("mil"))?query.get("mil"):"off";
+  let network=query.get("net")==="1", dataset=null;
+  const period=()=>selected!=="auto"?selected:state().y===-560?"Archaic":state().y===200?"Imperial":state().y===395?"candidate":"off";
+  const stamp=document.createElement("div");
+  stamp.style.cssText="color:#ffc6dc;font-size:12px;font-weight:600";
+  at("guide").append(stamp);
+  function milControl(){
+    const labels=[t("Off","Kapalı"),t("By year","Yıla göre"),t("Early Bronze ≈ 2500 BCE","İlk Tunç ≈ MÖ 2500"),t("Archaic","Arkaik"),t("Roman Imperial","Roma İmparatorluk"),t("Trial front ≈ 300 CE","Deneme cephesi ≈ MS 300")];
+    const current=period();
+    stamp.textContent=!active(8)||(!network&&selected==="off")?"":dataset===false?t("Layer unavailable","Katman yüklenemedi"):!dataset?"…":
+      (selected==="off"?"":(current==="off"?t("No comparison for this year","Bu yıl için karşılaştırma yok"):t("Comparison · ","Karşılaştırma · ")+labels[choices.indexOf(current)]))+
+      (network?t(" + DAI survey network"," + DAI ölçüm ağı"):"");
+    return '<div style="margin-bottom:10px"><label>'+t("Miletus · comparison","Milet · karşılaştırma")+
+      '<select id="mil">'+choices.map((v,i)=>'<option value="'+v+'" '+(selected===v?'selected':'')+'>'+labels[i]+'</option>').join("")+'</select></label>'+
+      '<label><input type="checkbox" id="net" '+(network?'checked':'')+'> '+t("108 survey marks","108 sabit nokta")+'</label>'+
+      '<div class="row"><button data-mil="town">'+t("Peninsula","Yarımada")+'</button><button data-mil="region">'+t("Gulf","Körfez")+'</button></div><small>'+
+      t("Local frame · sand and blue, pink shore. Dashed · trial only. ","Yerel çerçeve · kum rengi kara, mavi su, pembe kıyı. Kesikli çizgi denemedir. ")+
+      link("Miletgrabung · CC BY","https://www.miletgrabung.uni-hamburg.de/en/material/karten.html")+'</small></div>';
+  }
+  fetch("./milet.geojson?v=14").then(r=>r.json()).then(d=>{
+    dataset=Object.fromEntries(d.features.map(r=>[r.properties.name,r.geometry]));
+    milControl();if(active(8))api.paint(false);
+  }).catch(()=>{dataset=false;milControl()});
+  at("geoNote").addEventListener("change",ev=>{
+    if(ev.target.id==="mil")selected=ev.target.value;
+    else if(ev.target.id==="net")network=ev.target.checked;
+    else return;
+    milControl();api.paint(false);
+  });
+  at("geoNote").addEventListener("click",ev=>{
+    if(ev.target.dataset.mil)api.place(...(ev.target.dataset.mil==="town"?[27.272,37.528,.06]:[27.33,37.56,.27]),0,0);
+  });
   const seas = [
     [ef, "efes", 27.20214843, 38.03169723, 0.230026105, 0.10827344],
     [mi, "milet", 27.10327156, 37.76782508, 0.50811778, 0.315323797],
@@ -406,7 +440,7 @@ export function landscape({ state, api, t, link, fmt }) {
       ctx = canvas.getContext("2d", { willReadFrequently: true });
     const strip=new Image();
     strip.onload=()=>{if(active(8)&&bands)api.paint(false)};
-    strip.src="./"+name+"-bands.png?v=13";
+    strip.src="./"+name+"-bands.png?v=14";
     let alpha,
       index = -1,
       W,
@@ -416,7 +450,7 @@ export function landscape({ state, api, t, link, fmt }) {
       H = canvas.height = im.height / (list.length + 1);
       if (active(8)) api.paint(false);
     };
-    im.src = "./" + name + "-sea.png?v=13";
+    im.src = "./" + name + "-sea.png?v=14";
     function select(y) {
       if (!W) return false;
       let f = stage(list, y),
@@ -556,7 +590,7 @@ export function landscape({ state, api, t, link, fmt }) {
       s='<div style="padding:7px 0"><label><input type="checkbox" id="bands" '+(bands?'checked':'')+'> '+t("Shoreline uncertainty","Kıyı belirsizliği")+'</label><br><small>'+
         (y===2026?t("Modern view • no historical band","Günümüz • tarihsel kuşak yok"):t("Gold · grid edge and change between phases. Not a confidence interval.","Sarı · hücre sınırı ve evreler arası değişim. İstatistiksel güven aralığı vermez."))+
         (y>=300&&y<1000?t(" Purple · Miletus east sector ±811 m registration scenario."," Mor · Milet doğu kesimi ±811 m konum hatası senaryosu."):"")+
-        '</small></div>'+rivers.inventory()+s+rivers.ui();
+        '</small></div>'+milControl()+rivers.inventory()+s+rivers.ui();
     }
     if (active(6))
       s +=
@@ -684,7 +718,45 @@ export function landscape({ state, api, t, link, fmt }) {
       }
     rivers.paint(g, S);
     story.satellite(g);
+    if(active(8)&&dataset&&api.camera()[2]<3){
+      const key=period(),geo=dataset[key];
+      if(geo){
+        const water=dataset[key+"Water"];
+        if(water){
+          g.save();
+          const frame=new Path2D();
+          frame.rect(27.2456,37.51325,.0497,.02915);
+          g.clip(frame);
+          g.fillStyle="#ab9063";
+          g.fill(frame);
+          const fill=new Path2D();
+          for(const poly of water.type==="Polygon"?[water.coordinates]:water.coordinates){
+            for(const ring of poly){
+              fill.moveTo(...ring[0]);
+              for(const point of ring.slice(1))fill.lineTo(...point);
+              fill.closePath();
+            }
+          }
+          g.fillStyle="#146080";g.fill(fill,"evenodd");
+          stroke(frame,"#fae9be",2,[6,4]);
+          g.restore();
+        }
+        const line=new Path2D(),dash=key==="candidate"?[9,6]:[];
+        for(const coords of geo.type==="LineString"?[geo.coordinates]:geo.coordinates){
+          line.moveTo(...coords[0]);
+          for(const point of coords.slice(1))line.lineTo(...point);
+        }
+        stroke(line,"#27152f",5,dash);
+        stroke(line,"#ff90ba",2.6,dash);
+      }
+      if(network){
+        g.fillStyle="#eeff83";g.strokeStyle="#14202b";g.lineWidth=1/S;g.setLineDash([]);
+        for(const [x,y] of dataset.network.coordinates){
+          g.beginPath();g.rect(x-2.5/S,y-2.5/S,5/S,5/S);g.fill();g.stroke();
+        }
+      }
+    }
     g.restore();
   }
-  return { get bands(){return bands}, story, ui, nearest, paint, active, water, rivers };
+  return { get mil(){return selected},get net(){return network}, get bands(){return bands}, story, ui, nearest, paint, active, water, rivers };
 }

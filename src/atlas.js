@@ -1,5 +1,5 @@
 import * as T from "./three.js";
-import { research } from "../study.js?v=13";
+import { research } from "../study.js?v=14";
 let lab, second, secondTex;
 const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await (async () => {
   const res = await fetch("./atlas-data.txt");
@@ -1837,7 +1837,7 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
     c = span,
     d = az,
     e = tilt;
-  z = clamp(z, 0.12, 390);
+  z = clamp(z, 0.002, 390);
   if (small) $("aside").classList.add("fold");
   function step(t) {
     let p = ease(clamp((t - start) / 560, 0, 1));
@@ -1902,7 +1902,7 @@ function zoom(f, x = CX, y = CY) {
   cancelAnimationFrame(move);
   let [a, b] = delta(x - CX, y - CY),
     old = span;
-  span = clamp(span * f, 0.12, 390);
+  span = clamp(span * f, 0.002, 390);
   lng += a * (1 - span / old);
   lat += b * (1 - span / old);
   changed();

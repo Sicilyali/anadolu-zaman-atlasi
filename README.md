@@ -55,3 +55,9 @@ Beşinci adımda önceki kıyı evresine dönülür. Kaydırıcıyla 30 Temmuz 2
 [Efes](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&cores=1&bands=1&y=200&x=27.33&v=37.95&z=0.21&tilt=0) · [Milet](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&cores=1&bands=1&y=395&x=27.33&v=37.57&z=0.62&tilt=0) · [Sondajlar](cores.geojson) · [Yöntem](METHODS.md#v13)
 
 Sarı kuşak evreler arasındaki model değişimini gösterir. Mor kuşak yaklaşık MS 300 Milet doğu cephesindeki konum hatası senaryosudur. Beyaz halkalara tıklayarak sondaj bilgilerine ulaşabilirsiniz.
+
+## V14 · Milet
+
+[Yarımada ve sabit noktalar](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&mil=auto&net=1&cores=1&y=200&x=27.272&v=37.528&z=0.06&tilt=0) · [Delta denemesi](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&mil=auto&y=395&x=27.33&v=37.56&z=0.27&tilt=0) · [Kaynaklar ve hata analizi](METHODS.md#v14)
+
+Miletgrabung 2022 ve Miletgrabung (DAI–RUB–UHH–BHT) CC BY verilerinden uyarlanmıştır. Pembe ≈ işaretli sondajlar plandan okunan tahmini konumlardır. Kesikli delta çizgisi deneysel bir karşılaştırmadır.
