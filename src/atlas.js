@@ -1,547 +1,2140 @@
-import * as T from 'three'
-const $=s=>document.querySelector(s),el=id=>$('#'+id),on=(id,f)=>el(id).onclick=f,cv=el('labels'),ctx=cv.getContext('2d'),flat=el('scene'),[[dict,epochs],fine,coarse]=DATA
-const colors=['#117d73','#ad4030','#60478c','#bd812e','#56803e','#285f91','#a34971','#887459','#a95b28','#288693','#925634','#9270a8','#526fa4','#855f58']
-const last=642,k=.784
-function path(pp){let p=new Path2D;for(let poly of pp)for(let r of poly){p.moveTo(r[0],r[1]);for(let i=2;i<r.length;i+=2)p.lineTo(r[i],r[i+1]);p.closePath()}return p}
-const lands=[path(fine),path(coarse)]
-function feature([id,star,pp]){
- if(!pp.length)pp=EXTRA[2][id]
- let [n,c,city,x,y,info]=dict[id],x0=180,x1=-180,y0=90,y1=-90
- for(let poly of pp)for(let j=0;j<poly[0].length;j+=2){let a=poly[0][j],b=poly[0][j+1];x0=Math.min(a,x0);x1=Math.max(a,x1);y0=Math.min(b,y0);y1=Math.max(b,y1)}
- return {id,star,n,c,city,x,y,info,p:path(pp),x0,y0,x1,y1}}
-for(let e of epochs)e[3]=e[3].map(feature)
-const [[timeMap,changes,events,rulers,zones],areaData,antique]=EXTRA
-const originals=epochs.slice(),book={},years=Object.keys(changes).map(Number),cache=new Map()
-for(let [key,g] of Object.entries(zones)){let x0=180,x1=-180,y0=90,y1=-90
- for(let poly of g)for(let j=0;j<poly[0].length;j+=2){let a=poly[0][j],b=poly[0][j+1];x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b)}
- book[key]={p:path(g),x0,x1,y0,y1}}
-const stories={
-1299:['Söğüt ve çevresi','1299 geleneksel kuruluş tarihidir. Renkli saha Söğüt, Bilecik ve Eskişehir çevresindeki uç bölgesini genelleştirir.'],
-1302:['Koyunhisar Savaşı','Osman Bey’in Bizans kuvvetlerine karşı kazandığı başarı, İznik çevresindeki baskıyı artırdı. Kuruluşun tarihlendirilmesinde 1302 de öne sürülür.'],
-1326:['Bursa’nın alınışı','Bursa’nın teslimiyle beylik bir şehir merkezine kavuştu. İznik ve İzmit izleyen yıllarda el değiştirdi.'],
-1331:['İznik’in fethi','İznik’in alınması, Bizans’ın doğu Marmara’daki dayanaklarından birinin daha kaybıydı.'],
-1354:['Gelibolu’dan Rumeli’ye','Gelibolu’nun ele geçirilmesi, Çanakkale Boğazı’nın Avrupa yakasında kalıcı bir üs sağladı.'],
-1361:['Edirne çevresi','Edirne’nin alınışı için farklı tarihler önerilir. Burada bölgesel veri setinin 1361 tercihi izlendi. Sarayın geçişi ayrı bir süreçti.'],
-1389:['Kosova Savaşı','I. Murad’ın ölümüyle I. Bayezid tahta geçti. Tâbilik ilişkisi, doğrudan ilhak olarak boyanmadı.'],
-1396:['Niğbolu Savaşı','Niğbolu zaferinin ardından Osmanlıların aşağı Tuna üzerindeki konumu güçlendi.'],
-1402:['Ankara Savaşı','Timur’un zaferiyle Anadolu beyliklerinin bir bölümü yeniden kuruldu. Şehzadelerin ayrı yönetimleri tek renkte gösterilir.'],
-1413:['Fetret Devri sona eriyor','Çelebi Mehmed hanedan mücadelesini kazanarak yönetimi yeniden birleştirdi.'],
-1453:['İstanbul’un fethi','29 Mayıs’ta Konstantinopolis alındı. Osmanlı yönetiminin merkezi İstanbul’a taşındı.'],
-1461:['Karadeniz kıyıları','Sinop ve Trabzon’un alınmasıyla Osmanlılar güney Karadeniz kıyısında hâkimiyetlerini genişletti.'],
-1473:['Otlukbeli Savaşı','Osmanlılarla Akkoyunlular Erzincan yakınlarında karşılaştı. Zafer, Akkoyunlu ülkesinin ilhakı anlamına gelmedi.'],
-1514:['Çaldıran Savaşı','Osmanlıların Safevîler karşısında kazandığı zafer, Doğu Anadolu’daki güç dengesini değiştirdi.'],
-1516:['Mercidâbık Savaşı','Memlük ordusunun yenilmesinin ardından Suriye’de Osmanlı yönetimi kuruldu.'],
-1517:['Mısır seferi','Ridâniye sonrasında Kahire alındı. Hicaz’la yeni bir yönetim ve himaye ilişkisi kuruldu.'],
-1526:['Mohaç Savaşı','Macar krallık ordusu yenildi. Budin’in doğrudan Osmanlı idaresine alınması 1541’de gerçekleşti.'],
-1534:['Bağdat’ın alınması','Irakeyn seferi sırasında Bağdat Osmanlı idaresine geçti. Kent, sonraki yüzyılda yeniden el değiştirdi.'],
-1541:['Budin eyaleti','Budin’in eyalet merkezine dönüşmesiyle Orta Macaristan’da doğrudan Osmanlı yönetimi başladı.'],
-1571:['Kıbrıs ve İnebahtı','Mağusa’nın alınmasıyla Kıbrıs seferi tamamlandı. Aynı yıl İnebahtı’da Osmanlı donanması yenildi.'],
-1590:['Ferhad Paşa Antlaşması','Safevîlerle yapılan antlaşma, önceki seferlerde doğuda elde edilen geniş alanların Osmanlı yönetiminde kalmasını tanıdı.'],
-1596:['Eğri’nin fethi','Eğri’nin alınmasıyla Osmanlı idaresi Orta Avrupa’da genişledi. Harita doğrudan yönetim ölçütünü izler.'],
-1639:['Kasrışîrin Antlaşması','Bağdat’ın 1638’de geri alınmasını izleyen antlaşma Osmanlı ile Safevîlerin Irak ve İran üzerindeki denetimini düzenledi.'],
-1669:['Girit seferinin sonu','Kandiye’nin teslimiyle adanın büyük bölümü Osmanlılara geçti. Bazı kıyı kaleleri daha uzun süre Venedik yönetiminde kaldı.'],
-1683:['II. Viyana Kuşatması','Kuşatmanın başarısız olması uzun bir savaş dönemini başlattı. Macaristan’daki kayıplar izleyen yıllara dağıldı.'],
-1686:['Budin’in kaybı','Habsburg kuvvetlerinin Budin’i almasıyla Orta Macaristan’daki Osmanlı hâkimiyeti geriledi.'],
-1699:['Karlofça Antlaşması','Macaristan’ın büyük bölümündeki önceki kayıplar antlaşmayla tanındı. Podolya Lehistan’a bırakıldı.'],
-1718:['Pasarofça Antlaşması','Avusturya Banat ve Belgrad’ı aldı. Daha önce Venedik’ten geri alınan Mora Osmanlılarda kaldı.'],
-1739:['Belgrad Antlaşması','Belgrad ve Kuzey Sırbistan yeniden Osmanlılara geçti. Tuna ile Sava yeniden sınır hattının önemli parçaları oldu.'],
-1774:['Küçük Kaynarca','Kırım Hanlığı siyasi bakımdan bağımsız kabul edildi. Hanlığın tamamı önceden doğrudan Osmanlı toprağı olarak boyanmadı.'],
-1829:['Edirne Antlaşması','Osmanlı-Rus savaşının ardından Balkanlar ve Kafkasya’da denetim alanları değişti. Yunan bağımsızlığına giden süreç hızlandı.'],
-1878:['Berlin Antlaşması','Balkanlarda yeni siyasi sınırlar oluştu. Kars, Ardahan ve Batum Rusya’ya bırakıldı. Bosna’da yönetim Avusturya-Macaristan’a geçti.'],
-1882:['Mısır’da Britanya işgali','Mısır’ın hukuki bağı sürse de Britanya fiilî yönetimi ele aldı. Haritada bu nedenle 1882’de renk değişir.'],
-1912:['Trablusgarp ve Balkanlar','Uşi Antlaşması ve I. Balkan Savaşı sonucunda Kuzey Afrika ile Rumeli’de geniş alanlar el değiştirdi.'],
-1913:['Balkan savaşlarının sonu','Edirne geri alındı. Önceki yılın geçici işgali veri setinde kalıcı kayıp sayılmadığı için ayrıca çizilmedi.'],
-1918:['Mondros Mütarekesi','Yıl içinde Kafkasya’da ilerleme ve geri çekilme yaşandı. Harita yıl sonunu gösterir. İşgal bölgelerini ayrı ayrı göstermez.'],
-1919:['İşgal ve direniş','İzmir’in işgali ve Millî Mücadele’nin başlangıcı. Renkli saha işgal ordularının ve cephelerin konumunu temsil etmez.'],
-1920:['Ankara’da Meclis','23 Nisan’da TBMM açıldı. Kars’ı geri alan Ankara hükümetidir. Sevr’in öngördüğü fakat uygulanmayan paylaşım çizilmedi.'],
-1921:['Ankara Antlaşması','Ankara hükümeti ile Fransa arasındaki antlaşma güney sınırının ana hatlarını belirledi. Harita İstanbul ve Ankara idarelerini ayırmaz.'],
-1922:['Saltanatın kaldırılması','Büyük Taarruz ve Mudanya Mütarekesi’ni 1 Kasım’da saltanatın kaldırılması izledi. Yıl sonu alanı Osmanlı toprağı olarak okunmamalıdır.']}
-function reign(y){return y>=1402&&y<1413?'Fetret Devri':y===1922?'TBMM · Saltanatın sonu':rulers.filter(([a,b])=>a<=y&&y<=b).at(-1)?.[2]||'Geçiş dönemi'}
-function cityOf(y){return y<1326?'os':y<1365?'bu':y<1453?'ed':y<1922?'ott':'tur'}
-const ott=i=>i>=15&&i<=638,yearOf=i=>i+1284,toIndex=y=>y-1284
-function eventAt(y){
- let l=changes[y]||[],e=events[y]||[],a=stories[y]
- let h=a?.[0]||e[0]?.[0]||(l[0]?l[0][1]+(l.length>1?' ve çevresi':''):reign(y))
- let desc=a?.[1]||l[0]?.[3]||(e.length?'Kaydedilen olay bu modelde yeni bir sınır değişikliğine yol açmadı.':'Bu yıl için yeni bir bölge değişimi kaydedilmedi. '+timeMap[y]+' yılındaki son görünüm korunuyor.')
- return [String(y),h,desc,[]]
+import * as T from "./three.js";
+import { research } from "../study.js";
+let lab, second, secondTex;
+const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await (async () => {
+  const res = await fetch("./atlas-data.txt");
+  if (!res.ok) throw Error(res.status);
+  const raw = (await res.text())
+    .split("const PHYSICAL=")[1]
+    .split("</script>")[0];
+  let keys = ["PHYSICAL", "GLOBAL", "CITYTEXT", "EXTRA", "DATA", "IMAGES"],
+    data = {},
+    offset = 0;
+  keys.forEach((n, i) => {
+    let j = i === 5 ? raw.length : raw.indexOf("," + keys[i + 1] + "=", offset);
+    data[n] = JSON.parse(raw.slice(offset, j));
+    offset = j + (keys[i + 1]?.length || 0) + 2;
+  });
+  return data;
+})().catch((e) => {
+  document.getElementById("state").textContent =
+    "Veri yüklenemedi / Reload · " + e.message;
+  throw e;
+});
+const $ = (s) => document.querySelector(s),
+  el = (id) => $("#" + id),
+  on = (id, f) => (el(id).onclick = f),
+  cv = el("labels"),
+  ctx = cv.getContext("2d"),
+  flat = el("scene"),
+  [[dict, epochs], fine, coarse] = DATA;
+const colors = [
+  "#117d73",
+  "#ad4030",
+  "#60478c",
+  "#bd812e",
+  "#56803e",
+  "#285f91",
+  "#a34971",
+  "#887459",
+  "#a95b28",
+  "#288693",
+  "#925634",
+  "#9270a8",
+  "#526fa4",
+  "#855f58",
+];
+const last = 642,
+  k = 0.784;
+function path(pp) {
+  let p = new Path2D();
+  for (let poly of pp)
+    for (let r of poly) {
+      p.moveTo(r[0], r[1]);
+      for (let i = 2; i < r.length; i += 2) p.lineTo(r[i], r[i + 1]);
+      p.closePath();
+    }
+  return p;
 }
-const contexts=Object.fromEntries(originals.slice(15,25).map(e=>[e[0],e[3]]))
-epochs.splice(15,10,...Array.from({length:624},(_,j)=>eventAt(1299+j)))
-let ticket=0,highlight=true
-async function prepare(i){
- if(!ott(i)||epochs[i][3].length)return
- let y=yearOf(i),key=timeMap[y],c=cityOf(y)
- if(!cache.has(key)){
- let raw=Uint8Array.from(atob(areaData[key]),c=>c.charCodeAt(0))
- let pp=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
- cache.set(key,feature([c,1,pp]))}
- let [n,color,city,x,y0,info]=dict[c]
- if(y>=1920){n=y===1922?'Türkiye • TBMM':'Millî Mücadele dönemi';info=stories[y][1]}
- if(y===1922)color=0
- if(y<1920)info='Bu görünüm bölge düzeyinde fiilî denetimi özetler. '+(y>=1402&&y<1413?'Fetret Devri’nde yönetim bölünmüştü. ':'')+epochs[i][2]
- epochs[i][3]=[{...cache.get(key),id:'dynasty',n,c:color,city,x,y:y0,info},...contexts[y]||[]]
+const lands = [path(fine), path(coarse)];
+function feature([id, star, pp]) {
+  if (!pp.length) pp = EXTRA[2][id];
+  let [n, c, city, x, y, info] = dict[id],
+    x0 = 180,
+    x1 = -180,
+    y0 = 90,
+    y1 = -90;
+  for (let poly of pp)
+    for (let j = 0; j < poly[0].length; j += 2) {
+      let a = poly[0][j],
+        b = poly[0][j + 1];
+      x0 = Math.min(a, x0);
+      x1 = Math.max(a, x1);
+      y0 = Math.min(b, y0);
+      y1 = Math.max(b, y1);
+    }
+  return { id, star, n, c, city, x, y, info, p: path(pp), x0, y0, x1, y1 };
+}
+for (let e of epochs) e[3] = e[3].map(feature);
+const [[timeMap, changes, events, rulers, zones], areaData, antique] = EXTRA;
+const originals = epochs.slice(),
+  book = {},
+  years = Object.keys(changes).map(Number),
+  cache = new Map();
+for (let [key, g] of Object.entries(zones)) {
+  let x0 = 180,
+    x1 = -180,
+    y0 = 90,
+    y1 = -90;
+  for (let poly of g)
+    for (let j = 0; j < poly[0].length; j += 2) {
+      let a = poly[0][j],
+        b = poly[0][j + 1];
+      x0 = Math.min(x0, a);
+      x1 = Math.max(x1, a);
+      y0 = Math.min(y0, b);
+      y1 = Math.max(y1, b);
+    }
+  book[key] = { p: path(g), x0, x1, y0, y1 };
+}
+const stories = {
+  1299: [
+    "Söğüt ve çevresi",
+    "1299 geleneksel kuruluş tarihidir. Renkli saha Söğüt, Bilecik ve Eskişehir çevresindeki uç bölgesini genelleştirir.",
+  ],
+  1302: [
+    "Koyunhisar Savaşı",
+    "Osman Bey’in Bizans kuvvetlerine karşı kazandığı başarı, İznik çevresindeki baskıyı artırdı. Kuruluşun tarihlendirilmesinde 1302 de öne sürülür.",
+  ],
+  1326: [
+    "Bursa’nın alınışı",
+    "Bursa’nın teslimiyle beylik bir şehir merkezine kavuştu. İznik ve İzmit izleyen yıllarda el değiştirdi.",
+  ],
+  1331: [
+    "İznik’in fethi",
+    "İznik’in alınması, Bizans’ın doğu Marmara’daki dayanaklarından birinin daha kaybıydı.",
+  ],
+  1354: [
+    "Gelibolu’dan Rumeli’ye",
+    "Gelibolu’nun ele geçirilmesi, Çanakkale Boğazı’nın Avrupa yakasında kalıcı bir üs sağladı.",
+  ],
+  1361: [
+    "Edirne çevresi",
+    "Edirne’nin alınışı için farklı tarihler önerilir. Burada bölgesel veri setinin 1361 tercihi izlendi. Sarayın geçişi ayrı bir süreçti.",
+  ],
+  1389: [
+    "Kosova Savaşı",
+    "I. Murad’ın ölümüyle I. Bayezid tahta geçti. Tâbilik ilişkisi, doğrudan ilhak olarak boyanmadı.",
+  ],
+  1396: [
+    "Niğbolu Savaşı",
+    "Niğbolu zaferinin ardından Osmanlıların aşağı Tuna üzerindeki konumu güçlendi.",
+  ],
+  1402: [
+    "Ankara Savaşı",
+    "Timur’un zaferiyle Anadolu beyliklerinin bir bölümü yeniden kuruldu. Şehzadelerin ayrı yönetimleri tek renkte gösterilir.",
+  ],
+  1413: [
+    "Fetret Devri sona eriyor",
+    "Çelebi Mehmed hanedan mücadelesini kazanarak yönetimi yeniden birleştirdi.",
+  ],
+  1453: [
+    "İstanbul’un fethi",
+    "29 Mayıs’ta Konstantinopolis alındı. Osmanlı yönetiminin merkezi İstanbul’a taşındı.",
+  ],
+  1461: [
+    "Karadeniz kıyıları",
+    "Sinop ve Trabzon’un alınmasıyla Osmanlılar güney Karadeniz kıyısında hâkimiyetlerini genişletti.",
+  ],
+  1473: [
+    "Otlukbeli Savaşı",
+    "Osmanlılarla Akkoyunlular Erzincan yakınlarında karşılaştı. Zafer, Akkoyunlu ülkesinin ilhakı anlamına gelmedi.",
+  ],
+  1514: [
+    "Çaldıran Savaşı",
+    "Osmanlıların Safevîler karşısında kazandığı zafer, Doğu Anadolu’daki güç dengesini değiştirdi.",
+  ],
+  1516: [
+    "Mercidâbık Savaşı",
+    "Memlük ordusunun yenilmesinin ardından Suriye’de Osmanlı yönetimi kuruldu.",
+  ],
+  1517: [
+    "Mısır seferi",
+    "Ridâniye sonrasında Kahire alındı. Hicaz’la yeni bir yönetim ve himaye ilişkisi kuruldu.",
+  ],
+  1526: [
+    "Mohaç Savaşı",
+    "Macar krallık ordusu yenildi. Budin’in doğrudan Osmanlı idaresine alınması 1541’de gerçekleşti.",
+  ],
+  1534: [
+    "Bağdat’ın alınması",
+    "Irakeyn seferi sırasında Bağdat Osmanlı idaresine geçti. Kent, sonraki yüzyılda yeniden el değiştirdi.",
+  ],
+  1541: [
+    "Budin eyaleti",
+    "Budin’in eyalet merkezine dönüşmesiyle Orta Macaristan’da doğrudan Osmanlı yönetimi başladı.",
+  ],
+  1571: [
+    "Kıbrıs ve İnebahtı",
+    "Mağusa’nın alınmasıyla Kıbrıs seferi tamamlandı. Aynı yıl İnebahtı’da Osmanlı donanması yenildi.",
+  ],
+  1590: [
+    "Ferhad Paşa Antlaşması",
+    "Safevîlerle yapılan antlaşma, önceki seferlerde doğuda elde edilen geniş alanların Osmanlı yönetiminde kalmasını tanıdı.",
+  ],
+  1596: [
+    "Eğri’nin fethi",
+    "Eğri’nin alınmasıyla Osmanlı idaresi Orta Avrupa’da genişledi. Harita doğrudan yönetim ölçütünü izler.",
+  ],
+  1639: [
+    "Kasrışîrin Antlaşması",
+    "Bağdat’ın 1638’de geri alınmasını izleyen antlaşma Osmanlı ile Safevîlerin Irak ve İran üzerindeki denetimini düzenledi.",
+  ],
+  1669: [
+    "Girit seferinin sonu",
+    "Kandiye’nin teslimiyle adanın büyük bölümü Osmanlılara geçti. Bazı kıyı kaleleri daha uzun süre Venedik yönetiminde kaldı.",
+  ],
+  1683: [
+    "II. Viyana Kuşatması",
+    "Kuşatmanın başarısız olması uzun bir savaş dönemini başlattı. Macaristan’daki kayıplar izleyen yıllara dağıldı.",
+  ],
+  1686: [
+    "Budin’in kaybı",
+    "Habsburg kuvvetlerinin Budin’i almasıyla Orta Macaristan’daki Osmanlı hâkimiyeti geriledi.",
+  ],
+  1699: [
+    "Karlofça Antlaşması",
+    "Macaristan’ın büyük bölümündeki önceki kayıplar antlaşmayla tanındı. Podolya Lehistan’a bırakıldı.",
+  ],
+  1718: [
+    "Pasarofça Antlaşması",
+    "Avusturya Banat ve Belgrad’ı aldı. Daha önce Venedik’ten geri alınan Mora Osmanlılarda kaldı.",
+  ],
+  1739: [
+    "Belgrad Antlaşması",
+    "Belgrad ve Kuzey Sırbistan yeniden Osmanlılara geçti. Tuna ile Sava yeniden sınır hattının önemli parçaları oldu.",
+  ],
+  1774: [
+    "Küçük Kaynarca",
+    "Kırım Hanlığı siyasi bakımdan bağımsız kabul edildi. Hanlığın tamamı önceden doğrudan Osmanlı toprağı olarak boyanmadı.",
+  ],
+  1829: [
+    "Edirne Antlaşması",
+    "Osmanlı-Rus savaşının ardından Balkanlar ve Kafkasya’da denetim alanları değişti. Yunan bağımsızlığına giden süreç hızlandı.",
+  ],
+  1878: [
+    "Berlin Antlaşması",
+    "Balkanlarda yeni siyasi sınırlar oluştu. Kars, Ardahan ve Batum Rusya’ya bırakıldı. Bosna’da yönetim Avusturya-Macaristan’a geçti.",
+  ],
+  1882: [
+    "Mısır’da Britanya işgali",
+    "Mısır’ın hukuki bağı sürse de Britanya fiilî yönetimi ele aldı. Haritada bu nedenle 1882’de renk değişir.",
+  ],
+  1912: [
+    "Trablusgarp ve Balkanlar",
+    "Uşi Antlaşması ve I. Balkan Savaşı sonucunda Kuzey Afrika ile Rumeli’de geniş alanlar el değiştirdi.",
+  ],
+  1913: [
+    "Balkan savaşlarının sonu",
+    "Edirne geri alındı. Önceki yılın geçici işgali veri setinde kalıcı kayıp sayılmadığı için ayrıca çizilmedi.",
+  ],
+  1918: [
+    "Mondros Mütarekesi",
+    "Yıl içinde Kafkasya’da ilerleme ve geri çekilme yaşandı. Harita yıl sonunu gösterir. İşgal bölgelerini ayrı ayrı göstermez.",
+  ],
+  1919: [
+    "İşgal ve direniş",
+    "İzmir’in işgali ve Millî Mücadele’nin başlangıcı. Renkli saha işgal ordularının ve cephelerin konumunu temsil etmez.",
+  ],
+  1920: [
+    "Ankara’da Meclis",
+    "23 Nisan’da TBMM açıldı. Kars’ı geri alan Ankara hükümetidir. Sevr’in öngördüğü fakat uygulanmayan paylaşım çizilmedi.",
+  ],
+  1921: [
+    "Ankara Antlaşması",
+    "Ankara hükümeti ile Fransa arasındaki antlaşma güney sınırının ana hatlarını belirledi. Harita İstanbul ve Ankara idarelerini ayırmaz.",
+  ],
+  1922: [
+    "Saltanatın kaldırılması",
+    "Büyük Taarruz ve Mudanya Mütarekesi’ni 1 Kasım’da saltanatın kaldırılması izledi. Yıl sonu alanı Osmanlı toprağı olarak okunmamalıdır.",
+  ],
+};
+function reign(y) {
+  return y >= 1402 && y < 1413
+    ? "Fetret Devri"
+    : y === 1922
+      ? "TBMM · Saltanatın sonu"
+      : rulers.filter(([a, b]) => a <= y && y <= b).at(-1)?.[2] ||
+        "Geçiş dönemi";
+}
+function cityOf(y) {
+  return y < 1326
+    ? "os"
+    : y < 1365
+      ? "bu"
+      : y < 1453
+        ? "ed"
+        : y < 1922
+          ? "ott"
+          : "tur";
+}
+const ott = (i) => i >= 15 && i <= 638,
+  yearOf = (i) => i + 1284,
+  toIndex = (y) => y - 1284;
+function eventAt(y) {
+  let l = changes[y] || [],
+    e = events[y] || [],
+    a = stories[y];
+  let h =
+    a?.[0] ||
+    e[0]?.[0] ||
+    (l[0] ? l[0][1] + (l.length > 1 ? " ve çevresi" : "") : reign(y));
+  let desc =
+    a?.[1] ||
+    l[0]?.[3] ||
+    (e.length
+      ? "Kaydedilen olay bu modelde yeni bir sınır değişikliğine yol açmadı."
+      : "Bu yıl için yeni bir bölge değişimi kaydedilmedi. " +
+        timeMap[y] +
+        " yılındaki son görünüm korunuyor.");
+  return [String(y), h, desc, []];
+}
+const contexts = Object.fromEntries(
+  originals.slice(15, 25).map((e) => [e[0], e[3]]),
+);
+epochs.splice(
+  15,
+  10,
+  ...Array.from({ length: 624 }, (_, j) => eventAt(1299 + j)),
+);
+let ticket = 0,
+  highlight = true;
+async function prepare(i) {
+  if (!ott(i) || epochs[i][3].length) return;
+  let y = yearOf(i),
+    key = timeMap[y],
+    c = cityOf(y);
+  if (!cache.has(key)) {
+    let raw = Uint8Array.from(atob(areaData[key]), (c) => c.charCodeAt(0));
+    let pp = await new Response(
+      new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
+    ).json();
+    cache.set(key, feature([c, 1, pp]));
+  }
+  let [n, color, city, x, y0, info] = dict[c];
+  if (y >= 1920) {
+    n = y === 1922 ? "Türkiye • TBMM" : "Millî Mücadele dönemi";
+    info = stories[y][1];
+  }
+  if (y === 1922) color = 0;
+  if (y < 1920)
+    info =
+      "Bu görünüm bölge düzeyinde fiilî denetimi özetler. " +
+      (y >= 1402 && y < 1413 ? "Fetret Devri’nde yönetim bölünmüştü. " : "") +
+      epochs[i][2];
+  epochs[i][3] = [
+    { ...cache.get(key), id: "dynasty", n, c: color, city, x, y: y0, info },
+    ...(contexts[y] || []),
+  ];
 }
 
-const natural=PHYSICAL.map(([n,t,size,x,y,r])=>({n,t,size,x,y,p:path([r])}))
-let atlasRows=[],activeWorld=new Map(),rowPaths=new Map()
-const meta=Object.fromEntries(CITYTEXT.trim().split('\n').map(s=>{let [n,t,c,x,y,k]=s.split('|');return[n,[t,c,+x,+y,k]]}))
-const historicYears=[-1650,-1300,-700,-560,-500,-323,-89,200,395,600,900,1025,1097,1200,1237]
-const stamp=i=>ott(i)?yearOf(i):i<15?historicYears[i]:[1923,1938,1939,2024][i-639]
-const when=y=>y<0?'MÖ '+(-y):String(y)
-const generic=n=>n.replace(/^Kingdom of (.+)$/,'$1 Krallığı').replace(/^Principality of (.+)$/,'$1 Prensliği').replace(/^Duchy of (.+)$/,'$1 Dükalığı').replace(/^Sultanate of (.+)$/,'$1 Sultanlığı').replace(/^Republic of (.+)$/,'$1 Cumhuriyeti').replace(/ Empire$/,' İmparatorluğu').replace(/ Dynasty$/,' Hanedanı').replace(/ Khanate$/,' Hanlığı')
-const center=(name,y,c,x,v)=>{
- let use=(...a)=>[a[0],a[1],a[2]]
- if(name==='Timurid Empire'&&y>=1409)return use('Herat',62.2,34.35)
- if(name==='Teutonic Order'&&y>=1457)return use('Königsberg',20.51,54.71)
- if(name==='Lodi Dynasty'&&y>=1504)return use('Agra',78.02,27.18)
- if(name==='House of Savoy'&&y<1563)return use('Chambéry',5.92,45.57)
- if(name==='Safavid Dynasty'&&y>=1555)return y<1598?use('Kazvin',50,36.27):use('İsfahan',51.68,32.65)
- if(name==='Aq Qoyunlu'&&y>=1468)return use('Tebriz',46.29,38.08)
- if(name==='Principality of Wallachia'&&y>=1659)return use('Bükreş',26.10,44.43)
- if(name==='Principality of Moldavia'&&y>=1564)return use('Yaş',27.59,47.16)
- if(name==='Polish-Lithuanian Commonwealth'&&y>=1596)return use('Varşova',21.01,52.23)
- if(name==='Russian Empire'&&y>=1728&&y<1732)return use('Moskova',37.62,55.75)
- if(name==='Russian Empire'&&y>=1914)return use('Petrograd',30.31,59.94)
- if(name==='Ming Dynasty'&&y>=1421)return use('Pekin',116.4,39.9)
- if(name==='Mughal Empire'&&y>=1648)return use('Delhi',77.22,28.66)
- if(name==='Mughal Empire'&&y>=1585&&y<1598)return use('Lahor',74.34,31.56)
- if(name==='Mughal Empire'&&y>=1571&&y<1585)return use('Fetihpur Sikri',77.66,27.09)
- if(name==='Kingdom of France'&&y>=1682&&y<1789&&!(y>=1715&&y<1722))return use('Versay',2.12,48.8)
- if(name==='United States of America'&&y<1800)return y>=1790?use('Philadelphia',-75.16,39.95):use('New York',-74,40.71)
- if(name==='British Raj'&&y>=1912)return use('Delhi',77.22,28.66)
- if(name==='Kingdom of Italy'&&y<1871)return y<1865?use('Torino',7.68,45.07):use('Floransa',11.25,43.77)
- if(name==='Kingdom of Hungary'&&y>=1536)return use('Pressburg',17.11,48.15)
- if(name==='Crimean Khanate'&&y<1532)return use('Kırk Yer',33.92,44.74)
- if(name==='Albania'&&y<1920)return use('Dıraç',19.45,41.32)
- if(name==='Qing Dynasty'&&y<1644)return use('Mukden',123.43,41.8)
- if(name==='Republic of China'&&y>=1928)return use('Nankin',118.79,32.06)
- if(name==='Kingdom of Greece'&&y<1834)return use('Nafplio',22.8,37.57)
- if(name==='Kingdom of Georgia'&&y<1122)return use('Kutaisi',42.7,42.27)
- if(name==='Kingdom of Spain'&&y<1561||name==='Spanish Empire'&&y<1561||name==='Kingdom of Serbia'&&y<1800||name==='Kingdom of Italy'&&y<1861)return use('',0,0)
- if(name==='Beylik of Dulkadir'&&y>=1507)return use('Maraş',36.92,37.58)
- return [c,x,v]
+const natural = PHYSICAL.map(([n, t, size, x, y, r]) => ({
+  n,
+  t,
+  size,
+  x,
+  y,
+  p: path([r]),
+}));
+let atlasRows = [],
+  activeWorld = new Map(),
+  rowPaths = new Map();
+const meta = Object.fromEntries(
+  CITYTEXT.trim()
+    .split("\n")
+    .map((s) => {
+      let [n, t, c, x, y, k] = s.split("|");
+      return [n, [t, c, +x, +y, k]];
+    }),
+);
+const historicYears = [
+  -1650, -1300, -700, -560, -500, -323, -89, 200, 395, 600, 900, 1025, 1097,
+  1200, 1237,
+];
+const stamp = (i) =>
+  ott(i)
+    ? yearOf(i)
+    : i < 15
+      ? historicYears[i]
+      : [1923, 1938, 1939, 2024][i - 639];
+const when = (y) => (y < 0 ? "MÖ " + -y : String(y));
+const generic = (n) =>
+  n
+    .replace(/^Kingdom of (.+)$/, "$1 Krallığı")
+    .replace(/^Principality of (.+)$/, "$1 Prensliği")
+    .replace(/^Duchy of (.+)$/, "$1 Dükalığı")
+    .replace(/^Sultanate of (.+)$/, "$1 Sultanlığı")
+    .replace(/^Republic of (.+)$/, "$1 Cumhuriyeti")
+    .replace(/ Empire$/, " İmparatorluğu")
+    .replace(/ Dynasty$/, " Hanedanı")
+    .replace(/ Khanate$/, " Hanlığı");
+const center = (name, y, c, x, v) => {
+  let use = (...a) => [a[0], a[1], a[2]];
+  if (name === "Timurid Empire" && y >= 1409) return use("Herat", 62.2, 34.35);
+  if (name === "Teutonic Order" && y >= 1457)
+    return use("Königsberg", 20.51, 54.71);
+  if (name === "Lodi Dynasty" && y >= 1504) return use("Agra", 78.02, 27.18);
+  if (name === "House of Savoy" && y < 1563)
+    return use("Chambéry", 5.92, 45.57);
+  if (name === "Safavid Dynasty" && y >= 1555)
+    return y < 1598 ? use("Kazvin", 50, 36.27) : use("İsfahan", 51.68, 32.65);
+  if (name === "Aq Qoyunlu" && y >= 1468) return use("Tebriz", 46.29, 38.08);
+  if (name === "Principality of Wallachia" && y >= 1659)
+    return use("Bükreş", 26.1, 44.43);
+  if (name === "Principality of Moldavia" && y >= 1564)
+    return use("Yaş", 27.59, 47.16);
+  if (name === "Polish-Lithuanian Commonwealth" && y >= 1596)
+    return use("Varşova", 21.01, 52.23);
+  if (name === "Russian Empire" && y >= 1728 && y < 1732)
+    return use("Moskova", 37.62, 55.75);
+  if (name === "Russian Empire" && y >= 1914)
+    return use("Petrograd", 30.31, 59.94);
+  if (name === "Ming Dynasty" && y >= 1421) return use("Pekin", 116.4, 39.9);
+  if (name === "Mughal Empire" && y >= 1648) return use("Delhi", 77.22, 28.66);
+  if (name === "Mughal Empire" && y >= 1585 && y < 1598)
+    return use("Lahor", 74.34, 31.56);
+  if (name === "Mughal Empire" && y >= 1571 && y < 1585)
+    return use("Fetihpur Sikri", 77.66, 27.09);
+  if (
+    name === "Kingdom of France" &&
+    y >= 1682 &&
+    y < 1789 &&
+    !(y >= 1715 && y < 1722)
+  )
+    return use("Versay", 2.12, 48.8);
+  if (name === "United States of America" && y < 1800)
+    return y >= 1790
+      ? use("Philadelphia", -75.16, 39.95)
+      : use("New York", -74, 40.71);
+  if (name === "British Raj" && y >= 1912) return use("Delhi", 77.22, 28.66);
+  if (name === "Kingdom of Italy" && y < 1871)
+    return y < 1865
+      ? use("Torino", 7.68, 45.07)
+      : use("Floransa", 11.25, 43.77);
+  if (name === "Kingdom of Hungary" && y >= 1536)
+    return use("Pressburg", 17.11, 48.15);
+  if (name === "Crimean Khanate" && y < 1532)
+    return use("Kırk Yer", 33.92, 44.74);
+  if (name === "Albania" && y < 1920) return use("Dıraç", 19.45, 41.32);
+  if (name === "Qing Dynasty" && y < 1644) return use("Mukden", 123.43, 41.8);
+  if (name === "Republic of China" && y >= 1928)
+    return use("Nankin", 118.79, 32.06);
+  if (name === "Kingdom of Greece" && y < 1834)
+    return use("Nafplio", 22.8, 37.57);
+  if (name === "Kingdom of Georgia" && y < 1122)
+    return use("Kutaisi", 42.7, 42.27);
+  if (
+    (name === "Kingdom of Spain" && y < 1561) ||
+    (name === "Spanish Empire" && y < 1561) ||
+    (name === "Kingdom of Serbia" && y < 1800) ||
+    (name === "Kingdom of Italy" && y < 1861)
+  )
+    return use("", 0, 0);
+  if (name === "Beylik of Dulkadir" && y >= 1507)
+    return use("Maraş", 36.92, 37.58);
+  return [c, x, v];
+};
+async function readWorld() {
+  for (let j = 0; j < GLOBAL.length; j += 4) {
+    const blocks = await Promise.all(
+      GLOBAL.slice(j, j + 4).map(async (raw) => {
+        let b = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+        return new Response(
+          new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")),
+        ).json();
+      }),
+    );
+    for (let row of blocks.flat()) {
+      let [name, f, t, wiki, q, size, bounds, lx, ly, rings] = row;
+      if (name.startsWith("(")) continue;
+      let [x0, y0, x1, y1] = bounds;
+      atlasRows.push({
+        name,
+        f,
+        t,
+        wiki,
+        q,
+        size,
+        x0,
+        y0,
+        x1,
+        y1,
+        lx,
+        ly,
+        rings: rings.map((a) => Int32Array.from(a)),
+      });
+    }
+    el("state").textContent =
+      "Tarihî katmanlar · %" +
+      Math.min(100, Math.round(((j + 4) * 100) / GLOBAL.length));
+  }
+  GLOBAL.length = 0;
 }
-async function readWorld(){
- for(let j=0;j<GLOBAL.length;j+=4){
- const blocks=await Promise.all(GLOBAL.slice(j,j+4).map(async raw=>{
- let b=Uint8Array.from(atob(raw),c=>c.charCodeAt(0))
- return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}))
- for(let row of blocks.flat()){
- let [name,f,t,wiki,q,size,bounds,lx,ly,rings]=row
- if(name.startsWith('(')||name==='Republic of Turkey')continue
- let [x0,y0,x1,y1]=bounds
- atlasRows.push({name,f,t,wiki,q,size,x0,y0,x1,y1,lx,ly,rings:rings.map(a=>Int32Array.from(a))})}
- el('state').textContent='Tarihî katmanlar · %'+Math.min(100,Math.round((j+4)*100/GLOBAL.length))}
- GLOBAL.length=0
+function geometry(r) {
+  if (rowPaths.has(r)) return rowPaths.get(r);
+  let p = new Path2D();
+  for (let a of r.rings) {
+    let x = 0,
+      y = 0;
+    for (let i = 0; i < a.length; i += 2) {
+      x += a[i];
+      y += a[i + 1];
+      if (i) p.lineTo(x * 0.001, y * 0.001);
+      else p.moveTo(x * 0.001, y * 0.001);
+    }
+    p.closePath();
+  }
+  if (rowPaths.size > 950) rowPaths.delete(rowPaths.keys().next().value);
+  rowPaths.set(r, p);
+  return p;
 }
-function geometry(r){
- if(rowPaths.has(r))return rowPaths.get(r)
- let p=new Path2D()
- for(let a of r.rings){let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];if(i)p.lineTo(x*.001,y*.001);else p.moveTo(x*.001,y*.001)}p.closePath()}
- if(rowPaths.size>950)rowPaths.delete(rowPaths.keys().next().value)
- rowPaths.set(r,p);return p
+const palette = {
+  "Mamluk Sultanate": 5,
+  "Byzantine Empire": 2,
+  "Aq Qoyunlu": 8,
+  "Qara Qoyunlu": 2,
+  "Safavid Dynasty": 2,
+  "Russian Empire": 5,
+  "Republic of Venice": 9,
+  "Kingdom of Hungary": 4,
+  "Beylik of Karaman": 3,
+  "Principality of Wallachia": 6,
+  "Principality of Moldavia": 10,
+  "Crimean Khanate": 4,
+  "Habsburg Monarchy": 3,
+  "Timurid Empire": 9,
+  "Golden Horde": 4,
+  "Empire of Trebizond": 6,
+  "Beylik of Dulkadir": 4,
+  "Beylik of Isfendiyar": 5,
+  Ilkhanate: 8,
+  "Ottoman Empire": 13,
+};
+function incorporate(i) {
+  if (i === last || activeWorld.has(i)) return;
+  let y = stamp(i),
+    original = epochs[i][3],
+    preserved = ott(i) ? original.slice(0, 1) : original;
+  let names = new Set(preserved.map((a) => a.id)),
+    seen = new Set(),
+    newRows = [];
+  let rows = atlasRows
+    .filter((r) => y >= r.f && y <= r.t)
+    .sort((a, b) => a.size - b.size);
+  for (let a of rows) {
+    let { name, f, t, wiki, q, size, x0, x1, y0, y1, lx, ly } = a;
+    if (
+      (name === "Ottoman Empire" && y >= 1920) ||
+      name === "Republic of Turkey"
+    )
+      continue;
+    const [n0, c0, x2, y2, key] = meta[name] || [generic(name), "", 0, 0, ""];
+    if (
+      !ott(i) &&
+      (names.has(key) ||
+        preserved.some((r) => r.n === n0) ||
+        (name === "Macedonian Empire" && y === -323))
+    )
+      continue;
+    let p = geometry(a),
+      [city, x, yc] = center(name, y, c0, x2, y2);
+    let match = [
+      [0, 0],
+      [0.08, 0],
+      [-0.08, 0],
+      [0, 0.08],
+      [0, -0.08],
+      [0.12, 0.12],
+      [-0.12, -0.12],
+      [0.12, -0.12],
+      [-0.12, 0.12],
+    ].some(([u, v]) => pick.isPointInPath(p, x + u, yc + v, "evenodd"));
+    if (
+      !city ||
+      seen.has(city) ||
+      !match ||
+      (ott(i) && pick.isPointInPath(preserved[0].p, x, yc, "evenodd"))
+    ) {
+      city = "";
+      x = lx;
+      yc = ly;
+    } else seen.add(city);
+    let alternate = name === "Ottoman Empire",
+      colored =
+        palette[name] ??
+        [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12][
+          Array.from(name).reduce(
+            (a, b) => (a * 31 + b.charCodeAt(0)) % 10007,
+            0,
+          ) % 12
+        ];
+    let n = alternate ? "Osmanlı • İkinci kaynak" : n0;
+    let explanation = alternate
+      ? "Cliopatria bu alanı Osmanlı içinde gösteriyor. Padişahlar Atlası aynı tarihte burada doğrudan yönetim göstermiyor. Bu fark bağlılık, tarih veya çizim ölçeğinden kaynaklanabilir."
+      : dict[key]?.[5] || "";
+    if (name === "Safavid Dynasty")
+      explanation =
+        "Safevîlerin yönetim merkezi Tebriz’den Kazvin’e, ardından İsfahan’a taşındı. Doğu Anadolu ve Irak’ta Osmanlılarla rekabet ettiler.";
+    if (name === "Aq Qoyunlu")
+      explanation =
+        "Diyarbakır çevresinde güçlenen hanedan, Karakoyunluları yendikten sonra merkezini Tebriz’e taşıdı.";
+    if (name === "Austria-Hungary")
+      explanation =
+        "1867 uzlaşmasıyla Avusturya ve Macaristan ortak hükümdar altında birleşti. Viyana ve Budapeşte iki ayrı idari merkezdi.";
+    const ranges = when(f) + (f === t ? "" : " – " + when(t));
+    let info =
+      (explanation ? explanation + " " : "") +
+      "Bu sınır çiziminin veri aralığı " +
+      ranges +
+      "." +
+      (!city ? " Bu kayıtta doğrulanmış merkez işareti yok." : "");
+    let r = {
+      id: "w" + name,
+      n,
+      c: colored,
+      star:
+        [
+          "Safavid Dynasty",
+          "Byzantine Empire",
+          "Mamluk Sultanate",
+          "Russian Empire",
+          "Habsburg Monarchy",
+          "Timurid Empire",
+          "Ilkhanate",
+        ].includes(name) && !!city,
+      city,
+      x,
+      y: yc,
+      x0,
+      x1,
+      y0,
+      y1,
+      p,
+      lx,
+      ly,
+      info,
+      source: name,
+      q,
+      wiki,
+      alternate,
+      size,
+      from: f,
+      to: t,
+    };
+    newRows.push(r);
+  }
+  if (ott(i)) {
+    let rest = original
+      .slice(1)
+      .filter(
+        (r) =>
+          !newRows.some(
+            (z) =>
+              z.n === r.n ||
+              meta[z.source]?.[4] === r.id ||
+              (z.city && z.city === r.city) ||
+              (z.source === "Aq Qoyunlu" && r.id === "aq2") ||
+              (z.source === "Safavid Dynasty" && r.id === "sf"),
+          ),
+      );
+    epochs[i][3] = [...preserved, ...rest, ...newRows];
+  } else epochs[i][3] = [...preserved, ...newRows];
+  activeWorld.set(i, original);
+  if (activeWorld.size > 9) {
+    let j = activeWorld.keys().next().value;
+    if (j !== idx) {
+      epochs[j][3] = activeWorld.get(j);
+      activeWorld.delete(j);
+    } else {
+      let x = activeWorld.get(j);
+      activeWorld.delete(j);
+      activeWorld.set(j, x);
+    }
+  }
 }
-const palette={ 'Mamluk Sultanate':5,'Byzantine Empire':2,'Aq Qoyunlu':8,'Qara Qoyunlu':2,'Safavid Dynasty':2,'Russian Empire':5,'Republic of Venice':9,'Kingdom of Hungary':4,'Beylik of Karaman':3,'Principality of Wallachia':6,'Principality of Moldavia':10,'Crimean Khanate':4,'Habsburg Monarchy':3,'Timurid Empire':9,'Golden Horde':4,'Empire of Trebizond':6,'Beylik of Dulkadir':4,'Beylik of Isfendiyar':5,'Ilkhanate':8,'Ottoman Empire':13}
-function incorporate(i){
- if(i===last||activeWorld.has(i))return
- let y=stamp(i),original=epochs[i][3],preserved=ott(i)?original.slice(0,1):original
- let names=new Set(preserved.map(a=>a.id)),seen=new Set(),newRows=[]
- let rows=atlasRows.filter(r=>y>=r.f&&y<=r.t).sort((a,b)=>a.size-b.size)
- for(let a of rows){
- let {name,f,t,wiki,q,size,x0,x1,y0,y1,lx,ly}=a
- if(name==='Ottoman Empire'&&y>=1920)continue
- const [n0,c0,x2,y2,key]=meta[name]||[generic(name),'',0,0,'']
- if(!ott(i)&&(names.has(key)||preserved.some(r=>r.n===n0)||name==='Macedonian Empire'&&y===-323))continue
- let p=geometry(a),[city,x,yc]=center(name,y,c0,x2,y2)
- let match=[[0,0],[.08,0],[-.08,0],[0,.08],[0,-.08],[.12,.12],[-.12,-.12],[.12,-.12],[-.12,.12]].some(([u,v])=>pick.isPointInPath(p,x+u,yc+v,'evenodd'))
- if(!city||seen.has(city)||!match||ott(i)&&pick.isPointInPath(preserved[0].p,x,yc,'evenodd')){city='';x=lx;yc=ly}else seen.add(city)
- let alternate=name==='Ottoman Empire',colored=palette[name]??[0,2,3,4,5,6,7,8,9,10,11,12][Array.from(name).reduce((a,b)=>(a*31+b.charCodeAt(0))%10007,0)%12]
- let n=alternate?'Osmanlı • İkinci kaynak':n0
- let explanation=alternate?'Cliopatria bu alanı Osmanlı içinde gösteriyor. Padişahlar Atlası aynı tarihte burada doğrudan yönetim göstermiyor. Bu fark bağlılık, tarih veya çizim ölçeğinden kaynaklanabilir.':dict[key]?.[5]||''
- if(name==='Safavid Dynasty')explanation='Safevîlerin yönetim merkezi Tebriz’den Kazvin’e, ardından İsfahan’a taşındı. Doğu Anadolu ve Irak’ta Osmanlılarla rekabet ettiler.'
- if(name==='Aq Qoyunlu')explanation='Diyarbakır çevresinde güçlenen hanedan, Karakoyunluları yendikten sonra merkezini Tebriz’e taşıdı.'
- if(name==='Austria-Hungary')explanation='1867 uzlaşmasıyla Avusturya ve Macaristan ortak hükümdar altında birleşti. Viyana ve Budapeşte iki ayrı idari merkezdi.'
- const ranges=when(f)+(f===t?'':' – '+when(t))
- let info=(explanation?explanation+' ':'')+'Bu sınır çiziminin veri aralığı '+ranges+'.'+(!city?' Bu kayıtta doğrulanmış merkez işareti yok.':'')
- let r={id:'w'+name,n,c:colored,star:['Safavid Dynasty','Byzantine Empire','Mamluk Sultanate','Russian Empire','Habsburg Monarchy','Timurid Empire','Ilkhanate'].includes(name)&&!!city,city,x,y:yc,x0,x1,y0,y1,p,lx,ly,info,source:name,q,wiki,alternate,size,from:f,to:t}
- newRows.push(r)
- }
- if(ott(i)){
- let rest=original.slice(1).filter(r=>!newRows.some(z=>z.n===r.n||meta[z.source]?.[4]===r.id||z.city&&z.city===r.city||z.source==='Aq Qoyunlu'&&r.id==='aq2'||z.source==='Safavid Dynasty'&&r.id==='sf'))
- epochs[i][3]=[...preserved,...rest,...newRows]
- }else epochs[i][3]=[...preserved,...newRows]
- activeWorld.set(i,original)
- if(activeWorld.size>9){let j=activeWorld.keys().next().value;if(j!==idx){epochs[j][3]=activeWorld.get(j);activeWorld.delete(j)}else{let x=activeWorld.get(j);activeWorld.delete(j);activeWorld.set(j,x)}}
+function displayed(list, x, y) {
+  if (!pick.isPointInPath(lands[0], x, y, "evenodd")) return null;
+  return list.find(
+    (r) =>
+      r.x0 <= x &&
+      r.x1 >= x &&
+      r.y0 <= y &&
+      r.y1 >= y &&
+      pick.isPointInPath(r.p, x, y, "evenodd"),
+  );
 }
-function displayed(list,x,y){
- if(!pick.isPointInPath(lands[0],x,y,'evenodd'))return null
- return list.find(r=>r.x0<=x&&r.x1>=x&&r.y0<=y&&r.y1>=y&&pick.isPointInPath(r.p,x,y,'evenodd'))
+function vicinity(x, y) {
+  const list = epochs[idx][3],
+    d = clamp(5 / S, 0.018, 0.24),
+    out = [];
+  for (let [a, b] of [
+    [0, 0],
+    [0, d],
+    [0, -d],
+    [d / k, 0],
+    [-d / k, 0],
+    [d, d],
+    [-d, -d],
+    [-d, d],
+    [d, -d],
+  ]) {
+    let r = displayed(list, x + a, y + b);
+    if (r && !out.includes(r)) out.push(r);
+  }
+  return out;
 }
-function vicinity(x,y){
- const list=epochs[idx][3],d=clamp(5/S,.018,.24),out=[]
- for(let [a,b] of [[0,0],[0,d],[0,-d],[d/k,0],[-d/k,0],[d,d],[-d,-d],[-d,d],[d,-d]]){
- let r=displayed(list,x+a,y+b);if(r&&!out.includes(r))out.push(r)}
- return out
+function switchPanel(r) {
+  let panel = el("more");
+  panel.replaceChildren();
+  if (!r) return;
+  if (r.source) {
+    let piece = document.createElement("div");
+    piece.className = "sourceName";
+    piece.textContent = "Cliopatria · " + r.source;
+    panel.append(piece);
+    if (/^Q\d+$/.test(r.q || "")) {
+      let a = document.createElement("a");
+      a.href = "https://www.wikidata.org/wiki/" + r.q;
+      a.target = "_blank";
+      a.rel = "noreferrer";
+      a.textContent = "Devlet kaydı";
+      panel.append(a);
+    }
+    let a = document.createElement("a");
+    a.href = "https://doi.org/10.1038/s41597-025-04516-9";
+    a.target = "_blank";
+    a.rel = "noreferrer";
+    a.textContent = "Veri yöntemi";
+    panel.append(a);
+    let acts = atlasRows.filter(
+      (t) => t.name === r.source && t.f <= 1922 && t.t >= 1299,
+    );
+    let prev = acts
+        .filter((t) => t.t < stamp(idx))
+        .sort((a, b) => b.t - a.t)[0],
+      next = acts.filter((t) => t.f > stamp(idx)).sort((a, b) => a.f - b.f)[0];
+    if (ott(idx))
+      for (let [z, tag] of [
+        [prev?.t, "Önceki çizim"],
+        [next?.f, "Sonraki çizim"],
+      ])
+        if (z && z >= 1299 && z <= 1922) {
+          let b = document.createElement("button");
+          b.textContent = tag + " · " + z;
+          b.onclick = () => jump(toIndex(z));
+          panel.append(b);
+        }
+  }
 }
-function switchPanel(r){
- let panel=el('more');panel.replaceChildren()
- if(!r)return
- if(r.source){
- let piece=document.createElement('div');piece.className='sourceName';piece.textContent='Cliopatria · '+r.source;panel.append(piece)
- if(/^Q\d+$/.test(r.q||'')){let a=document.createElement('a');a.href='https://www.wikidata.org/wiki/'+r.q;a.target='_blank';a.rel='noreferrer';a.textContent='Devlet kaydı';panel.append(a)}
- let a=document.createElement('a');a.href='https://doi.org/10.1038/s41597-025-04516-9';a.target='_blank';a.rel='noreferrer';a.textContent='Veri yöntemi';panel.append(a)
- let acts=atlasRows.filter(t=>t.name===r.source&&t.f<=1922&&t.t>=1299)
- let prev=acts.filter(t=>t.t<stamp(idx)).sort((a,b)=>b.t-a.t)[0],next=acts.filter(t=>t.f>stamp(idx)).sort((a,b)=>a.f-b.f)[0]
- if(ott(idx))for(let [z,tag] of [[prev?.t,'Önceki çizim'],[next?.f,'Sonraki çizim']])if(z&&z>=1299&&z<=1922){let b=document.createElement('button');b.textContent=tag+' · '+z;b.onclick=()=>jump(toIndex(z));panel.append(b)}
- }
-}
-function identify(x,y,near){el('siteinfo').textContent='';
- stop();el('probe').hidden=true;let card=el('more');chosen=null;detail();$('aside').classList.remove('fold');$('aside').classList.add('active');el('detail').hidden=false
- el('city').hidden=true;el('fit').hidden=true;el('kind').textContent=epochs[idx][0]+' · '+Math.abs(y).toFixed(2)+'° '+(y>=0?'K':'G')+'  '+Math.abs(x).toFixed(2)+'° '+(x>=0?'D':'B')
- $('h3').textContent=near.length>1?'Sınır çevresi':pick.isPointInPath(lands[0],x,y,'evenodd')?'Kayıt dışı bölge':'Su yüzeyi'
- el('note').textContent=near.length>1?'Seçtiğiniz noktanın yakınında bu siyasi alanlar çizilmiş. Ayrıntılar için birini seçin.':near.length?'Kıyıya veya çizimin kenarına yakınsınız.':'Seçili tarih ve konum için siyasi sınır kaydı yok. Bu durum bölgede hiçbir yönetim bulunmadığı anlamına gelmez.'
- card.replaceChildren()
- let place=natural.filter(r=>pick.isPointInPath(r.p,x,y,'evenodd')).slice(0,3)
- if(place.length){let div=document.createElement('p');div.textContent=place.map(r=>r.n+' · '+r.t).join(' / ');card.append(div)}
- for(let r of near){let b=document.createElement('button');b.textContent=r.n+(r.city?' · '+r.city:'');b.onclick=()=>select(r);card.append(b)}
- $('aside').scrollTop=0;paint()
+function identify(x, y, near) {
+  el("siteinfo").textContent = "";
+  stop();
+  el("probe").hidden = true;
+  let card = el("more");
+  chosen = null;
+  detail();
+  $("aside").classList.remove("fold");
+  $("aside").classList.add("active");
+  el("detail").hidden = false;
+  el("city").hidden = true;
+  el("fit").hidden = true;
+  el("kind").textContent =
+    epochs[idx][0] +
+    " · " +
+    Math.abs(y).toFixed(2) +
+    "° " +
+    (y >= 0 ? "K" : "G") +
+    "  " +
+    Math.abs(x).toFixed(2) +
+    "° " +
+    (x >= 0 ? "D" : "B");
+  $("#detail h3").textContent =
+    near.length > 1
+      ? "Sınır çevresi"
+      : pick.isPointInPath(lands[0], x, y, "evenodd")
+        ? "Kayıt dışı bölge"
+        : "Su yüzeyi";
+  el("note").textContent =
+    near.length > 1
+      ? "Seçtiğiniz noktanın yakınında bu siyasi alanlar çizilmiş. Ayrıntılar için birini seçin."
+      : near.length
+        ? "Kıyıya veya çizimin kenarına yakınsınız."
+        : "Seçili tarih ve konum için siyasi sınır kaydı yok. Bu durum bölgede hiçbir yönetim bulunmadığı anlamına gelmez.";
+  card.replaceChildren();
+  let place = natural
+    .filter((r) => pick.isPointInPath(r.p, x, y, "evenodd"))
+    .slice(0, 3);
+  if (place.length) {
+    let div = document.createElement("p");
+    div.textContent = place.map((r) => r.n + " · " + r.t).join(" / ");
+    card.append(div);
+  }
+  for (let r of near) {
+    let b = document.createElement("button");
+    b.textContent = r.n + (r.city ? " · " + r.city : "");
+    b.onclick = () => select(r);
+    card.append(b);
+  }
+  $("aside").scrollTop = 0;
+  paint();
 }
 
-let scene=new T.Scene,cam=new T.OrthographicCamera(-1,1,1,-1,.1,1000),gl,mesh,ready=false,idx=0,chosen=null,stars=true,borders=true,az=0,tilt=.48,lng=35,lat=39,span=21,S,W,H,CX,CY,small,dpr,box,imgs,heights,hit=[],timer,fade=1,anim,refresh,move,prevIdx=0,atlas,oldAtlas,texture,oldTex
-try{gl=new T.WebGLRenderer({canvas:flat,antialias:true,alpha:true})}catch{tilt=0;el('view').disabled=true}
-const clamp=(a,b,c)=>Math.max(b,Math.min(a,c)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t)
-function raster(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
-const pick=raster(2,2).getContext('2d')
-function makeHeight(img){let c=raster(img.width,img.height).getContext('2d');c.drawImage(img,0,0);return c.getImageData(0,0,img.width,img.height).data}
-function elevation(x,y){
- if(x<-45||x>112||y>66||y< -21)return 0
- let i=Math.round((x+45)/157*1839),j=Math.round((66-y)/87*1179),a=heights[0][4*(1840*j+i)]*.00365
- if(x>23&&x<47&&y>32&&y<46){
- i=Math.round((x-23)/24*1095);j=Math.round((46-y)/14*819)
- a=lerp(a,heights[1][4*(1096*j+i)]*.0023,Math.min(1,47-x,x-23,46-y,y-32))}
- return a
+let scene = new T.Scene(),
+  cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000),
+  gl,
+  mesh,
+  ready = false,
+  idx = 0,
+  chosen = null,
+  stars = true,
+  borders = true,
+  az = 0,
+  tilt = 0.48,
+  lng = 35,
+  lat = 39,
+  span = 21,
+  S,
+  W,
+  H,
+  CX,
+  CY,
+  small,
+  dpr,
+  box,
+  imgs,
+  heights,
+  hit = [],
+  timer,
+  fade = 1,
+  anim,
+  refresh,
+  move,
+  prevIdx = 0,
+  atlas,
+  oldAtlas,
+  texture,
+  oldTex;
+try {
+  gl = new T.WebGLRenderer({ canvas: flat, antialias: true, alpha: true });
+} catch {
+  tilt = 0;
+  el("view").disabled = true;
 }
-function resize(){
- W=innerWidth;H=innerHeight;small=W<=850||H<=580;dpr=Math.min(2,devicePixelRatio||1)
- cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)
- if(gl){gl.setPixelRatio(dpr);gl.setSize(W,H,false)}else{flat.width=cv.width;flat.height=cv.height}
- CX=small?W*.48:W*.5+103;CY=small?H*.53:H*.47
- if(ready)rebuild()
+const clamp = (a, b, c) => Math.max(b, Math.min(a, c)),
+  lerp = (a, b, t) => a + (b - a) * t,
+  ease = (t) => t * t * (3 - 2 * t);
+function raster(w, h) {
+  let c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
 }
-function scale(){S=Math.min((W-(small?22:342))/(span*k),(H-(small?169:210))/(span*.345));S=Math.max(S,.7)}
-function rebuild(){
- clearTimeout(refresh);scale()
- let rad=Math.hypot(Math.max(CX,W-CX),Math.max(CY,H-CY)/Math.cos(tilt))/S
- let w=Math.min(360,2.23*rad/k),h=Math.min(180,2.23*rad)
- let x=clamp(lng-w/2,-180,180-w),y=clamp(lat+h/2,-90+h,90)
- box={x,y,w,h}
- let segments=w<90?360:220,rows=Math.ceil(segments*h/(w*k))
- if(gl){
- let geo=new T.PlaneGeometry(w*k,h,segments,rows),pos=geo.attributes.position
- for(let i=0;i<pos.count;i++)pos.setZ(i,elevation(x+w/2+pos.getX(i)/k,y-h/2+pos.getY(i)))
- if(mesh){mesh.geometry.dispose();mesh.geometry=geo}else{
- mesh=new T.Mesh(geo,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{older:{value:null},newer:{value:null},f:{value:1}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D older,newer;uniform float f;varying vec2 v;void main(){gl_FragColor=mix(texture2D(older,v),texture2D(newer,v),f);}'}));scene.add(mesh)}
- }
- paint(false)
+const pick = raster(2, 2).getContext("2d");
+function makeHeight(img) {
+  let c = raster(img.width, img.height).getContext("2d");
+  c.drawImage(img, 0, 0);
+  return c.getImageData(0, 0, img.width, img.height).data;
 }
-function layer(){
- let {x,y,w,h}=box,dim=draggingTimeline?1536:Math.min(gl?gl.capabilities.maxTextureSize:4096,Math.min(3584,Math.max(1800,Math.round(w*k*S*Math.max(dpr,1.45)))))
- let a=raster(dim,Math.round(dim*h/(k*w))),g=a.getContext('2d'),land=lands[span>90?1:0],p=a.width/w,q=a.height/h
- g.fillStyle='#123544';g.fillRect(0,0,a.width,a.height)
- g.setTransform(p,0,0,-q,-x*p,y*q);g.lineJoin='round'
- let gap=span>90?15:span>32?5:2;g.beginPath()
- for(let i=-180;i<=180;i+=gap){g.moveTo(i,-90);g.lineTo(i,90)}
- for(let i=-90;i<=90;i+=gap){g.moveTo(-180,i);g.lineTo(180,i)}
- g.strokeStyle='#aedfea18';g.lineWidth=.52/S;g.stroke()
- for(let l of [13,6,2]){g.strokeStyle='#8ed7da18';g.lineWidth=l/S;g.stroke(land)}
- g.fillStyle='#46575a';g.fill(land,'evenodd');g.save();g.clip(land,'evenodd')
- let list=epochs[idx][3].slice().reverse().filter(r=>r.x1>=x&&r.x0<=x+w&&r.y1>=y-h&&r.y0<=y)
- if(borders)for(let r of list){g.fillStyle=chosen&&chosen!==r?'#506267':colors[r.c];g.fill(r.p,'evenodd')}
- g.save();g.resetTransform()
- for(let [im,a,b,c,d] of [[imgs[1],-45,66,157,87],[imgs[3],23,46,24,14]]){
- let xx=(a-x)*p,yy=(y-b)*q
- g.save();g.beginPath();g.rect(xx,yy,c*p,d*q);g.clip()
- if(im===imgs[3]){g.setTransform(p,0,0,-q,-x*p,y*q);g.fillStyle='#46575a';g.fillRect(a,b-d,c,d)
- if(borders)for(let r of list){g.fillStyle=chosen&&chosen!==r?'#506267':colors[r.c];g.fill(r.p,'evenodd')}g.resetTransform()}
- g.globalCompositeOperation='multiply';g.drawImage(im,xx,yy,c*p,d*q);g.globalCompositeOperation='overlay';g.globalAlpha=.28;g.drawImage(im,xx,yy,c*p,d*q);g.restore()}
- g.restore()
- if(borders){for(let r of list){if(r.alternate)continue;g.strokeStyle='#ffe7aea5';g.lineWidth=.8/S;g.stroke(r.p)}
- if(ott(idx)){let o=epochs[idx][3][0];g.fillStyle=chosen&&chosen!==o?'#506267':colors[o.c];g.globalAlpha=.42;g.fill(o.p,'evenodd');g.globalAlpha=1;g.strokeStyle='#ffdea5';g.lineWidth=1.05/S;g.stroke(o.p)}
- if(highlight&&ott(idx)){
- for(let [id,n,action] of changes[yearOf(idx)]||[]){
- let path=book[id].p;g.fillStyle=action==='gain'?'#1ba792d9':'#e57236c7';g.fill(path,'evenodd')
- g.lineWidth=1.2/S;g.strokeStyle=action==='gain'?'#adffec':'#ffd69d';g.stroke(path)
- }}
- if(ott(idx)&&el('territory').value){let r=book[el('territory').value];g.strokeStyle='#071d2f';g.lineWidth=4/S;g.stroke(r.p);g.strokeStyle='#ffed9c';g.lineWidth=2.25/S;g.stroke(r.p)}
- if(chosen){g.strokeStyle='#ffe39c';g.lineWidth=2.1/S;g.stroke(chosen.p)}}
- g.restore();g.strokeStyle='#cee1d7aa';g.lineWidth=.6/S;g.stroke(land)
- return a
+function elevation(x, y) {
+  if (x < -45 || x > 112 || y > 66 || y < -21) return 0;
+  let i = Math.round(((x + 45) / 157) * 1839),
+    j = Math.round(((66 - y) / 87) * 1179),
+    a = heights[0][4 * (1840 * j + i)] * 0.00365;
+  if (x > 23 && x < 47 && y > 32 && y < 46) {
+    i = Math.round(((x - 23) / 24) * 1095);
+    j = Math.round(((46 - y) / 14) * 819);
+    a = lerp(
+      a,
+      heights[1][4 * (1096 * j + i)] * 0.0023,
+      Math.min(1, 47 - x, x - 23, 46 - y, y - 32),
+    );
+  }
+  return a;
 }
-function paint(blend=true){
- if(!ready)return
- cancelAnimationFrame(anim)
- oldAtlas=atlas;atlas=layer()
- if(gl){oldTex?.dispose();oldTex=texture;texture=new T.CanvasTexture(atlas);texture.anisotropy=4
- mesh.material.uniforms.older.value=oldTex||texture;mesh.material.uniforms.newer.value=texture}
- if(!blend||matchMedia('(prefers-reduced-motion: reduce)').matches){fade=1;prevIdx=idx;draw();return}
- let start=performance.now(),ms=draggingTimeline?160:600
- function tick(t){fade=ease(clamp((t-start)/ms,0,1));draw();if(fade<1)anim=requestAnimationFrame(tick);else prevIdx=idx}
- anim=requestAnimationFrame(tick)
+function resize() {
+  W = innerWidth;
+  H = innerHeight;
+  small = W <= 850 || H <= 580;
+  dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (gl) {
+    gl.setPixelRatio(dpr);
+    gl.setSize(W, H, false);
+  } else {
+    flat.width = cv.width;
+    flat.height = cv.height;
+  }
+  CX = small ? W * 0.48 : W * 0.5 + 103;
+  CY = small ? H * 0.53 : H * 0.47;
+  if (ready) rebuild();
 }
-function project(x,y){
- let a=(x-lng)*k,b=y-lat,c=Math.cos(az),s=Math.sin(az)
- return [CX+S*(a*c-b*s),CY-S*((a*s+b*c)*Math.cos(tilt)+elevation(x,y)*Math.sin(tilt))]
+function scale() {
+  S = Math.min(
+    (W - (small ? 22 : 342)) / (span * k),
+    (H - (small ? 169 : 210)) / (span * 0.345),
+  );
+  S = Math.max(S, 0.7);
 }
-function delta(dx,dy){
- let a=dx/S,b=-dy/(S*Math.cos(tilt)),s=Math.sin(az),c=Math.cos(az)
- return [(a*c+b*s)/k,b*c-a*s]
+function rebuild() {
+  clearTimeout(refresh);
+  scale();
+  let rad =
+    Math.hypot(Math.max(CX, W - CX), Math.max(CY, H - CY) / Math.cos(tilt)) / S;
+  let w = Math.min(360, (2.23 * rad) / k),
+    h = Math.min(180, 2.23 * rad);
+  let x = clamp(lng - w / 2, -180, 180 - w),
+    y = clamp(lat + h / 2, -90 + h, 90);
+  box = { x, y, w, h };
+  let segments = w < 90 ? 360 : 220,
+    rows = Math.ceil((segments * h) / (w * k));
+  if (gl) {
+    let geo = new T.PlaneGeometry(w * k, h, segments, rows),
+      pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++)
+      pos.setZ(
+        i,
+        elevation(x + w / 2 + pos.getX(i) / k, y - h / 2 + pos.getY(i)),
+      );
+    if (mesh) {
+      mesh.geometry.dispose();
+      mesh.geometry = geo;
+    } else {
+      mesh = new T.Mesh(
+        geo,
+        new T.ShaderMaterial({
+          side: T.DoubleSide,
+          uniforms: {
+            cut: { value: -1 },
+            rightMap: { value: null },
+            older: { value: null },
+            newer: { value: null },
+            f: { value: 1 },
+          },
+          vertexShader:
+            "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+          fragmentShader:
+            "uniform sampler2D older,newer,rightMap;uniform float cut;uniform float f;varying vec2 v;void main(){gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):mix(texture2D(older,v),texture2D(newer,v),f);}",
+        }),
+      );
+      scene.add(mesh);
+    }
+  }
+  paint(false);
 }
-function where(x,y){
- let [a,b]=delta(x-CX,y-CY)
- for(let i=0;i<4;i++) [a,b]=delta(x-CX,y-CY+elevation(lng+a,lat+b)*S*Math.sin(tilt))
- return [lng+a,lat+b]
+function layer(side = 0) {
+  let { x, y, w, h } = box,
+    dim = draggingTimeline
+      ? 1536
+      : Math.min(
+          gl ? gl.capabilities.maxTextureSize : 4096,
+          Math.min(
+            3584,
+            Math.max(1800, Math.round(w * k * S * Math.max(dpr, 1.45))),
+          ),
+        );
+  let a = raster(dim, Math.round((dim * h) / (k * w))),
+    g = a.getContext("2d"),
+    land = lands[span > 90 ? 1 : 0],
+    p = a.width / w,
+    q = a.height / h;
+  g.fillStyle = "#123544";
+  g.fillRect(0, 0, a.width, a.height);
+  g.setTransform(p, 0, 0, -q, -x * p, y * q);
+  g.lineJoin = "round";
+  let gap = span > 90 ? 15 : span > 32 ? 5 : 2;
+  g.beginPath();
+  for (let i = -180; i <= 180; i += gap) {
+    g.moveTo(i, -90);
+    g.lineTo(i, 90);
+  }
+  for (let i = -90; i <= 90; i += gap) {
+    g.moveTo(-180, i);
+    g.lineTo(180, i);
+  }
+  g.strokeStyle = "#aedfea18";
+  g.lineWidth = 0.52 / S;
+  g.stroke();
+  for (let l of [13, 6, 2]) {
+    g.strokeStyle = "#8ed7da18";
+    g.lineWidth = l / S;
+    g.stroke(land);
+  }
+  g.fillStyle = "#46575a";
+  g.fill(land, "evenodd");
+  g.save();
+  g.clip(land, "evenodd");
+  let list = epochs[idx][3]
+    .slice()
+    .reverse()
+    .filter((r) => r.x1 >= x && r.x0 <= x + w && r.y1 >= y - h && r.y0 <= y);
+  if (lab?.compare())
+    list = list.filter((r) => !r.alternate && r.id !== "dynasty");
+  if (borders)
+    for (let r of list) {
+      g.fillStyle = lab?.compare()
+        ? ["#485960", "#45545a", "#56666a"][r.c % 3]
+        : chosen && chosen !== r
+          ? "#506267"
+          : colors[r.c];
+      g.fill(r.p, "evenodd");
+    }
+  g.save();
+  g.resetTransform();
+  for (let [im, a, b, c, d] of [
+    [imgs[1], -45, 66, 157, 87],
+    [imgs[3], 23, 46, 24, 14],
+  ]) {
+    let xx = (a - x) * p,
+      yy = (y - b) * q;
+    g.save();
+    g.beginPath();
+    g.rect(xx, yy, c * p, d * q);
+    g.clip();
+    if (im === imgs[3]) {
+      g.setTransform(p, 0, 0, -q, -x * p, y * q);
+      g.fillStyle = "#46575a";
+      g.fillRect(a, b - d, c, d);
+      if (borders)
+        for (let r of list) {
+          g.fillStyle = lab?.compare()
+            ? ["#485960", "#45545a", "#56666a"][r.c % 3]
+            : chosen && chosen !== r
+              ? "#506267"
+              : colors[r.c];
+          g.fill(r.p, "evenodd");
+        }
+      g.resetTransform();
+    }
+    g.globalCompositeOperation = "multiply";
+    g.drawImage(im, xx, yy, c * p, d * q);
+    g.globalCompositeOperation = "overlay";
+    g.globalAlpha = 0.28;
+    g.drawImage(im, xx, yy, c * p, d * q);
+    g.restore();
+  }
+  g.restore();
+  if (borders) {
+    for (let r of list) {
+      if (r.alternate) continue;
+      g.strokeStyle = "#ffe7aea5";
+      g.lineWidth = 0.8 / S;
+      g.stroke(r.p);
+    }
+    if (!lab?.compare() && ott(idx)) {
+      let o = epochs[idx][3][0];
+      g.fillStyle = chosen && chosen !== o ? "#506267" : colors[o.c];
+      g.globalAlpha = 0.42;
+      g.fill(o.p, "evenodd");
+      g.globalAlpha = 1;
+      g.strokeStyle = "#ffdea5";
+      g.lineWidth = 1.05 / S;
+      g.stroke(o.p);
+    }
+    if (!lab?.compare() && !lab?.heat() && highlight && ott(idx)) {
+      for (let [id, n, action] of changes[yearOf(idx)] || []) {
+        let path = book[id].p;
+        g.fillStyle = action === "gain" ? "#1ba792d9" : "#e57236c7";
+        g.fill(path, "evenodd");
+        g.lineWidth = 1.2 / S;
+        g.strokeStyle = action === "gain" ? "#adffec" : "#ffd69d";
+        g.stroke(path);
+      }
+    }
+    if (!lab?.compare() && ott(idx) && el("territory").value) {
+      let r = book[el("territory").value];
+      g.strokeStyle = "#071d2f";
+      g.lineWidth = 4 / S;
+      g.stroke(r.p);
+      g.strokeStyle = "#ffed9c";
+      g.lineWidth = 2.25 / S;
+      g.stroke(r.p);
+    }
+    if (chosen) {
+      g.strokeStyle = "#ffe39c";
+      g.lineWidth = 2.1 / S;
+      g.stroke(chosen.p);
+    }
+  }
+  lab?.overlay(g, side, S, land);
+  g.restore();
+  g.strokeStyle = "#cee1d7aa";
+  g.lineWidth = 0.6 / S;
+  g.stroke(land);
+  return a;
 }
-function draw(){
- if(!ready||!atlas)return
- let {x,y,w,h}=box,a=(x+w/2-lng)*k,b=y-h/2-lat,c=Math.cos(az),s=Math.sin(az)
- if(gl){
- cam.left=-CX/S;cam.right=(W-CX)/S;cam.top=CY/S;cam.bottom=(CY-H)/S;cam.position.set(0,-420*Math.sin(tilt),420*Math.cos(tilt));cam.lookAt(0,0,0);cam.updateProjectionMatrix()
- mesh.rotation.z=az;mesh.position.set(a*c-b*s,b*c+a*s,0);mesh.material.uniforms.f.value=fade;gl.render(scene,cam)
- }else{
- let g=flat.getContext('2d');g.resetTransform();g.clearRect(0,0,flat.width,flat.height);g.scale(dpr,dpr);g.translate(CX,CY);g.rotate(-az)
- if(oldAtlas&&fade<1)g.drawImage(oldAtlas,(x-lng)*k*S,(lat-y)*S,w*k*S,h*S)
- g.globalAlpha=fade;g.drawImage(atlas,(x-lng)*k*S,(lat-y)*S,w*k*S,h*S);g.globalAlpha=1
- }
- ctx.clearRect(0,0,W,H);hit=[]
- if(prevIdx!==idx&&fade<1)labels(prevIdx,1-fade,false)
- labels(idx,prevIdx===idx?1:fade,true)
- el('comp').style.transform='rotate('+Math.atan2(-s,c*Math.cos(tilt))+'rad)';el('view').textContent=tilt?'2B':'3B'
- let km=111.32*Math.cos(lat*Math.PI/180)/(k*S),m=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000].filter(v=>v/km<112).pop()||1;el('scale').style.width=m/km+'px';el('scale').textContent='≈ '+m+' km'
+function paint(blend = true) {
+  if (!ready) return;
+  cancelAnimationFrame(anim);
+  oldAtlas = atlas;
+  atlas = layer();
+  second = lab?.split() ? layer(1) : null;
+  secondTex?.dispose();
+  secondTex = gl && second ? new T.CanvasTexture(second) : null;
+  if (gl) {
+    oldTex?.dispose();
+    oldTex = texture;
+    texture = new T.CanvasTexture(atlas);
+    texture.anisotropy = 4;
+    mesh.material.uniforms.older.value = oldTex || texture;
+    mesh.material.uniforms.newer.value = texture;
+  }
+  if (!blend || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    fade = 1;
+    prevIdx = idx;
+    draw();
+    return;
+  }
+  let start = performance.now(),
+    ms = draggingTimeline ? 160 : 600;
+  function tick(t) {
+    fade = ease(clamp((t - start) / ms, 0, 1));
+    draw();
+    if (fade < 1) anim = requestAnimationFrame(tick);
+    else prevIdx = idx;
+  }
+  anim = requestAnimationFrame(tick);
 }
-function labels(i,alpha,live){
- let list=epochs[i][3].slice().sort((a,b)=>(b===chosen)-(a===chosen)||b.star-a.star||Math.abs(a.x-lng)-Math.abs(b.x-lng)),used=[]
- ctx.save();ctx.globalAlpha=alpha;ctx.textBaseline='middle';ctx.textAlign='center';ctx.lineJoin='round'
- function ok(u,v,r,h){return (small||u-r>W*.02+280)&&u>r&&u<W-r&&v>(small?148:74)&&v<H-99&&!used.some(([x,y,w,t])=>Math.abs(x-u)<r+w+3&&Math.abs(y-v)<h+t+3)}
- function label(t,u,v,sz,big,r){
- ctx.font=(big?'bold ':'600 ')+sz+'px '+(big?'Georgia':'system-ui')
- let w=ctx.measureText(t).width/2
- if(!ok(u,v,w,sz*.52))return false
- used.push([u,v,w,sz*.52]);ctx.lineWidth=3.2;ctx.strokeStyle='#10202ad9';ctx.strokeText(t,u,v);ctx.fillStyle=big?'#fff3d3':r.star?'#ffe098':'#f6f1e6';ctx.fillText(t,u,v);if(live)hit.push([u,v,w+2,sz*.6,r]);return true
- }
- if(stars)for(let r of list){if(!r.city)continue;
- let [u,v]=project(r.x,r.y);if(u<0||u>W||v<0||v>H)continue
- if(!small&&u<W*.02+272||u>W*.98-48&&v<430||v<(small?142:72)||v>H-103)continue; if(used.some(([x,y,w,h])=>Math.abs(x-u)<w+3&&Math.abs(y-v)<h+3)&&r!==chosen)continue
- let l=r.star?8:4
- ctx.beginPath()
- if(r.star)for(let j=0;j<10;j++){let a=j*Math.PI/5,d=j%2?l*.47:l;ctx.lineTo(u+Math.sin(a)*d,v-Math.cos(a)*d)}
- else ctx.arc(u,v,l,0,Math.PI*2)
- ctx.closePath();ctx.lineWidth=2.4;ctx.strokeStyle='#102333';ctx.stroke();ctx.fillStyle=r.star?'#ffcd64':'#fffae8';ctx.fill()
- if(live)hit.push([u,v,l+5,l+5,r]);used.push([u,v,l,l])
- if(!r.star&&span>125&&r!==chosen)continue
- for(let d of [-1,1])if(label(r.city,u,v+d*(l+11),r.star?13:11,false,r))break
- }
- if(borders)for(let r of list){
- if(r.x1<box.x||r.x0>box.x+box.w||r.y1<box.y-box.h||r.y0>box.y)continue;if(r.alternate)continue;let name=r.n.replace(' • Bizans','').replace('İmparatorluğu','İmp.').replace('Krallığı','Kr.').replace('Anadolu Selçukluları','Selçuklular').toLocaleUpperCase('tr')
- let size=clamp((r.x1-r.x0)*k*S/16,11,19)
- if((r.x1-r.x0)*k*S<name.length*5&&r!==chosen)continue
- let found=false
- for(let [x,y] of [[(r.x0+r.x1)/2,(r.y0+r.y1)/2],[r.x,r.y-37/S],[r.x+1,r.y+39/S],[lng,lat],[r.x-2,r.y-1],[r.x+2,r.y+1],[r.lx??r.x,r.ly??r.y]]){
- if(!pick.isPointInPath(r.p,x,y,'evenodd')||displayed(epochs[i][3],x,y)!==r)continue
- let p=project(x,y);if(label(name,...p,size,true,r)){found=true;break}}
- }
- for(let r of natural){
- if(r.t==='Kıta'||r.size<span*span*.007||r.size>span*span*.6)continue
- let [u,v]=project(r.x,r.y)
- if(!ok(u,v,56,10)||displayed(epochs[i][3],r.x,r.y))continue
- ctx.font='italic 13px Georgia';let w=ctx.measureText(r.n).width/2
- if(!ok(u,v,w,9))continue
- ctx.fillStyle='#ccdbd2';ctx.strokeStyle='#172e36bd';ctx.lineWidth=2.4;ctx.strokeText(r.n,u,v);ctx.fillText(r.n,u,v);used.push([u,v,w,9])}
- if(span<55)for(let [n,x,y] of [['K A R A D E N İ Z',35.1,43.3],['A K D E N İ Z',27.4,34.1],['H A Z A R',51.1,42.5]]){
- let [u,v]=project(x,y);if(ok(u,v,58,8)){ctx.font='italic 13px Georgia';ctx.fillStyle='#9dc4cc';ctx.fillText(n,u,v)}}
- ctx.restore()
+function project(x, y) {
+  let a = (x - lng) * k,
+    b = y - lat,
+    c = Math.cos(az),
+    s = Math.sin(az);
+  return [
+    CX + S * (a * c - b * s),
+    CY -
+      S * ((a * s + b * c) * Math.cos(tilt) + elevation(x, y) * Math.sin(tilt)),
+  ];
 }
-el('seek').oninput=e=>{let value=e.target.value.trim().toLocaleLowerCase('tr');for(let b of el('legend').children)b.hidden=!b.dataset.search.includes(value)}
-function stop(){clearInterval(timer);timer=null;el('play').textContent='▶︎'}
-let draggingTimeline=false,queue
-function detail(){
- $('aside').classList.toggle('active',!!chosen);el('detail').hidden=!chosen
- if(chosen){
- switchPanel(chosen);el('fit').hidden=false;el('city').hidden=!chosen.city;el('kind').textContent=idx===last?'ÜLKE BİLGİSİ':'SİYASİ ALAN'
- $('h3').textContent=chosen.n;el('city').textContent=(chosen.star?'★ ':'● ')+chosen.city+' · Merkeze git';el('note').textContent=chosen.info;$('aside').scrollTop=0
- }}
-function select(r){el('siteinfo').textContent='';stop();chosen=r;el('probe').hidden=true;if(r)$('aside').classList.remove('fold');else $('aside').classList.add('fold');detail();paint()}
-async function update(i){
- if(!ready)return;if(!ott(i)){el('territory').value='';regionHistory()}el('siteinfo').textContent='';let seq=++ticket;await prepare(i);if(seq!==ticket)return;incorporate(i)
- prevIdx=idx;idx=i;let [y,t,m,list]=epochs[i]
- chosen=chosen?list.find(r=>r.id===chosen.id)||null:null;detail()
- el('count').textContent=ott(i)?(yearOf(i)>=1920?'MİLLÎ MÜCADELE':'OSMANLI · YIL SONU'):(i===last?'GÜNCEL':i===4||i===7?'TARİHÎ ALTLIK':'YAKLAŞIK SINIRLAR');$('h1').textContent=y;$('aside h2').textContent=t;el('story').textContent=m;el('mini').textContent=m.split(/(?<=[a-zçğışü])\. /)[0].replace(/\.$/,'')+'.'
- setTime()
- el('legend').replaceChildren();el('seek').value=''
- el('tally').textContent=list.filter(z=>!z.alternate).length+' siyasi alan · '+list.filter(z=>z.city).length+' merkez'
- 
- for(let r of list.slice().sort((a,b)=>(b.id==='dynasty')-(a.id==='dynasty')||b.star-a.star||a.n.localeCompare(b.n,'tr'))){
- let b=document.createElement('button'),ico=document.createElement('i'),n=document.createElement('b'),c=document.createElement('span')
- ico.style.background=colors[r.c];n.textContent=r.n;c.textContent=(r.star?'★ ':'')+r.city;b.append(ico,n,c);b.onclick=()=>{select(r);if(r.x0>lng+span/2||r.x1<lng-span/2||r.y0>lat+span*.33||r.y1<lat-span*.33)fit([r])};b.dataset.search=(r.n+' '+r.city+' '+(r.source||'')).toLocaleLowerCase('tr');el('legend').append(b)
- }
- ;[...el('years').children].forEach(a=>a.classList.toggle('on',+a.dataset.i===i))
- el('probe').hidden=true;$('aside').scrollTop=0;paint(!!atlas)
+function delta(dx, dy) {
+  let a = dx / S,
+    b = -dy / (S * Math.cos(tilt)),
+    s = Math.sin(az),
+    c = Math.cos(az);
+  return [(a * c + b * s) / k, b * c - a * s];
 }
-const stops=[...Array.from({length:15},(_,j)=>j),...years.map(toIndex),638,639,640,641,642]
-const steps=Array.from(new Set([...stops,...Object.keys(stories).map(Number).map(toIndex)])).sort((a,b)=>a-b)
-const keyYears=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,...[1299,1300,1326,1331,1340,1354,1361,1389,1396,1402,1413,1451,1453,1461,1462,1473,1512,1514,1516,1517,1520,1526,1534,1541,1571,1590,1596,1600,1639,1669,1683,1686,1699,1718,1739,1774,1829,1878,1882,1912,1913,1918,1919,1920,1921,1922].map(toIndex),639,640,641,642]
-const pct=i=>i<15?i/15*14:i<=638?14+(i-15)/623*78:92+(i-638)*2
-const fromPct=p=>Math.round(p<14?p*15/14:p<=92?15+(p-14)*623/78:638+(p-92)/2)
-function regionList(y){
- let list=el('records');list.replaceChildren();list.hidden=!ott(idx)
- if(list.hidden)return
- let rows=changes[y]||[],evs=events[y]||[]
- let known=contexts[y]
- let intro=document.createElement('div');intro.className='stamp';intro.textContent=reign(y)+' · Dünya katmanı açık';list.append(intro)
- if(rows.length){
- let h=document.createElement('div');h.className='capt';h.textContent='Bölge değişimleri · '+rows.length;list.append(h)}
- for(let [k,n,action,msg,url,note,status,other] of rows){
- let d=document.createElement('details'),b=document.createElement('summary'),p=document.createElement('p')
- b.textContent=(action==='gain'?'+ ':'− ')+n;b.className=action
- p.textContent=msg;d.append(b,p)
- if(note||status!=='confirmed'){let a=document.createElement('p');a.style.color='#ffdd99';a.textContent=note||'Kaynaklarda tarihleme farkı var.';d.append(a)}
- let z=document.createElement('button');z.textContent='Bölgeye yaklaş';z.onclick=()=>fit([book[k]]);d.append(z)
- if(url&&url.startsWith('https://')){let a=document.createElement('a');a.href=url;a.rel='noreferrer';a.target='_blank';a.textContent='Kaynak';d.append(a)}
- if(other){let a=document.createElement('p');a.textContent=other;d.append(a)}
- list.append(d)
- }
- if(evs.length){
- let l=document.createElement('div');l.className='capt';l.textContent='Olaylar ve kaynaklar';list.append(l)
- for(let [n,url] of evs){
- let a=document.createElement(url?.startsWith('https://')?'a':'span');a.textContent=n;if(a.tagName==='A'){a.href=url;a.target='_blank';a.rel='noreferrer'}a.className='event';list.append(a)
- }}
- if(y===1922){let a=document.createElement('a');a.className='event';a.textContent='Saltanatın kaldırılması · TBMM';a.href='https://cdn.tbmm.gov.tr/TbmmWeb/Yayinlar/Dosya/48c13cef-de28-4a24-ae5a-01866e7c77c7.pdf#page=12';a.target='_blank';a.rel='noreferrer';list.append(a)}
+function where(x, y) {
+  let [a, b] = delta(x - CX, y - CY);
+  for (let i = 0; i < 4; i++)
+    [a, b] = delta(
+      x - CX,
+      y - CY + elevation(lng + a, lat + b) * S * Math.sin(tilt),
+    );
+  return [lng + a, lat + b];
 }
-const histories={}
-for(let y of years)for(let row of changes[y]){
- let [key,name]=row
- if(!histories[key])histories[key]={name,rows:[]}
- histories[key].rows.push([y,row])}
-function zoneOptions(){
- for(let k of Object.keys(histories).sort((a,b)=>histories[a].name.localeCompare(histories[b].name,'tr'))){
- let o=document.createElement('option');o.value=k;o.textContent=histories[k].name;el('territory').append(o)}
- el('territory').onchange=()=>{regionHistory();let k=el('territory').value;if(k)fit([book[k]]);else paint()}
+function draw() {
+  if (!ready || !atlas) return;
+  let { x, y, w, h } = box,
+    a = (x + w / 2 - lng) * k,
+    b = y - h / 2 - lat,
+    c = Math.cos(az),
+    s = Math.sin(az);
+  if (gl) {
+    cam.left = -CX / S;
+    cam.right = (W - CX) / S;
+    cam.top = CY / S;
+    cam.bottom = (CY - H) / S;
+    cam.position.set(0, -420 * Math.sin(tilt), 420 * Math.cos(tilt));
+    cam.lookAt(0, 0, 0);
+    cam.updateProjectionMatrix();
+    mesh.rotation.z = az;
+    mesh.position.set(a * c - b * s, b * c + a * s, 0);
+    mesh.material.uniforms.f.value = fade;
+    mesh.material.uniforms.rightMap.value = secondTex || texture;
+    mesh.material.uniforms.cut.value = second
+      ? flat.width * lab.fraction()
+      : -1;
+    gl.render(scene, cam);
+  } else {
+    let g = flat.getContext("2d");
+    g.resetTransform();
+    g.clearRect(0, 0, flat.width, flat.height);
+    g.scale(dpr, dpr);
+    g.translate(CX, CY);
+    g.rotate(-az);
+    if (oldAtlas && fade < 1)
+      g.drawImage(oldAtlas, (x - lng) * k * S, (lat - y) * S, w * k * S, h * S);
+    g.globalAlpha = fade;
+    g.drawImage(atlas, (x - lng) * k * S, (lat - y) * S, w * k * S, h * S);
+    g.globalAlpha = 1;
+  }
+  if (!gl && second) {
+    let g = flat.getContext("2d");
+    g.save();
+    g.resetTransform();
+    g.beginPath();
+    g.rect(flat.width * lab.fraction(), 0, flat.width, flat.height);
+    g.clip();
+    g.scale(dpr, dpr);
+    g.translate(CX, CY);
+    g.rotate(-az);
+    g.drawImage(second, (x - lng) * k * S, (lat - y) * S, w * k * S, h * S);
+    g.restore();
+  }
+  el("divider").hidden = !second;
+  if (second) el("divider").style.left = lab.fraction() * 100 + "%";
+  ctx.clearRect(0, 0, W, H);
+  hit = [];
+  if (prevIdx !== idx && fade < 1) labels(prevIdx, 1 - fade, false);
+  labels(idx, prevIdx === idx ? 1 : fade, true);
+  lab?.markers(ctx, project);
+  el("comp").style.transform =
+    "rotate(" + Math.atan2(-s, c * Math.cos(tilt)) + "rad)";
+  el("view").textContent = tilt ? "2B" : "3B";
+  let km = (111.32 * Math.cos((lat * Math.PI) / 180)) / (k * S),
+    m =
+      [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
+        .filter((v) => v / km < 112)
+        .pop() || 1;
+  el("scale").style.width = m / km + "px";
+  el("scale").textContent = "≈ " + m + " km";
 }
-function regionHistory(){
- let box=el('history');box.replaceChildren();let k=el('territory').value;if(!k)return
- let rows=histories[k].rows
- for(let [y,row] of rows){
- let b=document.createElement('button');b.textContent=y+' · '+(row[2]==='gain'?'Kazanım':'Kayıp')
- b.className=row[2];b.onclick=async()=>{stop();chosen=null;await update(toIndex(y));let d=el('records').querySelectorAll('details')[changes[y].indexOf(row)];if(d){d.open=true;d.scrollIntoView({block:'nearest'})}}
- box.append(b)}
+function labels(i, alpha, live) {
+  let list = epochs[i][3]
+      .slice()
+      .sort(
+        (a, b) =>
+          (b === chosen) - (a === chosen) ||
+          b.star - a.star ||
+          Math.abs(a.x - lng) - Math.abs(b.x - lng),
+      ),
+    used = [];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.lineJoin = "round";
+  function ok(u, v, r, h) {
+    return (
+      (small || u - r > W * 0.02 + 280) &&
+      u > r &&
+      u < W - r &&
+      v > (small ? 148 : 74) &&
+      v < H - 99 &&
+      !used.some(
+        ([x, y, w, t]) =>
+          Math.abs(x - u) < r + w + 3 && Math.abs(y - v) < h + t + 3,
+      )
+    );
+  }
+  function label(t, u, v, sz, big, r) {
+    ctx.font =
+      (big ? "bold " : "600 ") + sz + "px " + (big ? "Georgia" : "system-ui");
+    let w = ctx.measureText(t).width / 2;
+    if (!ok(u, v, w, sz * 0.52)) return false;
+    used.push([u, v, w, sz * 0.52]);
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = "#10202ad9";
+    ctx.strokeText(t, u, v);
+    ctx.fillStyle = big ? "#fff3d3" : r.star ? "#ffe098" : "#f6f1e6";
+    ctx.fillText(t, u, v);
+    if (live) hit.push([u, v, w + 2, sz * 0.6, r]);
+    return true;
+  }
+  if (stars)
+    for (let r of list) {
+      if (!r.city) continue;
+      let [u, v] = project(r.x, r.y);
+      if (u < 0 || u > W || v < 0 || v > H) continue;
+      if (
+        (!small && u < W * 0.02 + 272) ||
+        (u > W * 0.98 - 48 && v < 430) ||
+        v < (small ? 142 : 72) ||
+        v > H - 103
+      )
+        continue;
+      if (
+        used.some(
+          ([x, y, w, h]) => Math.abs(x - u) < w + 3 && Math.abs(y - v) < h + 3,
+        ) &&
+        r !== chosen
+      )
+        continue;
+      let l = r.star ? 8 : 4;
+      ctx.beginPath();
+      if (r.star)
+        for (let j = 0; j < 10; j++) {
+          let a = (j * Math.PI) / 5,
+            d = j % 2 ? l * 0.47 : l;
+          ctx.lineTo(u + Math.sin(a) * d, v - Math.cos(a) * d);
+        }
+      else ctx.arc(u, v, l, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "#102333";
+      ctx.stroke();
+      ctx.fillStyle = r.star ? "#ffcd64" : "#fffae8";
+      ctx.fill();
+      if (live) hit.push([u, v, l + 5, l + 5, r]);
+      used.push([u, v, l, l]);
+      if (!r.star && span > 125 && r !== chosen) continue;
+      for (let d of [-1, 1])
+        if (label(r.city, u, v + d * (l + 11), r.star ? 13 : 11, false, r))
+          break;
+    }
+  if (borders)
+    for (let r of list) {
+      if (
+        r.x1 < box.x ||
+        r.x0 > box.x + box.w ||
+        r.y1 < box.y - box.h ||
+        r.y0 > box.y
+      )
+        continue;
+      if (r.alternate) continue;
+      let name =
+        lab?.english() && (r.source || r.id === "dynasty")
+          ? (r.source || "Ottoman Empire").toUpperCase()
+          : r.n
+              .replace(" • Bizans", "")
+              .replace("İmparatorluğu", "İmp.")
+              .replace("Krallığı", "Kr.")
+              .replace("Anadolu Selçukluları", "Selçuklular")
+              .toLocaleUpperCase("tr");
+      let size = clamp(((r.x1 - r.x0) * k * S) / 16, 11, 19);
+      if ((r.x1 - r.x0) * k * S < name.length * 5 && r !== chosen) continue;
+      let found = false;
+      for (let [x, y] of [
+        [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2],
+        [r.x, r.y - 37 / S],
+        [r.x + 1, r.y + 39 / S],
+        [lng, lat],
+        [r.x - 2, r.y - 1],
+        [r.x + 2, r.y + 1],
+        [r.lx ?? r.x, r.ly ?? r.y],
+      ]) {
+        if (
+          !pick.isPointInPath(r.p, x, y, "evenodd") ||
+          displayed(epochs[i][3], x, y) !== r
+        )
+          continue;
+        let p = project(x, y);
+        if (label(name, ...p, size, true, r)) {
+          found = true;
+          break;
+        }
+      }
+    }
+  for (let r of natural) {
+    if (
+      r.t === "Kıta" ||
+      r.size < span * span * 0.007 ||
+      r.size > span * span * 0.6
+    )
+      continue;
+    let [u, v] = project(r.x, r.y);
+    if (!ok(u, v, 56, 10) || displayed(epochs[i][3], r.x, r.y)) continue;
+    ctx.font = "italic 13px Georgia";
+    let w = ctx.measureText(r.n).width / 2;
+    if (!ok(u, v, w, 9)) continue;
+    ctx.fillStyle = "#ccdbd2";
+    ctx.strokeStyle = "#172e36bd";
+    ctx.lineWidth = 2.4;
+    ctx.strokeText(r.n, u, v);
+    ctx.fillText(r.n, u, v);
+    used.push([u, v, w, 9]);
+  }
+  if (span < 55)
+    for (let [n, x, y] of [
+      ["K A R A D E N İ Z", 35.1, 43.3],
+      ["A K D E N İ Z", 27.4, 34.1],
+      ["H A Z A R", 51.1, 42.5],
+    ]) {
+      let [u, v] = project(x, y);
+      if (ok(u, v, 58, 8)) {
+        ctx.font = "italic 13px Georgia";
+        ctx.fillStyle = "#9dc4cc";
+        ctx.fillText(n, u, v);
+      }
+    }
+  ctx.restore();
 }
-zoneOptions()
-function setTime(){
- el('slider').value=pct(idx);el('slider').setAttribute('aria-valuetext',epochs[idx][0]);el('current').textContent=epochs[idx][0]
- el('ticks').style.setProperty('--fill',pct(idx)+'%')
- el('stampyear').value=ott(idx)?yearOf(idx):'';el('stampyear').placeholder=epochs[idx][0]
- el('jump').value=keyYears.includes(idx)?idx:''
- el('delta').disabled=!ott(idx);el('delta').classList.toggle('on',highlight&&ott(idx))
- el('hint').textContent=ott(idx)?'Bölgeyi seçerek geçmişini görün · Oklarla sınır değişimlerine geçin':'Bir devleti seçin · Sağ tuşla döndürün · Tekerlekle yakınlaşın'
- if(ott(idx)&&highlight)el('key').innerHTML='<i style="background:#20c3a8"></i> Kazanım　 <i style="background:#ee8641"></i> Kayıp';else el('key').textContent='★ Ana merkez　● Diğer merkez'
- el('zoneWrap').hidden=!ott(idx)
- el('warning').hidden=!ott(idx)
- el('warning').textContent=yearOf(idx)>=1516&&yearOf(idx)<1913?'Bölge modeli · Özellikle çöllerde sınırlar yaklaşık.':'Bölge modeli · Yerel sınırlar yaklaşık.'
- regionList(yearOf(idx))
+el("seek").oninput = (e) => {
+  let value = e.target.value.trim().toLocaleLowerCase("tr");
+  for (let b of el("legend").children)
+    b.hidden = !b.dataset.search.includes(value);
+};
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  el("play").textContent = "▶︎";
 }
-function leap(i,dir,arr=stops){return dir>0?(arr.find(a=>a>i)??last):(arr.findLast(a=>a<i)??0)}
-function jump(i){stop();i=clamp(i,0,last);if(ready)update(i)}
-for(let i of stops){
- let t=document.createElement('i');t.style.left=pct(i)+'%';el('ticks').append(t)}
-for(let [i,cl] of [[0,''],[7,'minor'],[15,'mid'],[toIndex(1402),'minor'],[toIndex(1453),''],[toIndex(1541),'minor'],[toIndex(1600),'mid'],[toIndex(1699),'extra'],[toIndex(1774),'minor'],[toIndex(1878),'mid'],[last,'']]){
- let b=document.createElement('button');b.textContent=epochs[i][0];b.style.left=pct(i)+'%';b.dataset.i=i;b.className=cl;b.onclick=()=>jump(i);el('years').append(b)}
-for(let i of keyYears){
- let a=document.createElement('option');a.value=i;a.textContent=epochs[i][0]+' · '+epochs[i][1];el('jump').append(a)}
-el('jump').onchange=e=>{if(e.target.value!=='')jump(+e.target.value)}
-el('stampyear').onchange=e=>{let v=+e.target.value;if(Number.isInteger(v)&&v>=1299&&v<=1922)jump(toIndex(v));else e.target.value=ott(idx)?yearOf(idx):''}
-el('stampyear').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
-el('slider').max=100;el('slider').step=.001
-el('slider').onpointerdown=()=>{draggingTimeline=true;stop()}
-window.addEventListener('pointerup',()=>{if(draggingTimeline){draggingTimeline=false;clearTimeout(refresh);refresh=setTimeout(()=>paint(false),750)}})
-el('slider').oninput=e=>{cancelAnimationFrame(queue);let i=fromPct(+e.target.value);queue=requestAnimationFrame(()=>{jump(i)})}
-el('slider').onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();jump(idx+(['ArrowLeft','ArrowDown'].includes(e.key)?-1:1))}}
-on('prev',()=>jump(leap(idx,-1)));on('next',()=>jump(leap(idx,1)))
-on('play',()=>{if(timer)return stop();if(idx===last)update(0);el('play').textContent='Ⅱ';timer=setInterval(()=>{update(leap(idx,1,steps));if(idx===last)stop()},3700)})
-on('delta',()=>{highlight=!highlight;setTime();paint()})
-on('minusYear',()=>jump(idx-1));on('plusYear',()=>jump(idx+1))
-on('show',()=>$('aside').classList.remove('fold'));on('hide',()=>$('aside').classList.add('fold'))
-on('about',()=>{stop();$('dialog').showModal()});on('close',()=>$('dialog').close())
-on('capitals',()=>{stars=!stars;el('capitals').classList.toggle('on',stars);draw()})
-on('borders',()=>{borders=!borders;el('borders').classList.toggle('on',borders);paint()})
-on('back',()=>select(null));on('clear',()=>el('probe').hidden=true)
-function place(x,y,z,angle=0,pitch=.35){
- cancelAnimationFrame(move);clearTimeout(refresh)
- let start=performance.now(),a=lng,b=lat,c=span,d=az,e=tilt
- z=clamp(z,3,390)
- if(small)$('aside').classList.add('fold')
- function step(t){
- let p=ease(clamp((t-start)/560,0,1))
- lng=lerp(a,x,p);lat=lerp(b,y,p);span=c*Math.pow(z/c,p);az=lerp(d,angle,p);tilt=gl?lerp(e,pitch,p):0;scale()
- if(p===1||!visible())rebuild();else draw()
- if(p<1)move=requestAnimationFrame(step)}
- move=requestAnimationFrame(step)
+let draggingTimeline = false,
+  queue;
+function detail() {
+  $("aside").classList.toggle("active", !!chosen);
+  el("detail").hidden = !chosen;
+  if (chosen) {
+    switchPanel(chosen);
+    el("fit").hidden = false;
+    el("city").hidden = !chosen.city;
+    el("kind").textContent = idx === last ? "ÜLKE BİLGİSİ" : "SİYASİ ALAN";
+    $("#detail h3").textContent = chosen.n;
+    el("city").textContent =
+      (chosen.star ? "★ " : "● ") + chosen.city + " · Merkeze git";
+    el("note").textContent = chosen.info;
+    $("aside").scrollTop = 0;
+  }
 }
-function visible(){return lng-span*.52>=box.x&&lng+span*.52<=box.x+box.w&&lat+span*.26<=box.y&&lat-span*.26>=box.y-box.h}
-function fit(list){
- let x0=Math.min(...list.map(r=>r.x0)),x1=Math.max(...list.map(r=>r.x1)),y0=Math.min(...list.map(r=>r.y0)),y1=Math.max(...list.map(r=>r.y1))
- let z=Math.max(x1-x0,(y1-y0)/.42)*1.16
- place((x0+x1)/2,(y0+y1)/2,z,0,.15)}
-on('fit',()=>chosen&&fit([chosen]));on('city',()=>chosen&&place(chosen.x,chosen.y,8))
-on('wide',()=>{el('territory').value='';regionHistory();if(span<100)place(36,37,88,0,.16);else place(10,5,390,0,0)});on('home',()=>{el('territory').value='';regionHistory();if(chosen)select(null);place(35,39,21,0,.48)})
-on('left',()=>place(lng,lat,span,az+.4,tilt));on('right',()=>place(lng,lat,span,az-.4,tilt));on('view',()=>place(lng,lat,span,az,tilt?0:.69))
-on('comp',()=>place(lng,lat,span,0,tilt));on('plus',()=>place(lng,lat,span/1.55,az,tilt));on('minus',()=>place(lng,lat,span*1.55,az,tilt))
-function changed(){
- lng=clamp(lng,-180,180);lat=clamp(lat,-78,78);scale()
- if(!visible()&&box.w<359)rebuild();else draw()
- clearTimeout(refresh);refresh=setTimeout(rebuild,160)
+function select(r) {
+  el("siteinfo").textContent = "";
+  stop();
+  chosen = r;
+  el("probe").hidden = true;
+  if (r) $("aside").classList.remove("fold");
+  else $("aside").classList.add("fold");
+  detail();
+  paint();
 }
-function zoom(f,x=CX,y=CY){
- cancelAnimationFrame(move);let [a,b]=delta(x-CX,y-CY),old=span;span=clamp(span*f,3,390);lng+=a*(1-span/old);lat+=b*(1-span/old);changed()}
-cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-300,300)*.0017),e.clientX,e.clientY)}
-cv.oncontextmenu=e=>e.preventDefault()
-let pointers=new Map,moved=0,dist=()=>Math.hypot(...[0,1].map(i=>[...pointers.values()][0][i]-[...pointers.values()][1][i]))
-cv.onpointerdown=e=>{cancelAnimationFrame(move);cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);moved=pointers.size>1?10:0}
-cv.onpointermove=e=>{
- let a=pointers.get(e.pointerId);if(!a||!ready)return
- let x=e.clientX,y=e.clientY,dx=x-a[0],dy=y-a[1],d=pointers.size===2?dist():0;pointers.set(e.pointerId,[x,y]);moved+=Math.hypot(dx,dy)
- if(d)return zoom(d/Math.max(1,dist()))
- if(e.buttons===2||e.shiftKey){az-=dx*.007;if(gl)tilt=clamp(tilt+dy*.005,0,1.04)}
- else{let [u,v]=delta(dx,dy);lng-=u;lat-=v}changed()}
-cv.onpointercancel=e=>pointers.delete(e.pointerId)
-cv.onpointerup=e=>{
- pointers.delete(e.pointerId);if(moved>=5||e.button!==0||!ready)return
- let x=e.clientX,y=e.clientY,[u,v]=where(x,y)
- let r=hit.find(([a,b,w,h])=>Math.abs(x-a)<w&&Math.abs(y-b)<h)?.[4]
- if(borders&&!hit.some(([a,b,w,h,z])=>Math.abs(x-a)<w&&Math.abs(y-b)<h&&z.star)){let nearby=vicinity(u,v);if(nearby.length>1)return identify(u,v,nearby)}
- if(!r&&borders&&highlight&&ott(idx)&&pick.isPointInPath(lands[0],u,v,'evenodd')){
- let row=(changes[yearOf(idx)]||[]).find(([k])=>pick.isPointInPath(book[k].p,u,v,'evenodd'))
- if(row){stop();if(chosen)select(null);$('aside').classList.remove('fold');let d=el('records').querySelectorAll('details')[changes[yearOf(idx)].indexOf(row)];d.open=true;d.scrollIntoView({block:'nearest'});return}}
- if(ott(idx)&&!r&&borders&&pick.isPointInPath(lands[0],u,v,'evenodd')){
- let k=Object.keys(histories).find(k=>pick.isPointInPath(book[k].p,u,v,'evenodd'))
- if(k&&pick.isPointInPath(epochs[idx][3][0].p,u,v,'evenodd')){stop();chosen=null;detail();$('aside').classList.remove('fold');el('territory').value=k;regionHistory();$('aside').scrollTop=0;paint();return}}
- if(!r&&borders)r=displayed(epochs[idx][3],u,v)
- if(r){select(r);let area=natural.filter(a=>pick.isPointInPath(a.p,u,v,'evenodd')).slice(0,2);el('siteinfo').textContent=area.map(a=>a.n+' · '+a.t).join(' / ');return}
- if(borders)return identify(u,v,vicinity(u,v))
- if(chosen)return select(null)
- el('probe').hidden=false;el('read').textContent='Bu noktada gösterilen bir yönetim yok.'}
-window.onresize=resize
-window.onkeydown=e=>{if($('dialog').open||['INPUT','SELECT'].includes(e.target.tagName))return
- if(e.key==='ArrowRight'||e.key==='ArrowLeft')jump(idx+(e.key==='ArrowRight'?1:-1));if(e.key==='Escape'&&chosen)select(null)}
-async function init(){
- imgs=await Promise.all(IMAGES.map(src=>new Promise(r=>{let a=new Image;a.onload=()=>r(a);a.src=src})));heights=[makeHeight(imgs[0]),makeHeight(imgs[2])];resize();await readWorld();await prepare(toIndex(1453));incorporate(toIndex(1453));idx=toIndex(1453);prevIdx=idx;ready=true;el('state').remove();rebuild();update(idx)
+async function update(i) {
+  if (!ready) return;
+  if (!ott(i)) {
+    el("territory").value = "";
+    regionHistory();
+  }
+  el("siteinfo").textContent = "";
+  let seq = ++ticket;
+  await prepare(i);
+  if (seq !== ticket) return;
+  incorporate(i);
+  prevIdx = idx;
+  idx = i;
+  lab?.sync(idx);
+  let [y, t, m, list] = epochs[i];
+  chosen = chosen ? list.find((r) => r.id === chosen.id) || null : null;
+  detail();
+  el("count").textContent = ott(i)
+    ? yearOf(i) >= 1920
+      ? "MİLLÎ MÜCADELE"
+      : "OSMANLI · YIL SONU"
+    : i === last
+      ? "GÜNCEL"
+      : i === 4 || i === 7
+        ? "TARİHÎ ALTLIK"
+        : "YAKLAŞIK SINIRLAR";
+  $("h1").textContent = y;
+  $("#base h2").textContent = t;
+  el("story").textContent = m;
+  el("mini").textContent =
+    m.split(/(?<=[a-zçğışü])\. /)[0].replace(/\.$/, "") + ".";
+  setTime();
+  el("legend").replaceChildren();
+  el("seek").value = "";
+  el("tally").textContent =
+    list.filter((z) => !z.alternate).length +
+    " siyasi alan · " +
+    list.filter((z) => z.city).length +
+    " merkez";
+
+  for (let r of list
+    .slice()
+    .sort(
+      (a, b) =>
+        (b.id === "dynasty") - (a.id === "dynasty") ||
+        b.star - a.star ||
+        a.n.localeCompare(b.n, "tr"),
+    )) {
+    let b = document.createElement("button"),
+      ico = document.createElement("i"),
+      n = document.createElement("b"),
+      c = document.createElement("span");
+    ico.style.background = colors[r.c];
+    n.textContent = r.n;
+    c.textContent = (r.star ? "★ " : "") + r.city;
+    b.append(ico, n, c);
+    b.onclick = () => {
+      select(r);
+      if (
+        r.x0 > lng + span / 2 ||
+        r.x1 < lng - span / 2 ||
+        r.y0 > lat + span * 0.33 ||
+        r.y1 < lat - span * 0.33
+      )
+        fit([r]);
+    };
+    b.dataset.search = (
+      r.n +
+      " " +
+      r.city +
+      " " +
+      (r.source || "")
+    ).toLocaleLowerCase("tr");
+    el("legend").append(b);
+  }
+  [...el("years").children].forEach((a) =>
+    a.classList.toggle("on", +a.dataset.i === i),
+  );
+  el("probe").hidden = true;
+  $("aside").scrollTop = 0;
+  paint(!!atlas);
 }
-on('dataExport',()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(antique)],{type:'application/json'}));a.download='Ourednik_Anadolu_katmanlari.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
-const refs=[
-['UNESCO · Hattuşa','https://whc.unesco.org/en/list/377/'],['Gordion','https://whc.unesco.org/en/list/1669/'],['Sardes','https://whc.unesco.org/en/list/1731/'],['Ani','https://whc.unesco.org/en/list/1518/'],
-['The Met · Hititler','https://www.metmuseum.org/de/essays/the-hittites'],['Urartu','https://www.metmuseum.org/it/essays/urartu'],['Antik Anadolu','https://www.metmuseum.org/ru/toah/ht/04/waa.html'],['Orta Çağ','https://www.metmuseum.org/ru/toah/ht/07/waa'],['Iranica · Medler ve Kızılırmak','https://www.iranicaonline.org/articles/cyaxares-gk/'],
-...['Hittite_Kingdom.png','1stMithritadicwar89BC.svg','Map_Byzantine_Empire_1025-ar.svg','Anatolia_1097.svg','The_Ottoman_Empire_1451-1481.jpg'].map((f,i)=>[['Hitit haritası','MÖ 89','1025','1097','1451–1481'][i],'https://commons.wikimedia.org/wiki/File:'+f]),
-...['bizans','selcuklular','bahriye','osmanlilar','dulkadirogullari','artvin'].map((t,i)=>['TDV · '+['Bizans','Selçuklular','Bahriye','Osmanlılar','Dulkadiroğulları','Artvin'][i],'https://islamansiklopedisi.org.tr/'+t]),
-['ATAM · Hatay','https://atam.gov.tr/hatayin-anavatana-katilisi/']]
-refs.push(...['Achaemenid_Empire_500_BC.png','Byzantium_Location_550_690_1025.svg','MongolEmpireDivisions1300.png','Ottoman_Empire_in_1878.png','Anatolia1200.png','Anatolia1300.png'].map((n,i)=>[['Persler','Doğu Roma','Moğol hanlıkları','Osmanlı 1878','Anadolu 1200','Anadolu 1300'][i],'https://commons.wikimedia.org/wiki/File:'+n]),['Artuklular','https://islamansiklopedisi.org.tr/artuklular'],['Tizfon','https://www.metmuseum.org/essays/ctesiphon'])
-for(let [n,url] of refs){let a=document.createElement('a');a.href=url;a.textContent=n;el('refs').append(a,' · ')}
-for(let a of document.links){a.target='_blank';a.rel='noreferrer'}
-init()
+const stops = [
+  ...Array.from({ length: 15 }, (_, j) => j),
+  ...years.map(toIndex),
+  638,
+  639,
+  640,
+  641,
+  642,
+];
+const steps = Array.from(
+  new Set([...stops, ...Object.keys(stories).map(Number).map(toIndex)]),
+).sort((a, b) => a - b);
+const keyYears = [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  ...[
+    1299, 1300, 1326, 1331, 1340, 1354, 1361, 1389, 1396, 1402, 1413, 1451,
+    1453, 1461, 1462, 1473, 1512, 1514, 1516, 1517, 1520, 1526, 1534, 1541,
+    1571, 1590, 1596, 1600, 1639, 1669, 1683, 1686, 1699, 1718, 1739, 1774,
+    1829, 1878, 1882, 1912, 1913, 1918, 1919, 1920, 1921, 1922,
+  ].map(toIndex),
+  639,
+  640,
+  641,
+  642,
+];
+const pct = (i) =>
+  i < 15
+    ? (i / 15) * 14
+    : i <= 638
+      ? 14 + ((i - 15) / 623) * 78
+      : 92 + (i - 638) * 2;
+const fromPct = (p) =>
+  Math.round(
+    p < 14
+      ? (p * 15) / 14
+      : p <= 92
+        ? 15 + ((p - 14) * 623) / 78
+        : 638 + (p - 92) / 2,
+  );
+function regionList(y) {
+  let list = el("records");
+  list.replaceChildren();
+  list.hidden = !ott(idx);
+  if (list.hidden) return;
+  let rows = changes[y] || [],
+    evs = events[y] || [];
+  let known = contexts[y];
+  let intro = document.createElement("div");
+  intro.className = "stamp";
+  intro.textContent = reign(y) + " · Dünya katmanı açık";
+  list.append(intro);
+  if (rows.length) {
+    let h = document.createElement("div");
+    h.className = "capt";
+    h.textContent = "Bölge değişimleri · " + rows.length;
+    list.append(h);
+  }
+  for (let [k, n, action, msg, url, note, status, other] of rows) {
+    let d = document.createElement("details"),
+      b = document.createElement("summary"),
+      p = document.createElement("p");
+    b.textContent = (action === "gain" ? "+ " : "− ") + n;
+    b.className = action;
+    p.textContent = msg;
+    d.append(b, p);
+    if (note || status !== "confirmed") {
+      let a = document.createElement("p");
+      a.style.color = "#ffdd99";
+      a.textContent = note || "Kaynaklarda tarihleme farkı var.";
+      d.append(a);
+    }
+    let z = document.createElement("button");
+    z.textContent = "Bölgeye yaklaş";
+    z.onclick = () => fit([book[k]]);
+    d.append(z);
+    if (url && url.startsWith("https://")) {
+      let a = document.createElement("a");
+      a.href = url;
+      a.rel = "noreferrer";
+      a.target = "_blank";
+      a.textContent = "Kaynak";
+      d.append(a);
+    }
+    if (other) {
+      let a = document.createElement("p");
+      a.textContent = other;
+      d.append(a);
+    }
+    list.append(d);
+  }
+  if (evs.length) {
+    let l = document.createElement("div");
+    l.className = "capt";
+    l.textContent = "Olaylar ve kaynaklar";
+    list.append(l);
+    for (let [n, url] of evs) {
+      let a = document.createElement(
+        url?.startsWith("https://") ? "a" : "span",
+      );
+      a.textContent = n;
+      if (a.tagName === "A") {
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noreferrer";
+      }
+      a.className = "event";
+      list.append(a);
+    }
+  }
+  if (y === 1922) {
+    let a = document.createElement("a");
+    a.className = "event";
+    a.textContent = "Saltanatın kaldırılması · TBMM";
+    a.href =
+      "https://cdn.tbmm.gov.tr/TbmmWeb/Yayinlar/Dosya/48c13cef-de28-4a24-ae5a-01866e7c77c7.pdf#page=12";
+    a.target = "_blank";
+    a.rel = "noreferrer";
+    list.append(a);
+  }
+}
+const histories = {};
+for (let y of years)
+  for (let row of changes[y]) {
+    let [key, name] = row;
+    if (!histories[key]) histories[key] = { name, rows: [] };
+    histories[key].rows.push([y, row]);
+  }
+function zoneOptions() {
+  for (let k of Object.keys(histories).sort((a, b) =>
+    histories[a].name.localeCompare(histories[b].name, "tr"),
+  )) {
+    let o = document.createElement("option");
+    o.value = k;
+    o.textContent = histories[k].name;
+    el("territory").append(o);
+  }
+  el("territory").onchange = () => {
+    regionHistory();
+    let k = el("territory").value;
+    if (k) fit([book[k]]);
+    else paint();
+  };
+}
+function regionHistory() {
+  let box = el("history");
+  box.replaceChildren();
+  let k = el("territory").value;
+  if (!k) return;
+  let rows = histories[k].rows;
+  for (let [y, row] of rows) {
+    let b = document.createElement("button");
+    b.textContent = y + " · " + (row[2] === "gain" ? "Kazanım" : "Kayıp");
+    b.className = row[2];
+    b.onclick = async () => {
+      stop();
+      chosen = null;
+      await update(toIndex(y));
+      let d =
+        el("records").querySelectorAll("details")[changes[y].indexOf(row)];
+      if (d) {
+        d.open = true;
+        d.scrollIntoView({ block: "nearest" });
+      }
+    };
+    box.append(b);
+  }
+}
+zoneOptions();
+function setTime() {
+  el("slider").value = pct(idx);
+  el("slider").setAttribute("aria-valuetext", epochs[idx][0]);
+  el("current").textContent = epochs[idx][0];
+  el("ticks").style.setProperty("--fill", pct(idx) + "%");
+  el("stampyear").value = ott(idx) ? yearOf(idx) : "";
+  el("stampyear").placeholder = epochs[idx][0];
+  el("jump").value = keyYears.includes(idx) ? idx : "";
+  el("delta").disabled = !ott(idx);
+  el("delta").classList.toggle("on", highlight && ott(idx));
+  el("hint").textContent = ott(idx)
+    ? "Bölgeyi seçerek geçmişini görün · Oklarla sınır değişimlerine geçin"
+    : "Bir devleti seçin · Sağ tuşla döndürün · Tekerlekle yakınlaşın";
+  if (ott(idx) && highlight)
+    el("key").innerHTML =
+      '<i style="background:#20c3a8"></i> Kazanım　 <i style="background:#ee8641"></i> Kayıp';
+  else el("key").textContent = "★ Ana merkez　● Diğer merkez";
+  el("zoneWrap").hidden = !ott(idx);
+  el("warning").hidden = !ott(idx);
+  el("warning").textContent =
+    yearOf(idx) >= 1516 && yearOf(idx) < 1913
+      ? "Bölge modeli · Özellikle çöllerde sınırlar yaklaşık."
+      : "Bölge modeli · Yerel sınırlar yaklaşık.";
+  regionList(yearOf(idx));
+}
+function leap(i, dir, arr = stops) {
+  return dir > 0
+    ? (arr.find((a) => a > i) ?? last)
+    : (arr.findLast((a) => a < i) ?? 0);
+}
+function jump(i) {
+  lab?.halt();
+  stop();
+  i = clamp(i, 0, last);
+  if (ready) update(i);
+}
+for (let i of stops) {
+  let t = document.createElement("i");
+  t.style.left = pct(i) + "%";
+  el("ticks").append(t);
+}
+for (let [i, cl] of [
+  [0, ""],
+  [7, "minor"],
+  [15, "mid"],
+  [toIndex(1402), "minor"],
+  [toIndex(1453), ""],
+  [toIndex(1541), "minor"],
+  [toIndex(1600), "mid"],
+  [toIndex(1699), "extra"],
+  [toIndex(1774), "minor"],
+  [toIndex(1878), "mid"],
+  [last, ""],
+]) {
+  let b = document.createElement("button");
+  b.textContent = epochs[i][0];
+  b.style.left = pct(i) + "%";
+  b.dataset.i = i;
+  b.className = cl;
+  b.onclick = () => jump(i);
+  el("years").append(b);
+}
+for (let i of keyYears) {
+  let a = document.createElement("option");
+  a.value = i;
+  a.textContent = epochs[i][0] + " · " + epochs[i][1];
+  el("jump").append(a);
+}
+el("jump").onchange = (e) => {
+  if (e.target.value !== "") jump(+e.target.value);
+};
+el("stampyear").onchange = (e) => {
+  let v = +e.target.value;
+  if (Number.isInteger(v) && v >= 1299 && v <= 1922) jump(toIndex(v));
+  else e.target.value = ott(idx) ? yearOf(idx) : "";
+};
+el("stampyear").onkeydown = (e) => {
+  if (e.key === "Enter") e.target.blur();
+};
+el("slider").max = 100;
+el("slider").step = 0.001;
+el("slider").onpointerdown = () => {
+  draggingTimeline = true;
+  stop();
+};
+window.addEventListener("pointerup", () => {
+  if (draggingTimeline) {
+    draggingTimeline = false;
+    clearTimeout(refresh);
+    refresh = setTimeout(() => paint(false), 750);
+  }
+});
+el("slider").oninput = (e) => {
+  cancelAnimationFrame(queue);
+  let i = fromPct(+e.target.value);
+  queue = requestAnimationFrame(() => {
+    jump(i);
+  });
+};
+el("slider").onkeydown = (e) => {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+    e.preventDefault();
+    jump(idx + (["ArrowLeft", "ArrowDown"].includes(e.key) ? -1 : 1));
+  }
+};
+on("prev", () => jump(leap(idx, -1)));
+on("next", () => jump(leap(idx, 1)));
+on("play", () => {
+  lab?.halt();
+  if (timer) return stop();
+  if (idx === last) update(0);
+  el("play").textContent = "Ⅱ";
+  timer = setInterval(() => {
+    update(leap(idx, 1, steps));
+    if (idx === last) stop();
+  }, 3700);
+});
+on("delta", () => {
+  highlight = !highlight;
+  setTime();
+  paint();
+});
+on("minusYear", () => jump(idx - 1));
+on("plusYear", () => jump(idx + 1));
+on("show", () => $("aside").classList.remove("fold"));
+on("hide", () => $("aside").classList.add("fold"));
+on("about", () => {
+  stop();
+  $("dialog").showModal();
+});
+on("close", () => $("dialog").close());
+on("capitals", () => {
+  stars = !stars;
+  el("capitals").classList.toggle("on", stars);
+  draw();
+});
+on("borders", () => {
+  borders = !borders;
+  el("borders").classList.toggle("on", borders);
+  paint();
+});
+on("back", () => select(null));
+on("clear", () => (el("probe").hidden = true));
+function place(x, y, z, angle = 0, pitch = 0.35) {
+  cancelAnimationFrame(move);
+  clearTimeout(refresh);
+  let start = performance.now(),
+    a = lng,
+    b = lat,
+    c = span,
+    d = az,
+    e = tilt;
+  z = clamp(z, 3, 390);
+  if (small) $("aside").classList.add("fold");
+  function step(t) {
+    let p = ease(clamp((t - start) / 560, 0, 1));
+    lng = lerp(a, x, p);
+    lat = lerp(b, y, p);
+    span = c * Math.pow(z / c, p);
+    az = lerp(d, angle, p);
+    tilt = gl ? lerp(e, pitch, p) : 0;
+    scale();
+    if (p === 1 || !visible()) rebuild();
+    else draw();
+    if (p < 1) move = requestAnimationFrame(step);
+  }
+  move = requestAnimationFrame(step);
+}
+function visible() {
+  return (
+    lng - span * 0.52 >= box.x &&
+    lng + span * 0.52 <= box.x + box.w &&
+    lat + span * 0.26 <= box.y &&
+    lat - span * 0.26 >= box.y - box.h
+  );
+}
+function fit(list) {
+  let x0 = Math.min(...list.map((r) => r.x0)),
+    x1 = Math.max(...list.map((r) => r.x1)),
+    y0 = Math.min(...list.map((r) => r.y0)),
+    y1 = Math.max(...list.map((r) => r.y1));
+  let z = Math.max(x1 - x0, (y1 - y0) / 0.42) * 1.16;
+  place((x0 + x1) / 2, (y0 + y1) / 2, z, 0, 0.15);
+}
+on("fit", () => chosen && fit([chosen]));
+on("city", () => chosen && place(chosen.x, chosen.y, 8));
+on("wide", () => {
+  el("territory").value = "";
+  regionHistory();
+  if (span < 100) place(36, 37, 88, 0, 0.16);
+  else place(10, 5, 390, 0, 0);
+});
+on("home", () => {
+  el("territory").value = "";
+  regionHistory();
+  if (chosen) select(null);
+  place(35, 39, 21, 0, 0.48);
+});
+on("left", () => place(lng, lat, span, az + 0.4, tilt));
+on("right", () => place(lng, lat, span, az - 0.4, tilt));
+on("view", () => place(lng, lat, span, az, tilt ? 0 : 0.69));
+on("comp", () => place(lng, lat, span, 0, tilt));
+on("plus", () => place(lng, lat, span / 1.55, az, tilt));
+on("minus", () => place(lng, lat, span * 1.55, az, tilt));
+function changed() {
+  lng = clamp(lng, -180, 180);
+  lat = clamp(lat, -78, 78);
+  scale();
+  if (!visible() && box.w < 359) rebuild();
+  else draw();
+  clearTimeout(refresh);
+  refresh = setTimeout(rebuild, 160);
+}
+function zoom(f, x = CX, y = CY) {
+  cancelAnimationFrame(move);
+  let [a, b] = delta(x - CX, y - CY),
+    old = span;
+  span = clamp(span * f, 3, 390);
+  lng += a * (1 - span / old);
+  lat += b * (1 - span / old);
+  changed();
+}
+cv.onwheel = (e) => {
+  e.preventDefault();
+  zoom(Math.exp(clamp(e.deltaY, -300, 300) * 0.0017), e.clientX, e.clientY);
+};
+cv.oncontextmenu = (e) => e.preventDefault();
+let pointers = new Map(),
+  moved = 0,
+  dist = () =>
+    Math.hypot(
+      ...[0, 1].map(
+        (i) => [...pointers.values()][0][i] - [...pointers.values()][1][i],
+      ),
+    );
+cv.onpointerdown = (e) => {
+  cancelAnimationFrame(move);
+  cv.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  moved = pointers.size > 1 ? 10 : 0;
+};
+cv.onpointermove = (e) => {
+  let a = pointers.get(e.pointerId);
+  if (!a || !ready) return;
+  let x = e.clientX,
+    y = e.clientY,
+    dx = x - a[0],
+    dy = y - a[1],
+    d = pointers.size === 2 ? dist() : 0;
+  pointers.set(e.pointerId, [x, y]);
+  moved += Math.hypot(dx, dy);
+  if (d) return zoom(d / Math.max(1, dist()));
+  if (e.buttons === 2 || e.shiftKey) {
+    az -= dx * 0.007;
+    if (gl) tilt = clamp(tilt + dy * 0.005, 0, 1.04);
+  } else {
+    let [u, v] = delta(dx, dy);
+    lng -= u;
+    lat -= v;
+  }
+  changed();
+};
+cv.onpointercancel = (e) => pointers.delete(e.pointerId);
+cv.onpointerup = (e) => {
+  pointers.delete(e.pointerId);
+  if (moved >= 5 || e.button !== 0 || !ready) return;
+  let x = e.clientX,
+    y = e.clientY,
+    [u, v] = where(x, y);
+  if (lab?.point(u, v)) return;
+  let r = hit.find(
+    ([a, b, w, h]) => Math.abs(x - a) < w && Math.abs(y - b) < h,
+  )?.[4];
+  if (
+    borders &&
+    !hit.some(
+      ([a, b, w, h, z]) => Math.abs(x - a) < w && Math.abs(y - b) < h && z.star,
+    )
+  ) {
+    let nearby = vicinity(u, v);
+    if (nearby.length > 1) return identify(u, v, nearby);
+  }
+  if (
+    !r &&
+    borders &&
+    highlight &&
+    ott(idx) &&
+    pick.isPointInPath(lands[0], u, v, "evenodd")
+  ) {
+    let row = (changes[yearOf(idx)] || []).find(([k]) =>
+      pick.isPointInPath(book[k].p, u, v, "evenodd"),
+    );
+    if (row) {
+      stop();
+      if (chosen) select(null);
+      $("aside").classList.remove("fold");
+      let d =
+        el("records").querySelectorAll("details")[
+          changes[yearOf(idx)].indexOf(row)
+        ];
+      d.open = true;
+      d.scrollIntoView({ block: "nearest" });
+      return;
+    }
+  }
+  if (
+    ott(idx) &&
+    !r &&
+    borders &&
+    pick.isPointInPath(lands[0], u, v, "evenodd")
+  ) {
+    let k = Object.keys(histories).find((k) =>
+      pick.isPointInPath(book[k].p, u, v, "evenodd"),
+    );
+    if (k && pick.isPointInPath(epochs[idx][3][0].p, u, v, "evenodd")) {
+      stop();
+      chosen = null;
+      detail();
+      $("aside").classList.remove("fold");
+      el("territory").value = k;
+      regionHistory();
+      $("aside").scrollTop = 0;
+      paint();
+      return;
+    }
+  }
+  if (!r && borders) r = displayed(epochs[idx][3], u, v);
+  if (r) {
+    select(r);
+    let area = natural
+      .filter((a) => pick.isPointInPath(a.p, u, v, "evenodd"))
+      .slice(0, 2);
+    el("siteinfo").textContent = area.map((a) => a.n + " · " + a.t).join(" / ");
+    return;
+  }
+  if (borders) return identify(u, v, vicinity(u, v));
+  if (chosen) return select(null);
+  el("probe").hidden = false;
+  el("read").textContent = "Bu noktada gösterilen bir yönetim yok.";
+};
+window.onresize = resize;
+window.onkeydown = (e) => {
+  if ($("dialog").open || ["INPUT", "SELECT"].includes(e.target.tagName))
+    return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft")
+    jump(idx + (e.key === "ArrowRight" ? 1 : -1));
+  if (e.key === "Escape" && chosen) select(null);
+};
+async function init() {
+  imgs = await Promise.all(
+    IMAGES.map(
+      (src) =>
+        new Promise((r) => {
+          let a = new Image();
+          a.onload = () => r(a);
+          a.src = src;
+        }),
+    ),
+  );
+  heights = [makeHeight(imgs[0]), makeHeight(imgs[2])];
+  resize();
+  await readWorld();
+  await prepare(toIndex(1453));
+  incorporate(toIndex(1453));
+  idx = toIndex(1453);
+  prevIdx = idx;
+  lab = await research({
+    atlasRows,
+    geometry,
+    IMAGES,
+    EXTRA,
+    CITYTEXT,
+    ep: originals,
+    path,
+    paint,
+    draw,
+    place,
+    jump,
+    filmJump: (i) => {
+      stop();
+      update(i);
+    },
+    stop,
+    camera: () => [lng, lat, span, az, tilt],
+  });
+  ready = true;
+  el("state").remove();
+  rebuild();
+  await update(lab.initial);
+  lab.restore();
+}
+on("dataExport", () => {
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(antique)], { type: "application/json" }),
+  );
+  a.download = "Ourednik_Anadolu_katmanlari.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+const refs = [
+  ["UNESCO · Hattuşa", "https://whc.unesco.org/en/list/377/"],
+  ["Gordion", "https://whc.unesco.org/en/list/1669/"],
+  ["Sardes", "https://whc.unesco.org/en/list/1731/"],
+  ["Ani", "https://whc.unesco.org/en/list/1518/"],
+  ["The Met · Hititler", "https://www.metmuseum.org/de/essays/the-hittites"],
+  ["Urartu", "https://www.metmuseum.org/it/essays/urartu"],
+  ["Antik Anadolu", "https://www.metmuseum.org/ru/toah/ht/04/waa.html"],
+  ["Orta Çağ", "https://www.metmuseum.org/ru/toah/ht/07/waa"],
+  [
+    "Iranica · Medler ve Kızılırmak",
+    "https://www.iranicaonline.org/articles/cyaxares-gk/",
+  ],
+  ...[
+    "Hittite_Kingdom.png",
+    "1stMithritadicwar89BC.svg",
+    "Map_Byzantine_Empire_1025-ar.svg",
+    "Anatolia_1097.svg",
+    "The_Ottoman_Empire_1451-1481.jpg",
+  ].map((f, i) => [
+    ["Hitit haritası", "MÖ 89", "1025", "1097", "1451–1481"][i],
+    "https://commons.wikimedia.org/wiki/File:" + f,
+  ]),
+  ...[
+    "bizans",
+    "selcuklular",
+    "bahriye",
+    "osmanlilar",
+    "dulkadirogullari",
+    "artvin",
+  ].map((t, i) => [
+    "TDV · " +
+      [
+        "Bizans",
+        "Selçuklular",
+        "Bahriye",
+        "Osmanlılar",
+        "Dulkadiroğulları",
+        "Artvin",
+      ][i],
+    "https://islamansiklopedisi.org.tr/" + t,
+  ]),
+  ["ATAM · Hatay", "https://atam.gov.tr/hatayin-anavatana-katilisi/"],
+];
+refs.push(
+  ...[
+    "Achaemenid_Empire_500_BC.png",
+    "Byzantium_Location_550_690_1025.svg",
+    "MongolEmpireDivisions1300.png",
+    "Ottoman_Empire_in_1878.png",
+    "Anatolia1200.png",
+    "Anatolia1300.png",
+  ].map((n, i) => [
+    [
+      "Persler",
+      "Doğu Roma",
+      "Moğol hanlıkları",
+      "Osmanlı 1878",
+      "Anadolu 1200",
+      "Anadolu 1300",
+    ][i],
+    "https://commons.wikimedia.org/wiki/File:" + n,
+  ]),
+  ["Artuklular", "https://islamansiklopedisi.org.tr/artuklular"],
+  ["Tizfon", "https://www.metmuseum.org/essays/ctesiphon"],
+);
+for (let [n, url] of refs) {
+  let a = document.createElement("a");
+  a.href = url;
+  a.textContent = n;
+  el("refs").append(a, " · ");
+}
+for (let a of document.links) {
+  a.target = "_blank";
+  a.rel = "noreferrer";
+}
+init();

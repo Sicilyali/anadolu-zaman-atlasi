@@ -1,10 +1,10 @@
 # Anadolu Zaman Atlası
 
-Hitit döneminden günümüze uzanan çevrimdışı 3B tarih atlası. Osmanlı dönemi için 1299–1922 arasındaki her yıl seçilebilir. Aynı görünümde diğer devletler kendi tarih aralıklarına göre çizilir.
+Hitit döneminden günümüze uzanan etkileşimli 3B tarih atlası. Osmanlı dönemi için 1299–1922 arasındaki her yıl seçilebilir. Aynı görünümde diğer devletler kendi tarih aralıklarına göre çizilir.
 
 ## Kullanım
 
-Güncel bir tarayıcıda `index.html` dosyasını açın. İnternet bağlantısı yalnızca dış kaynaklara gitmek için gerekir. GitHub Pages üzerinden yayın için giriş dosyası deponun kökündedir. Harita sunucusu, anahtar veya kullanıcı hesabı gerektirmez.
+Yerelde depo kökünde `python -m http.server 8000` komutunu çalıştırın ve tarayıcıda http://localhost:8000 adresini açın. GitHub Pages üzerinden yayın için giriş dosyası deponun kökündedir. Harita sunucusu, anahtar veya kullanıcı hesabı gerektirmez.
 
 - Yılı yazın veya zaman çizelgesini sürükleyin. Yılın yanındaki düğmeler birer yıl, zaman çizelgesinin okları kayıtlı Osmanlı sınır değişimleri arasında ilerler.
 - Devletleri ve işaretli merkezleri arayın. Devletin adına veya bölgesine tıklayın. İki yönetimin çizgisine yakın bir noktayı seçerek komşuları inceleyin.
@@ -23,10 +23,11 @@ Yaklaşık tarihî coğrafya görselleştirmesidir. Sınır çizimleri, günüm�
 - [Natural Earth](https://www.naturalearthdata.com/) doğal bölgeler, kıyılar, göller, ülkeler ve merkezler. [Mapzen Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) günümüz arazi yükseklikleri. [Three.js](https://threejs.org/) MIT.
 - Diğer tarihî karşılaştırmalar ve kayıt bağlantıları haritanın Kaynaklar bölümündedir.
 
-## Dosyalar
 
-`index.html` gömülü verilerle çalışan hazır sürümdür. `src/atlas.js` etkileşim kodu, `src/merkezler.txt` temel merkez tablosudur. Yıla göre ek merkez kuralları JavaScript içinde yer alır. Kaynak dosyalarını değiştirmek tek başına gömülü sürümü değiştirmez.
+## V7 · Tek harita
 
-## v6 · Research preview
+[Atlas](https://sicilyali.github.io/anadolu-zaman-atlasi/) · [1453 karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&m=0&y=1453&d=1) · [Methods](METHODS.md)
 
-[Anatolia Through Time](https://sicilyali.github.io/anadolu-zaman-atlasi/research.html) · [Yöntem ve sürüm notları](METHODS.md)
+**Analiz / Research** ile aynı kamera ve tarih üzerinde çalışın. İki kaynak veya iki tarih seçin. Renkleri ve taramaları görmek için Farkları göster düğmesine basın. Siyasi atlas modunda değişim yoğunluğu açılabilir. İnceleme modunda haritaya tıklamak bir nokta seçer. Atlas bilgilerine dönünce devlet ve sınır seçimi yeniden etkin olur.
+
+`atlas-data.txt` önceki tek dosya sürümünün veri arşividir. JS çalıştırılmadan yalnızca JSON alanları okunur. `src/atlas.js` ana uygulama, `study.js` analiz modülüdür. `src/three.js` Three.js 0.186.0 sürümünden esbuild ile üretilmiştir. Eski research.html adresi aynı uygulamaya yönlendirir.
