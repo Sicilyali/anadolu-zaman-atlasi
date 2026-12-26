@@ -163,7 +163,7 @@ export function waterways({ state, api, t, link, active, phase }) {
     if(el)el.outerHTML=inventory();
     api.draw();
   }
-  fetch("./cores.geojson?v=14").then(r=>r.json()).then(data=>{
+  fetch("./cores.geojson?v=16").then(r=>r.json()).then(data=>{
     cores=data.features;
     reload();
   }).catch(()=>{failed=true;reload()});
@@ -307,7 +307,7 @@ export function waterways({ state, api, t, link, active, phase }) {
     api.stop();
     card(item);
     let [x, h] = item.xy;
-    api.place(x, h, item.kind===4 || item.id==="MIL 233" ? 0.003 : item.kind === 1 || item.kind===3 ? 0.12 : item.i ? 0.46 : 0.18, 0, 0.14);
+    api.place(x, h, item.kind===4 || item.id==="MIL 233" ? 0.003 : ["Eph 244","Eph 276"].includes(item.id) ? .021 : item.kind === 1 || item.kind===3 ? 0.12 : item.i ? 0.46 : 0.18, 0, 0.14);
   }
   function click(x, h) {
     if (!visible()) return false;
@@ -428,5 +428,5 @@ export function waterways({ state, api, t, link, active, phase }) {
     }
     g.restore();
   }
-  return { inventory,get showCores(){return showCores}, ui, choose, click, paint, labels };
+  return { enableCores(){showCores=true}, inventory,get showCores(){return showCores}, ui, choose, click, paint, labels };
 }

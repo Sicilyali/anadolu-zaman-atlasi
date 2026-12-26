@@ -57,26 +57,38 @@
     },
     {
       "type": "Feature",
-      "geometry": null,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.3248256,
+          37.9466097
+        ]
+      },
       "properties": {
         "code": "Eph 244",
-        "original": null,
+        "original": "27°19′29.372″ E 37°56′47.795″ N",
         "source": "https://doi.org/10.1002/esp.3914",
         "datum": null,
-        "en": "Location unverified",
-        "tr": "Konum doğrulanamadı"
+        "en": "Roman harbour canal. Falls on water in the 395 CE model.",
+        "tr": "Roma liman kanalı. MS 395 modelinde su hücresine denk gelir."
       }
     },
     {
       "type": "Feature",
-      "geometry": null,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.3331444,
+          37.9424694
+        ]
+      },
       "properties": {
         "code": "Eph 276",
-        "original": null,
+        "original": "27°19′59.32″ E 37°56′32.89″ N",
         "source": "https://doi.org/10.1002/esp.3914",
         "datum": null,
-        "en": "Location unverified",
-        "tr": "Konum doğrulanamadı"
+        "en": "Roman harbour basin. Nearest model water cell in 395 CE is about 90 m away.",
+        "tr": "Roma liman havzası. MS 395 modelinde en yakın su hücresi yaklaşık 90 m uzakta."
       }
     },
     {
@@ -196,6 +208,42 @@
         "source": "https://doi.org/10.1016/j.quaint.2008.11.016",
         "tr": "Ölçekli plandan yaklaşık konum. Ölçüm veya sabit nokta olarak kullanmayın.",
         "en": "Approximate plan position. Do not use as a survey or control point."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "code": "Eph 420a",
+        "datum": null,
+        "original": null,
+        "tr": "Denizel tortular ve akarsu kumları",
+        "en": "Marine sediments and fluvial sand",
+        "source": "https://www.oeaw.ac.at/fileadmin/Institute/OEAI/PDF/Kommunikation/Jahresberichte/OeAI_Jahresbericht_2015.pdf#page=30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "code": "Eph 419",
+        "datum": null,
+        "original": null,
+        "tr": "Çizgisel yapının batısı",
+        "en": "West of linear feature",
+        "source": "https://www.oeaw.ac.at/fileadmin/Institute/OEAI/PDF/Kommunikation/Jahresberichte/OeAI_Jahresbericht_2015.pdf#page=30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "code": "Eph 414",
+        "datum": null,
+        "original": null,
+        "tr": "Küçük Menderes eski kolu",
+        "en": "Former branch of the Cayster",
+        "source": "https://www.oeaw.ac.at/fileadmin/Institute/OEAI/PDF/Kommunikation/Jahresberichte/OeAI_Jahresbericht_2015.pdf#page=30"
       }
     }
   ]

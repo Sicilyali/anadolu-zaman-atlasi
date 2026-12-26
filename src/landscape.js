@@ -1,6 +1,6 @@
-import {relief} from "./terrain.js?v=15";
-import {guide} from "./guide.js?v=15";
-import { waterways } from "./harbours.js?v=15";
+import {relief} from "./terrain.js?v=16";
+import {guide} from "./guide.js?v=16";
+import { waterways } from "./harbours.js?v=16";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
 
@@ -419,7 +419,7 @@ export function landscape({ state, api, t, link, fmt }) {
       t("Local frame · sand and blue, pink shore. Dashed · trial only. ","Yerel çerçeve · kum rengi kara, mavi su, pembe kıyı. Kesikli çizgi denemedir. ")+
       link("Miletgrabung · CC BY","https://www.miletgrabung.uni-hamburg.de/en/material/karten.html")+'</small></div>';
   }
-  fetch("./milet.geojson?v=15").then(r=>r.json()).then(d=>{
+  fetch("./milet.geojson?v=16").then(r=>r.json()).then(d=>{
     dataset=Object.fromEntries(d.features.map(r=>[r.properties.name,r.geometry]));
     milControl();if(active(8))api.paint(false);
   }).catch(()=>{dataset=false;milControl()});
@@ -442,7 +442,7 @@ export function landscape({ state, api, t, link, fmt }) {
       ctx = canvas.getContext("2d", { willReadFrequently: true });
     const strip=new Image();
     strip.onload=()=>{if(active(8)&&bands)api.paint(false)};
-    strip.src="./"+name+"-bands.png?v=15";
+    strip.src="./"+name+"-bands.png?v=16";
     let alpha,
       index = -1,
       W,
@@ -452,7 +452,7 @@ export function landscape({ state, api, t, link, fmt }) {
       H = canvas.height = im.height / (list.length + 1);
       if (active(8)) api.paint(false);
     };
-    im.src = "./" + name + "-sea.png?v=15";
+    im.src = "./" + name + "-sea.png?v=16";
     function select(y) {
       if (!W) return false;
       let f = stage(list, y),

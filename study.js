@@ -1,9 +1,10 @@
-import { landscape } from "./src/landscape.js?v=15";
+import {evidence} from "./src/ephesus.js?v=16";
+import { landscape } from "./src/landscape.js?v=16";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
     q = new URLSearchParams(location.search);
-  let open = q.has("story") || q.has("lab") || q.has("m") || q.has("lang"),
+  let open = q.has("logs") || q.has("story") || q.has("lab") || q.has("m") || q.has("lang"),
     delay;
   let tr = q.get("lang") !== "en",
     y = +q.get("y") || 1453,
@@ -420,6 +421,10 @@ export async function research(api) {
   ];
   function context() {
     geo.ui();
+    if(open){
+      $("geo8").insertAdjacentHTML("beforeend",'<div class="row"><button data-logtoggle="1">'+(logs.open?t("Close profiles","Kesitleri kapat"):t("Ephesus · core profiles","Efes · sondaj kesitleri"))+'</button><button hidden data-logfocus="1"></button></div>');
+      logs.render(y);
+    }
     if (enabled[5] && compare()) {
       $("context").textContent = t(
         "Turnover available in Political atlas mode.",
@@ -998,7 +1003,7 @@ export async function research(api) {
       z: api.camera()[2],
       az: api.camera()[3],
       tilt: api.camera()[4],
-      ...geo.terrain.params(),mil:geo.mil, net:+geo.net, bands:+geo.bands, cores:+geo.rivers.showCores,
+      ...(logs.open?{logs:1}:{}),...geo.terrain.params(),mil:geo.mil, net:+geo.net, bands:+geo.bands, cores:+geo.rivers.showCores,
       layers: enabled.map(Number).join(""),
       cut: $("split").value,
       ...(geo.story.site<0?{}:{story:geo.story.site?"milet":"efes",step:geo.story.step+1}),
@@ -1076,6 +1081,7 @@ export async function research(api) {
       .map((c) => c === "1");
   $("split").value = q.get("cut") || 50;
   if (pt && (!pt.every(Number.isFinite) || pt.length !== 2)) pt = null;
+  const logs=evidence(t,fmt,link);
   const geo = landscape({
     state: () => ({ enabled, y, open, compare: compare() }),
     api,
@@ -1083,6 +1089,7 @@ export async function research(api) {
     link,
     fmt,
   });
+  if(logs.open){enabled[8]=true;geo.rivers.enableCores()}
   $("geoNote").onclick = (ev) => {
     if (ev.target.dataset.hydro) {
       stop();
@@ -1109,6 +1116,17 @@ export async function research(api) {
     else {geo.story.close();geo.ui();api.paint(false)}
   };
   $("geo8").onclick = (ev) => {
+    if(ev.target.dataset.logtoggle||ev.target.dataset.logfocus){
+      if(logs.open&&!ev.target.dataset.logfocus){logs.set(false);context();return}
+      logs.set(true);
+      stop();api.stop();geo.story.close();geo.terrain.set("");geo.rivers.enableCores();
+      m=2;pt=null;$("geoPick").textContent="";
+      enabled=Array.from({length:9},(_,j)=>j===8);
+      if(!ev.target.dataset.logfocus)y=395;
+      ui();api.place(27.329,37.9446,.026,0,.18);
+      return;
+    }
+    logs.set(false);
     if(ev.target.dataset.story!=null)return chapter(+ev.target.dataset.story,0);
     geo.story.close();
     const terrain=ev.target.dataset.terrain;

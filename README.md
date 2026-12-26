@@ -67,3 +67,9 @@ Miletgrabung 2022 ve Miletgrabung (DAI–RUB–UHH–BHT) CC BY verilerinden uya
 [Milet 3B](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&terrain=milet&y=200&x=27.273&v=37.528&z=0.054&tilt=0.65) · [Milet kuzeyi](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&terrain=milet&y=200&x=27.2803&v=37.53358&z=0.011&tilt=0.53) · [Efes 3B](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&terrain=efes&y=200&x=27.33&v=37.95&z=0.165&tilt=0.65)
 
 Milet Pléiades türevleri Miletgrabung 2022 CC BY-NC-SA 4.0. Kuzey eğrileri BHT. Efes yüzeyi Copernicus DEM GLO-30. [Kaynak ve kullanım koşulları](terrain/README.md) · [Yöntem](METHODS.md#v15)
+
+## V16 · Efes liman sondajları
+
+[Eph 276 ve Eph 244 kesitlerini aç](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr&layers=000000001&logs=1&cores=1&y=395&x=27.329&v=37.9446&z=0.026&tilt=0.18) · [Kaynaklar ve yöntem](METHODS.md#v16)
+
+Örnek noktalarına dokunun veya listeden seçin. Zaman çizelgesindeki yılı içeren kalibre yaş aralıkları sarıdır. CSV düğmesi 10 örneği dışa aktarır. Tabakalar ve jeofizik bölümünde ÖAI bulguları yer alır.

@@ -1,4 +1,4 @@
-# Anatolia Through Time · V15 · one 3D atlas
+# Anatolia Through Time · V16 · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
@@ -167,3 +167,28 @@ Milet kuzeyinde 0,09 dereceden dar görünümde küçük çerçeve içinde 5 m �
 [Klotz ve diğerlerinin Efes fotogrametri çalışması](https://www.cipaheritagedocumentation.org/wp-content/uploads/2018/11/Klotz-Photogrammetry-in-Ephesos-%E2%80%93-Recording-basic-spatial-data.pdf) yerel model ve eş yükselti üretimini belgeler. Çalışmanın indirilebilir, yeniden dağıtılabilir sayısal yüzeyini doğrulayamadık. Bu sürüm çalışmanın verisini içermez.
 
 Dönüşümde iki doğrultuda doğrusal enterpolasyon kullanıldı. Eksi yükseklikler sıfıra kırpıldı. Yükseklik kodlaması desimetre birimindedir. Bu kodlama ölçüm duyarlılığı vermez. Harita üzerindeki sorgu yaklaşık değerleri metreye yuvarlar. Düşey abartı yalnızca görüntüye uygulanır. Yüzeyin kenarlarındaki yüzde dörtlük şeritte ana araziye geçiş yumuşatılır. Three.js ağı bakış ölçeğine göre yeniden örneklenir. Kaynak çözünürlüğü ekranda her noktada korunmaz. Çizgiler ve sanal arazi mühendislik ölçüsü, antik kot veya batimetri için kullanılmamalıdır.
+
+## V16
+
+### Efes liman sondajları
+
+[Stock ve diğerleri](https://doi.org/10.1002/esp.3914), “Master core” başlıkları, Tablo I, Şekil 4 ve litostratigrafi açıklamaları. V12–V13 belgelerindeki iki eksik koordinat bu sürümde tamamlandı. Kaynakta derece, dakika ve saniye olarak yer alan değerler [envanterde](cores.geojson) özgün biçimleriyle de saklanır.
+
+| Sondaj | Doğu | Kuzey | MS 395 görünümündeki hücre |
+|---|---:|---:|---|
+| Eph 244, kanal | 27.3248256 | 37.9466097 | Su |
+| Eph 276, havza | 27.3331444 | 37.9424694 | Kara |
+
+İki kaydın yatay datumu teyit edilemedi. Gösterim için WGS84 varsayıldı. [Kontrol betiği](scripts/check_ephesus.py) EPSG:32635 düzleminde her konum ile en yakın su hücresi merkezi arasındaki mesafeyi hesaplar. Değerler sırasıyla 7,1 ve 94,3 m. İkincisi yaklaşık üç hücrelik yerel uyuşmazlıktır. Doğrudan antik kıyı mesafesi, yıllık ilerleme veya haritanın genel hatası değildir. Konumları modele uydurmak için değişiklik yapılmadı.
+
+İki sütun güncel ortalama deniz seviyesinin altındaki derinlikleri karşılaştırır. Yüzeyden ölçülen sondaj derinliği farklı bir büyüklüktür. Eph 276 için dokuz, Eph 244 için sekiz stratigrafik birim gösterilir. Kayaç ve sediment adları baskın bileşene göre sadeleştirildi. Eph 244 birim 8b üst sınırı yaklaşık 0,74 m olarak Tablo I’deki iki derinlik sütununun farkından çıkarıldı. 3b birimi komşu birimler arasındaki 6 cm kalınlığındaki kesimdir. İnce tabakaların adları açılır listede okunabilir.
+
+CSV, Tablo I’den bu iki sondaj için seçilen 10 kalibre yaş aralığını içerir. Eksi işareti MÖ, artı yön MS anlamındadır. Sıfır yılı yoktur. Makalede kanalın 4,51 m örneği için metin ve tablo sınırları farklıdır. Tutarlılık için UGAMS 8223 satırındaki MS 256–402 kullanıldı. Eph 244'te 2,11 m örneğinin tablo birim kodu ile derinliğin denk geldiği stratigrafik birim uyuşmaz. Noktalar derinliğe göre yerleştirilir. Sarı işaret yalnızca seçilen yılın aralığa girdiğini bildirir. Tarihsel kıyı veya liman kullanımının kesin yaşı çıkarılamaz.
+
+### Jeofizik ve arazi verileri
+
+[ÖAI 2015 yıllık raporu, s. 30–31](https://www.oeaw.ac.at/fileadmin/Institute/OEAI/PDF/Kommunikation/Jahresberichte/OeAI_Jahresbericht_2015.pdf#page=30) ve [ÖAI çevre araştırmaları](https://www.oeaw.ac.at/oeai/forschung/historische-archaeologie/historische-archaeologie-im-mittelmeerraum/ephesos-periurbane-forschungen). Eph 414, Eph 419 ve Eph 420a metinsel kayıtlardır. Yüzeyden ölçülen derinlikler deniz seviyesi referanslı sütunlara eklenmedi. Raporun işaretli uydu görselleri yeniden dağıtılmadı. Eski akarsu kolunun hattı ve olası mendirek çizilmedi. Kullanılabilir lisanslı yerel LiDAR, yüksek çözünürlüklü arazi rasteri veya ham jeofizik ölçüm dizisi doğrulanamadı. Efes topoğrafyası V15’teki Copernicus yüzeyidir.
+
+### English summary
+
+The two published coordinates supersede the older null records. Datum is unverified. Both columns use metres below present mean sea level. The channel top is inferred from paired depths. Depth controls sample placement, calibrated ranges follow Table I, and dates apply to sampled material only. The basin falls about 94 m from the nearest wet cell centre. Regional geometry remains unchanged. Three additional ÖAI records have no verified coordinates.
