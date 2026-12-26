@@ -1,4 +1,4 @@
-# Anatolia Through Time · V11 · one 3D atlas
+# Anatolia Through Time · V12 · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
@@ -51,3 +51,25 @@ The year is the political snapshot. Each coast uses the latest available phase a
 The fifth chapter returns to the earlier comparison year (Ephesus 200, Miletus 395). The opacity slider blends true-colour imagery over the model. Labels are interpretive overlays. Outside each image footprint the normal atlas remains visible. Contains modified Copernicus Sentinel data 2025. Acquisition 2025-07-30, Sentinel-2C L2A TCI, [Miletus 35SNB](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2C_35SNB_20250730_0_L2A) and [Ephesus 35SNC](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2C_35SNC_20250730_0_L2A). Bilinear reprojection from UTM 35N to EPSG:4326, JPEG 1900 × 1240. Bounds west/south/east/north respectively 26.99/37.42/27.69/37.78 and 27.18/37.89/27.48/38.05. These images document modern land cover only.
 
 Itiner-e route classes in roman.bin count segments, not kilometres or probabilities. Solid 309 Certain, dashed 1860 Conjectured, dotted 32 Hypothetical. Filtering affects both drawing and selection. The atlas period filter does not date individual roads.
+
+## V12
+
+### Kapsam ve bulgular
+
+Efes’te Roma / Erken Bizans evresinin liman havzası ve erişim kanalı, Milet’te yaklaşık MS 300 evresinde Latmos Körfezi’nin bir kesimi yeniden yorumlandı. Diğer evrelerin su yüzeyleri değişmedi. [GeoJSON](palaeo.geojson) çizgileri EPSG:4326 boylam ve enlem sırasındadır. Bunlar yalnızca modelin yapımında kullanılan yerel kılavuzlardır. [Hesaplama](scripts/palaeo.py) girdileri ve sınırlamalar aşağıdadır.
+
+| Kayıt | Bulgular | Model ile karşılaştırma |
+|---|---|---|
+| Eph 244, UGAMS 8223 | Yüzeyden 3,77 m, birim 5b, tohumlar, kalibre MS 256–402 | Kanal tortusu. MS 395 görünümünde kanal suyla bağlantılı. Kesin genişlik ve işletme süresi çıkarılamaz. |
+| Eph 276, Lyon-9959 37624 | Yüzeyden 3,62 m, birim 4a, odun, kalibre MS 558–649 | Acı su etkili havza. MS 600 kesitinde önce kara görünen havza merkezi artık su. MS 200 için doğrudan yaş kanıtı sağlamaz. |
+| Mil 3 | Güncel deniz seviyesinin yaklaşık 2,25–0,25 m altında acı su göstergeleri ve Erken Bizans seramiği | Aslanlı Liman çevresinde önceki model zaten su gösteriyordu. Bu uyum, doğudaki delta cephesini veya açık deniz koşullarını doğrulamaz. |
+| Mil 262 | Antropojenik dolgu içinde MÖ 733–406 radyokarbon aralığı, daha geç seramik bulguları | Yerel insan müdahalesi. Bölgesel doğal delta ilerlemesine dayanak yapılmadı. |
+
+Tarihler tortudaki malzemeye aittir. Kesin karot koordinatları elde edilmedi. Karşılaştırma liman ve kanal ölçeğinde, nitelikseldir. Bunlar bağımsız saha doğrulamaları değildir.
+
+### Registration and uncertainty
+
+- Ephesus. [Stock et al. (2016)](https://doi.org/10.1002/esp.3914), fig. 2a, table I and facies discussion. Page 3 rendered north up at width 740 px. Linear registration from marginal graticule readings x 103,332,561 for 27°19′,20′,21′ E and y 435,721 for 37°57′,56′ N. The 500 m bar spans about 79 pixels, consistent with the grid. No independent positional RMSE. The V11 marker (27.333,37.938) shifted approximately 760 m to the interpreted basin centre. This measures the revision, not its accuracy. Fig. 2b is oblique and was not used as a plan. The canal is widened by a pixel for continuity. Its width is symbolic. The final stretch of the model river stops at first water instead of crossing the new canal. Earlier atlas dates reuse the harbour site only.
+- Miletus. [Brückner (2021)](https://doi.org/10.11588/propylaeum.905.c11770), p. 34 fig. 1. Figure frame approximately 1100 × 725 px (PDF volume page 44 rendered to 1400 px long side, trimmed, resized to 1100 px width, crop from y 72). Eight approximate image ties around the Dilek peninsula and Bafa shore to the V11 Sentinel crop resized to 950 × 620. Six-parameter affine fit, approximate metric scales 65 and 64.45 m per reference pixel. Fit RMSE 462 m, leave-one-out RMSE 811 m. Clustered shore points may themselves have moved. Neither number measures ancient shoreline accuracy. Only the eastern sector was adjusted, retaining later water and limiting edits to existing model water. The altered sector is a regional hypothesis. [Brückner et al.](https://tidsskrift.dk/pdia/article/download/24132/21170/55836), sections 3.3–3.4 and fig. 19, inform the harbour interpretation separately.
+- Thesis context only. [Stock, Ephesus and the Ephesia](https://kups.ub.uni-koeln.de/6368/) and [Müllenhoff, Büyük Menderes delta catalogue record](https://katalog.slub-dresden.de/en/id/0-1187766135). No coordinates taken from thesis metadata.
+- Reproduce from V11 (b14a5851) water PNGs and channels.js with the V12 scripts. Run `python scripts/palaeo.py` then `python scripts/check_channels.py` with NumPy, SciPy and Pillow. Do not regenerate V10 channels afterwards. Guide lines are local interpretations. Published figures are not bundled. Independent specialist review remains outstanding.

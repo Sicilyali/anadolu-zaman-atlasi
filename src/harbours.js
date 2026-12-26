@@ -1,4 +1,4 @@
-import channels from "./channels.js";
+import channels from "./channels.js?v=12";
 // Intervals are display bins, not measured foundation or abandonment dates.
 const entries = [
   [
@@ -38,8 +38,8 @@ const entries = [
     0,
     -30,
     650,
-    27.333,
-    37.938,
+    27.331732,
+    37.944755,
     "Roma limanı",
     "Roman harbour",
     "Sığlaşan havza tarandı. Liman kanalı özellikle 3–5. yüzyıllarda kullanıldı.",
@@ -202,6 +202,7 @@ export function waterways({ state, api, t, link, active, phase }) {
           i,
           xy: [x, h],
           name: t(en, tr),
+          enSource: en==="Roman harbour" ? "https://doi.org/10.1002/esp.3914" : null,
           info: t(eng, tu),
           kind: 1,
         });
@@ -221,7 +222,7 @@ export function waterways({ state, api, t, link, active, phase }) {
         t("Source", "Kaynak"),
         item.kind === 0 && item.i === 1
           ? "https://doi.org/10.11588/propylaeum.905.c11770"
-          : refs[item.i],
+          : item.enSource || refs[item.i],
       );
   }
   function ui() {
@@ -258,6 +259,17 @@ export function waterways({ state, api, t, link, active, phase }) {
       ) +
       "</small>" +
       groups.join("") +
+      (y>=200 && y<=600 ? '<details open style="margin-top:10px"><summary style="cursor:pointer;color:#87e9df">'+
+        t("Sediment evidence","Sondaj bulguları")+'</summary><p>'+
+        link("Eph 244 · Eph 276","https://doi.org/10.1002/esp.3914")+
+        t(" · Canal seeds date to 256–402 CE. Basin wood dates to 558–649 CE in a brackish unit. These ranges date samples, not the coastline.",
+          " · Kanalda tohumlar MS 256–402, havzanın acı su biriminde odun MS 558–649 aralığına tarihlendi. Tarihler örneklere aittir.")+
+        '</p><p>'+link("Mil 3 · Fig. 19",refs[1])+
+        t(" · Early Byzantine ceramics and brackish fauna at the entrance support sheltered water. No surveyed core position plotted.",
+          " · Liman girişinde Erken Bizans seramiği ve acı su faunası korunaklı bir su ortamına işaret ediyor. Sondajın kesin yeri çizilmedi.")+
+        (y>=300?t(" Regional map cross-validation error ≈ 811 m."," Bölgesel haritanın çapraz doğrulama hatası ≈ 811 m."):"")+
+        '</p>'+link(t("Method and limits","Yöntem ve sınırlar"),"https://github.com/Sicilyali/anadolu-zaman-atlasi/blob/main/METHODS.md#v12")+
+        '</details>':"") +
       "</div>"
     );
   }
@@ -302,10 +314,10 @@ export function waterways({ state, api, t, link, active, phase }) {
     const { y } = state();
     if (y >= 200 && y <= 600) {
       const p = new Path2D();
-      p.moveTo(27.333, 37.938);
-      p.lineTo(27.327, 37.939);
-      p.lineTo(27.318, 37.9425);
-      p.lineTo(27.312, 37.944);
+      p.moveTo(27.331732, 37.944755);
+      p.lineTo(27.328821, 37.944988);
+      p.lineTo(27.323726, 37.947145);
+      p.lineTo(27.317758, 37.949068);
       g.strokeStyle = "#072e45";
       g.lineWidth = 4 / S;
       g.setLineDash([]);

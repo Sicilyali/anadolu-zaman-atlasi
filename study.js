@@ -1,4 +1,4 @@
-import { landscape } from "./src/landscape.js?v=11";
+import { landscape } from "./src/landscape.js?v=12";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),

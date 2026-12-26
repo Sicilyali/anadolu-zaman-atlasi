@@ -1,5 +1,5 @@
-import {guide} from "./guide.js?v=11";
-import { waterways } from "./harbours.js";
+import {guide} from "./guide.js?v=12";
+import { waterways } from "./harbours.js?v=12";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
 
@@ -407,7 +407,7 @@ export function landscape({ state, api, t, link, fmt }) {
       H = canvas.height = im.height / (list.length + 1);
       if (active(8)) api.paint(false);
     };
-    im.src = "./" + name + "-sea.png";
+    im.src = "./" + name + "-sea.png?v=12";
     function select(y) {
       if (!W) return false;
       let f = stage(list, y),
