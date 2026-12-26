@@ -1,5 +1,5 @@
 import * as T from "./three.js";
-import { research } from "../study.js?v=12";
+import { research } from "../study.js?v=13";
 let lab, second, secondTex;
 const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await (async () => {
   const res = await fetch("./atlas-data.txt");

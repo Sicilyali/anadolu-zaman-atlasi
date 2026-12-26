@@ -1,4 +1,4 @@
-# Anatolia Through Time · V12 · one 3D atlas
+# Anatolia Through Time · V13 · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
@@ -73,3 +73,41 @@ Tarihler tortudaki malzemeye aittir. Kesin karot koordinatları elde edilmedi. K
 - Miletus. [Brückner (2021)](https://doi.org/10.11588/propylaeum.905.c11770), p. 34 fig. 1. Figure frame approximately 1100 × 725 px (PDF volume page 44 rendered to 1400 px long side, trimmed, resized to 1100 px width, crop from y 72). Eight approximate image ties around the Dilek peninsula and Bafa shore to the V11 Sentinel crop resized to 950 × 620. Six-parameter affine fit, approximate metric scales 65 and 64.45 m per reference pixel. Fit RMSE 462 m, leave-one-out RMSE 811 m. Clustered shore points may themselves have moved. Neither number measures ancient shoreline accuracy. Only the eastern sector was adjusted, retaining later water and limiting edits to existing model water. The altered sector is a regional hypothesis. [Brückner et al.](https://tidsskrift.dk/pdia/article/download/24132/21170/55836), sections 3.3–3.4 and fig. 19, inform the harbour interpretation separately.
 - Thesis context only. [Stock, Ephesus and the Ephesia](https://kups.ub.uni-koeln.de/6368/) and [Müllenhoff, Büyük Menderes delta catalogue record](https://katalog.slub-dresden.de/en/id/0-1187766135). No coordinates taken from thesis metadata.
 - Reproduce from V11 (b14a5851) water PNGs and channels.js with the V12 scripts. Run `python scripts/palaeo.py` then `python scripts/check_channels.py` with NumPy, SciPy and Pillow. Do not regenerate V10 channels afterwards. Guide lines are local interpretations. Published figures are not bundled. Independent specialist review remains outstanding.
+
+## V13
+
+### Sondaj envanteri
+
+[GeoJSON](cores.geojson) nokta sırası boylam, enlem. Kaynağın özgün koordinat metni korunur. Ondalık basamaklar ölçüm doğruluğunu göstermez. Beyaz halkalar tüm dönemlerde araştırma yerlerini gösterir. Sondajlar seçili tarihi otomatik olarak doğrulamaz.
+
+| Kayıt | Dayanak | Konum sınırlaması |
+|---|---|---|
+| EPH 204 | [Brückner, Urz ve Seeliger, s. 91](https://webdoc.sub.gwdg.de/ebook/serien/qa/GeoRS/01.pdf#page=97), Çukuriçi Höyük | WGS84. Yerleşim kaydı |
+| MIL 233 | [Aynı yayın, s. 88, Şekil 3f](https://webdoc.sub.gwdg.de/ebook/serien/qa/GeoRS/01.pdf#page=94), Athena çevresi | Derece, dakika, saniye. Datum teyit edilmedi |
+| BAFA09P02 | [Bafa Gölü çalışması, §2.1](https://doi.org/10.1002/gea.21791) | Derece ve ondalık dakika. Datum teyit edilmedi. Göl kaydı |
+| Eph 244, Eph 276, Mil 3, Mil 262 | V12 kaynakları | Kesin konum teyit edilmedi. Geometri boş |
+
+Datum belirtilmeyen iki nokta görüntüleme için WGS84 varsayımıyla çizilir. Kontrol noktası olarak kullanılmadı.
+
+### Kıyı kuşakları
+
+[Üretim kodu](scripts/evidence.py) V12 su maskelerindeki 6 Efes ve 7 Milet evresini ayrı işler. Açık sarı kenar çizgisi kara ve suyun birleştiği hücrelerin iki yanını gösterir. Hücre boyu yaklaşık 30 m ve 60 m. Koyu sarı kuşak, önceki veya sonraki tarihsel evre ile su sınıfı değişen ve seçili kıyıya en az diğer kıyı kadar yakın hücrelerin birleşimidir. İlk ve son tarihsel evrede birer komşu kullanıldı. Modern görüntü karşılaştırmaya katılmadı. Evreler arası süre eşit değildir. Bu kuşak hareket duyarlılığı gösterir, ölçülmüş hata veya olasılık vermez. Dar kuşak yüksek doğruluk anlamına gelmez.
+
+Mor bölge sadece Milet yaklaşık MS 300 evresinde V12 kılavuzunun doğu kesimi boyunca 811 m yarıçaplı kayıt hatası senaryosudur. Bu değer liman konumuna, diğer dönemlere veya tüm deltaya genellenemez. Model uygulanmayan tarihlerde kuşak yoktur.
+
+### Milet için dönüşüm deneyi
+
+Sekiz noktanın her biri sırayla çıkarıldı. Kalan yedi nokta ile model yeniden kuruldu. Dışarıda bırakılan noktanın görüntü düzlemindeki farkı V12 ölçeğiyle metreye çevrildi. Sayılar yaklaşık ve yuvarlatılmıştır.
+
+| Model | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | RMSE (m) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Afin, 6 parametre |940|1242|939|126|503|965|647|579|811|
+| Benzerlik, 4 parametre |584|1102|668|99|498|999|826|529|726|
+
+İkinci model dönme, öteleme ve tek ölçek kullanır. 6 ve 7 numaralı noktalarda hata büyüdü. Aynı sekiz nokta model seçiminde de kullanıldığı için 726 m bağımsız test sonucu değildir. Kıyı geometrisi V12 olarak tutuldu.
+
+Öncelikle 2 ve 6 numaralı eşleşmeler özgün baskıda yeniden okunmalı. Sırf hata yüksek diye nokta çıkarılmamalı. Haritanın özgün koordinat sistemi, varsa sayısal vektörleri ve pafta kenarındaki koordinat işaretleri edinilmeli. Güncel kıyı yerine iki kaynakta da ayırt edilebilen sabit kaya çıkıntıları ve yerinde duran yapı köşeleri, özellikle ortadaki boşluğu kapsayacak biçimde seçilmeli. Arazi referansları UTM 35N düzlemine dönüştürülmeli. Her iki model, kalibrasyona hiç katılmayan bağımsız noktalarda ve bölge bazında karşılaştırılmalı. Yöntem bağlamı için [harita referanslandırma incelemesi](https://doi.org/10.1080/15230406.2019.1604161).
+
+### English summary
+
+Three published coordinate pairs, two with unverified datums. Four records have null geometry. Yellow compares adjacent historical model phases and marks raster edges. Purple illustrates the local V12 registration scenario only. These are not confidence intervals. Similarity improves internal leave-one-out RMSE from 811 to 726 m but lacks independent validation. V12 geometry is retained.

@@ -1,5 +1,5 @@
-import {guide} from "./guide.js?v=12";
-import { waterways } from "./harbours.js?v=12";
+import {guide} from "./guide.js?v=13";
+import { waterways } from "./harbours.js?v=13";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
 
@@ -391,6 +391,12 @@ export function landscape({ state, api, t, link, fmt }) {
       (i === 6 ? y >= -27 && y <= 395 : i === 7 ? y >= 1201 && y <= 1300 : true)
     );
   }
+  let bands=new URLSearchParams(location.search).get("bands")==="1";
+  at("geoNote").addEventListener("change",ev=>{
+    if(ev.target.id!=="bands")return;
+    bands=ev.target.checked;
+    api.paint(false);
+  });
   const seas = [
     [ef, "efes", 27.20214843, 38.03169723, 0.230026105, 0.10827344],
     [mi, "milet", 27.10327156, 37.76782508, 0.50811778, 0.315323797],
@@ -398,6 +404,9 @@ export function landscape({ state, api, t, link, fmt }) {
     const im = new Image(),
       canvas = document.createElement("canvas"),
       ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const strip=new Image();
+    strip.onload=()=>{if(active(8)&&bands)api.paint(false)};
+    strip.src="./"+name+"-bands.png?v=13";
     let alpha,
       index = -1,
       W,
@@ -407,7 +416,7 @@ export function landscape({ state, api, t, link, fmt }) {
       H = canvas.height = im.height / (list.length + 1);
       if (active(8)) api.paint(false);
     };
-    im.src = "./" + name + "-sea.png?v=12";
+    im.src = "./" + name + "-sea.png?v=13";
     function select(y) {
       if (!W) return false;
       let f = stage(list, y),
@@ -448,6 +457,9 @@ export function landscape({ state, api, t, link, fmt }) {
         g.scale(1, -1);
         g.imageSmoothingQuality = "high";
         g.drawImage(canvas, x, -n, w, h);
+        if(bands && index>=0 && index<list.length && strip.naturalWidth){
+          g.drawImage(strip,0,index*H,W,H,x,-n,w,h);
+        }
         g.restore();
       },
       water(a, b) {
@@ -540,7 +552,12 @@ export function landscape({ state, api, t, link, fmt }) {
           "https://doi.org/10.11588/propylaeum.905.c11770",
         );
     }
-    if (e[8]) s += rivers.ui();
+    if(e[8]){
+      s='<div style="padding:7px 0"><label><input type="checkbox" id="bands" '+(bands?'checked':'')+'> '+t("Shoreline uncertainty","Kıyı belirsizliği")+'</label><br><small>'+
+        (y===2026?t("Modern view • no historical band","Günümüz • tarihsel kuşak yok"):t("Gold · grid edge and change between phases. Not a confidence interval.","Sarı · hücre sınırı ve evreler arası değişim. İstatistiksel güven aralığı vermez."))+
+        (y>=300&&y<1000?t(" Purple · Miletus east sector ±811 m registration scenario."," Mor · Milet doğu kesimi ±811 m konum hatası senaryosu."):"")+
+        '</small></div>'+rivers.inventory()+s+rivers.ui();
+    }
     if (active(6))
       s +=
         '<p style="color:#ffc59d">' +
@@ -669,5 +686,5 @@ export function landscape({ state, api, t, link, fmt }) {
     story.satellite(g);
     g.restore();
   }
-  return { story, ui, nearest, paint, active, water, rivers };
+  return { get bands(){return bands}, story, ui, nearest, paint, active, water, rivers };
 }

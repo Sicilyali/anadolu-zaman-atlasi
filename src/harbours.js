@@ -156,6 +156,29 @@ export function waterways({ state, api, t, link, active, phase }) {
     preview = [];
   const names = ["Küçük Menderes", "Büyük Menderes"];
   const visible = () => active(8) && api.camera()[2] < 3;
+  let cores=[], failed=false, showCores=new URLSearchParams(location.search).get("cores")==="1";
+  function reload(){
+    preview=features();
+    const el=at("inventory");
+    if(el)el.outerHTML=inventory();
+    api.draw();
+  }
+  fetch("./cores.geojson?v=13").then(r=>r.json()).then(data=>{
+    cores=data.features;
+    reload();
+  }).catch(()=>{failed=true;reload()});
+  at("geoNote").addEventListener("change",ev=>{
+    if(ev.target.id!=="cores")return;
+    showCores=ev.target.checked;
+    targets=[];
+    reload();
+  });
+  function inventory(){
+    const names=cores.filter(r=>!r.geometry).map(r=>r.properties.code).join(", ");
+    return '<div id="inventory" style="margin-bottom:10px"><label><input type="checkbox" id="cores" '+(showCores?'checked':'')+'> '+t("Core inventory","Sondaj envanteri")+'</label>'+
+    (failed?t(" • load error"," • yüklenemedi"):!cores.length?" …":showCores?'<div class="row">'+cores.filter(r=>r.geometry).map(r=>'<button data-hydro="'+r.properties.code+'">'+r.properties.code+'</button>').join("")+'</div><small>'+
+    t("White circles • all periods. Unlocated: ","Beyaz halkalar • tüm dönemler. Konum doğrulanmadı · ")+names+'</small><br><a href="./cores.geojson" download>GeoJSON ↓</a>':"")+'</div>';
+  }
   function features() {
     const { y } = state(),
       items = [];
@@ -207,6 +230,11 @@ export function waterways({ state, api, t, link, active, phase }) {
           kind: 1,
         });
     });
+    if(showCores)for(const {geometry,properties:r} of cores){
+      if(!geometry)continue;
+      items.push({id:r.code,name:r.code,i:0,kind:3,xy:geometry.coordinates,enSource:r.source,
+        info:r.original+" · "+(r.datum||t("datum unverified","datum doğrulanmadı"))+"<br>"+t(r.en,r.tr)});
+    }
     return items;
   }
   function card(item) {
@@ -233,7 +261,7 @@ export function waterways({ state, api, t, link, active, phase }) {
     }
     preview = features();
     let groups = [0, 1].map((i) => {
-      const a = preview.filter((o) => o.i === i);
+      const a = preview.filter((o) => o.i === i && o.kind!==3);
       return a.length
         ? '<div class="hydroRow"><strong>' +
             (i ? "Milet" : "Efes") +
@@ -279,7 +307,7 @@ export function waterways({ state, api, t, link, active, phase }) {
     api.stop();
     card(item);
     let [x, h] = item.xy;
-    api.place(x, h, item.kind === 1 ? 0.12 : item.i ? 0.46 : 0.18, 0, 0.14);
+    api.place(x, h, item.kind === 1 || item.kind===3 ? 0.12 : item.i ? 0.46 : 0.18, 0, 0.14);
   }
   function click(x, h) {
     if (!visible()) return false;
@@ -344,7 +372,7 @@ export function waterways({ state, api, t, link, active, phase }) {
         ([, x, y]) => x > 0 && y > 55 && x < innerWidth && y < innerHeight - 75,
       );
     for (let [item, x, y] of coords) {
-      let color = ["#80efff", "#ffcf79", "#efa3ff"][item.kind];
+      let color = ["#80efff", "#ffcf79", "#efa3ff","#ffffff"][item.kind];
       g.beginPath();
       g.arc(x, y, 6, 0, Math.PI * 2);
       g.fillStyle = "#092733";
@@ -400,5 +428,5 @@ export function waterways({ state, api, t, link, active, phase }) {
     }
     g.restore();
   }
-  return { ui, choose, click, paint, labels };
+  return { inventory,get showCores(){return showCores}, ui, choose, click, paint, labels };
 }

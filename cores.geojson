@@ -1,0 +1,107 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.3593012,
+          37.9293143
+        ]
+      },
+      "properties": {
+        "code": "EPH 204",
+        "original": "27°21′33.48420″ E 37°55′45.53155″ N",
+        "source": "https://webdoc.sub.gwdg.de/ebook/serien/qa/GeoRS/01.pdf#page=97",
+        "datum": "WGS84",
+        "en": "Çukuriçi Höyük, trench N1. Cultural layers, elevation 25.03 m. Not a shoreline fix.",
+        "tr": "Çukuriçi Höyük, N1 açması. Kültür katmanları, yükselti 25,03 m. Kıyı konumu vermez."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.271475,
+          37.5281361
+        ]
+      },
+      "properties": {
+        "code": "MIL 233",
+        "original": "27°16′17.31″ E 37°31′41.29″ N",
+        "source": "https://webdoc.sub.gwdg.de/ebook/serien/qa/GeoRS/01.pdf#page=94",
+        "datum": null,
+        "en": "Athena precinct, Fig. 3f. Littoral facies 1.40–0.25 m below present mean sea level. Bronze Age context.",
+        "tr": "Athena çevresi, Şekil 3f. Güncel ortalama deniz seviyesinin 1,40–0,25 m altında kıyı fasiyesi. Tunç Çağı bağlamı."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.5227167,
+          37.49555
+        ]
+      },
+      "properties": {
+        "code": "BAFA09P02",
+        "original": "27°31.363′ E 37°29.733′ N",
+        "source": "https://doi.org/10.1002/gea.21791",
+        "datum": null,
+        "en": "Eastern Lake Bafa, 2009. Core 2.98 m, water depth 4.9 m. Regional lake record.",
+        "tr": "Bafa Gölü doğusu, 2009. Karot 2,98 m, su derinliği 4,9 m. Bölgesel göl kaydı."
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "code": "Eph 244",
+        "original": null,
+        "source": "https://doi.org/10.1002/esp.3914",
+        "datum": null,
+        "en": "Location unverified",
+        "tr": "Konum doğrulanamadı"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "code": "Eph 276",
+        "original": null,
+        "source": "https://doi.org/10.1002/esp.3914",
+        "datum": null,
+        "en": "Location unverified",
+        "tr": "Konum doğrulanamadı"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "code": "Mil 3",
+        "original": null,
+        "source": "https://tidsskrift.dk/pdia/article/download/24132/21170/55836",
+        "datum": null,
+        "en": "Location unverified",
+        "tr": "Konum doğrulanamadı"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "code": "Mil 262",
+        "original": null,
+        "source": "https://tidsskrift.dk/pdia/article/download/24132/21170/55836",
+        "datum": null,
+        "en": "Location unverified",
+        "tr": "Konum doğrulanamadı"
+      }
+    }
+  ]
+}

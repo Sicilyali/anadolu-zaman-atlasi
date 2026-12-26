@@ -49,3 +49,9 @@ Analiz panelinde Efes veya Milet’i seçin. Yılı değiştirin. Mavi kesikli �
 [Efes](https://sicilyali.github.io/anadolu-zaman-atlasi/?story=efes&lang=tr) · [Milet](https://sicilyali.github.io/anadolu-zaman-atlasi/?story=milet&lang=tr) · [Yöntem ve veri kapsamı](METHODS.md)
 
 Beşinci adımda önceki kıyı evresine dönülür. Kaydırıcıyla 30 Temmuz 2025 Sentinel-2 görüntüsünün saydamlığını değiştirin. Haritadaki yıl siyasi kesiti, kıyı etiketi yaklaşık model evresini belirtir. Uydu görüntüsü antik kıyının doğruluğunu kanıtlamaz. Roma yollarını güven sınıfına göre süzmek için Analiz panelinde Roma yollarını seçin. Telefonda panel başlığına dokunarak paneli küçültebilirsiniz.
+
+## V13 · Sondajlar ve kıyı belirsizliği
+
+[Efes](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&cores=1&bands=1&y=200&x=27.33&v=37.95&z=0.21&tilt=0) · [Milet](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&cores=1&bands=1&y=395&x=27.33&v=37.57&z=0.62&tilt=0) · [Sondajlar](cores.geojson) · [Yöntem](METHODS.md#v13)
+
+Sarı kuşak evreler arasındaki model değişimini gösterir. Mor kuşak yaklaşık MS 300 Milet doğu cephesindeki konum hatası senaryosudur. Beyaz halkalara tıklayarak sondaj bilgilerine ulaşabilirsiniz.

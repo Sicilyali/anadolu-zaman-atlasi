@@ -1,4 +1,4 @@
-import { landscape } from "./src/landscape.js?v=12";
+import { landscape } from "./src/landscape.js?v=13";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
@@ -998,6 +998,7 @@ export async function research(api) {
       z: api.camera()[2],
       az: api.camera()[3],
       tilt: api.camera()[4],
+      bands:+geo.bands, cores:+geo.rivers.showCores,
       layers: enabled.map(Number).join(""),
       cut: $("split").value,
       ...(geo.story.site<0?{}:{story:geo.story.site?"milet":"efes",step:geo.story.step+1}),
