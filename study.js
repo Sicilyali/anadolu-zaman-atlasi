@@ -1,4 +1,4 @@
-import { landscape } from "./src/landscape.js";
+import { landscape } from "./src/landscape.js?v=9";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
@@ -423,7 +423,7 @@ export async function research(api) {
       return;
     }
     $("context").innerHTML =
-      (enabled[6]
+      (geo.active(6)
         ? "<p>" +
           link("Via Sebaste", "https://www.anatolianroads.org/via-sebaste/") +
           t(
@@ -432,7 +432,7 @@ export async function research(api) {
           ) +
           "</p>"
         : "") +
-      (enabled[7]
+      (geo.active(7)
         ? "<p>" +
           link(
             "Sultanhanı",
@@ -595,13 +595,20 @@ export async function research(api) {
             ["Artemision", 27.363, 37.949, 8],
             ["Priene", 27.298, 37.66, 8],
             ["Myous", 27.45, 37.59, 8],
-            ["Bafa", 27.46, 37.5, 8],
+            [
+              y < 1500
+                ? t("Latmian Gulf", "Latmos Körfezi")
+                : t("Lake Bafa", "Bafa Gölü"),
+              27.46,
+              37.5,
+              8,
+            ],
           ]
         : []),
       ...roads,
       ...sites,
     ]) {
-      if (i !== 4 && !enabled[i]) continue;
+      if (i !== 4 && !geo.active(i)) continue;
       if (
         i === 0 &&
         enabled[8] &&
@@ -1008,7 +1015,7 @@ export async function research(api) {
   $("cite").onclick = () =>
     save(
       "atlas.txt",
-      "Anatolia Through Time (v8). " +
+      "Anatolia Through Time (v9). " +
         new Date().toISOString().slice(0, 10) +
         "\n" +
         url() +
@@ -1047,6 +1054,7 @@ export async function research(api) {
 
   let current = years.indexOf(y);
   function sync(i) {
+    if (i !== current) $("geoPick").textContent = "";
     current = i;
     y = years[i];
     clearTimeout(delay);
@@ -1102,6 +1110,8 @@ export async function research(api) {
     sync,
     overlay,
     landscape: geo.paint,
+    water: geo.water,
+    hydrology: () => open && enabled[8],
     markers,
     compare,
     split,

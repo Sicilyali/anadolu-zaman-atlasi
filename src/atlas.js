@@ -1,5 +1,5 @@
 import * as T from "./three.js";
-import { research } from "../study.js";
+import { research } from "../study.js?v=9";
 let lab, second, secondTex;
 const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await (async () => {
   const res = await fetch("./atlas-data.txt");
@@ -846,6 +846,8 @@ function makeHeight(img) {
   return c.getImageData(0, 0, img.width, img.height).data;
 }
 function elevation(x, y) {
+  if (x > 26.99 && x < 27.65 && y > 37.44 && y < 38.04 && lab?.water(x, y))
+    return 0;
   if (x < -45 || x > 112 || y > 66 || y < -21) return 0;
   let i = Math.round(((x + 45) / 157) * 1839),
     j = Math.round(((66 - y) / 87) * 1179),
@@ -916,6 +918,7 @@ function rebuild() {
         new T.ShaderMaterial({
           side: T.DoubleSide,
           uniforms: {
+            sweep: { value: 0 },
             cut: { value: -1 },
             rightMap: { value: null },
             older: { value: null },
@@ -925,7 +928,7 @@ function rebuild() {
           vertexShader:
             "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
           fragmentShader:
-            "uniform sampler2D older,newer,rightMap;uniform float cut;uniform float f;varying vec2 v;void main(){gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):mix(texture2D(older,v),texture2D(newer,v),f);}",
+            "uniform sampler2D older,newer,rightMap;uniform float sweep;uniform float cut;uniform float f;varying vec2 v;void main(){float phase=f;if(sweep!=0.){float along=clamp(0.5+sweep*(v.x-0.5)*1.6,0.,1.);phase=smoothstep(0.,1.,f*3.0-2.0*along);}gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):mix(texture2D(older,v),texture2D(newer,v),phase);}",
         }),
       );
       scene.add(mesh);
@@ -1084,6 +1087,22 @@ function paint(blend = true) {
   secondTex?.dispose();
   secondTex = gl && second ? new T.CanvasTexture(second) : null;
   if (gl) {
+    if (lab?.hydrology() || mesh.userData.wet) {
+      const { x, y, w, h } = box,
+        pos = mesh.geometry.attributes.position;
+      if (x < 27.65 && x + w > 26.99 && y > 37.44 && y - h < 38.04) {
+        for (let i = 0; i < pos.count; i++) {
+          const a = x + w / 2 + pos.getX(i) / k,
+            b = y - h / 2 + pos.getY(i);
+          if (a > 26.99 && a < 27.65 && b > 37.44 && b < 38.04)
+            pos.setZ(i, elevation(a, b));
+        }
+        pos.needsUpdate = true;
+      }
+      mesh.userData.wet = lab?.hydrology();
+    }
+    mesh.material.uniforms.sweep.value =
+      blend && lab?.local() ? Math.sign(prevIdx - idx) : 0;
     oldTex?.dispose();
     oldTex = texture;
     texture = new T.CanvasTexture(atlas);
@@ -1098,7 +1117,7 @@ function paint(blend = true) {
     return;
   }
   let start = performance.now(),
-    ms = draggingTimeline ? 160 : 600;
+    ms = draggingTimeline ? 180 : lab?.local() ? 850 : 600;
   function tick(t) {
     fade = ease(clamp((t - start) / ms, 0, 1));
     draw();

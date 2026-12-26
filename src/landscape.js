@@ -367,9 +367,94 @@ export function landscape({ state, api, t, link, fmt }) {
     im.onload = () => {
       if (state().enabled[8]) api.paint(false);
     };
-    im.src = "./" + name + ".webp";
+    im.src = "./" + name + "-base.webp";
     return [im, ...box];
   });
+
+  // Filter consistently across paths, stops, hits, legends and loading.
+  function active(i) {
+    const { open, enabled, y } = state();
+    return (
+      open &&
+      !!enabled[i] &&
+      (i === 6 ? y >= -27 && y <= 395 : i === 7 ? y >= 1201 && y <= 1300 : true)
+    );
+  }
+  const seas = [
+    [ef, "efes", 27.20214843, 38.03169723, 0.230026105, 0.10827344],
+    [mi, "milet", 27.10327156, 37.76782508, 0.50811778, 0.315323797],
+  ].map(([list, name, x, n, w, h]) => {
+    const im = new Image(),
+      canvas = document.createElement("canvas"),
+      ctx = canvas.getContext("2d", { willReadFrequently: true });
+    let alpha,
+      index = -1,
+      W,
+      H;
+    im.onload = () => {
+      W = canvas.width = im.width;
+      H = canvas.height = im.height / (list.length + 1);
+      if (active(8)) api.paint(false);
+    };
+    im.src = "./" + name + "-sea.png";
+    function select(y) {
+      if (!W) return false;
+      let f = stage(list, y),
+        next = f ? list.indexOf(f) : list.length;
+      if (next === index) return true;
+      index = next;
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(im, 0, index * H, W, H, 0, 0, W, H);
+      alpha = ctx.getImageData(0, 0, W, H).data;
+      let edge = ctx.createLinearGradient(0, 0, W, 0);
+      for (let [a, b] of [
+        [0, 0],
+        [0.07, 1],
+        [0.93, 1],
+        [1, 0],
+      ])
+        edge.addColorStop(a, "rgba(0,0,0," + b + ")");
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, W, H);
+      edge = ctx.createLinearGradient(0, 0, 0, H);
+      for (let [a, b] of [
+        [0, 0],
+        [0.09, 1],
+        [0.93, 1],
+        [1, 0],
+      ])
+        edge.addColorStop(a, "rgba(0,0,0," + b + ")");
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "source-over";
+      return true;
+    }
+    return {
+      render(g, y) {
+        if (!select(y)) return;
+        g.save();
+        g.scale(1, -1);
+        g.imageSmoothingQuality = "high";
+        g.drawImage(canvas, x, -n, w, h);
+        g.restore();
+      },
+      water(a, b) {
+        if (!alpha || a < x || a >= x + w || b > n || b <= n - h) return false;
+        return (
+          alpha[
+            4 *
+              (Math.floor(((a - x) * W) / w) +
+                W * Math.floor(((n - b) * H) / h)) +
+              3
+          ] > 127
+        );
+      },
+    };
+  });
+  function water(a, b) {
+    return active(8) && seas.some((sea) => sea.water(a, b));
+  }
   const title = (i, k) =>
     k == null
       ? t("No earlier record", "Önceki kayıt yok")
@@ -385,7 +470,7 @@ export function landscape({ state, api, t, link, fmt }) {
   function ui() {
     const { enabled: e, y, open } = state();
     if (!open) return;
-    if (e[6] && !loading && !failed)
+    if (active(6) && !loading && !failed)
       load(() => {
         ui();
         api.paint(false);
@@ -400,7 +485,7 @@ export function landscape({ state, api, t, link, fmt }) {
     if (e[8]) {
       s +=
         '<b style="color:#6ff4f7">' +
-        t("Delta fronts", "Delta cepheleri") +
+        t("Changing coastlines", "Değişen kıyılar") +
         "</b>";
       for (let [i, l] of [ef, mi].entries()) {
         let f = stage(l, y);
@@ -414,8 +499,8 @@ export function landscape({ state, api, t, link, fmt }) {
       s +=
         "<small>" +
         t(
-          "Approximate, last available phase. Cyan = selected, dots = previous. Modern relief. No interpolation.",
-          "Yaklaşık son kaynak evresi. Turkuaz çizgi kaynak evresi, gri noktalar önceki cephe. Rölyef günümüz. Ara yıllar için yeni çizim üretilmez.",
+          "Blue shows estimated water. As the delta advances, land replaces water. Modern relief, discrete source phases.",
+          "Mavi alan yaklaşık su yüzeyi. Tarih ilerledikçe delta denizi doldurur. Güncel rölyef üzerinde son kaynak evresi gösterilir.",
         ) +
         '</small><div class="row">' +
         [-1300, -700, -560, -323, -89, 200, 395, 1025, 1237, 1517, 2026]
@@ -429,7 +514,7 @@ export function landscape({ state, api, t, link, fmt }) {
           "https://doi.org/10.11588/propylaeum.905.c11770",
         );
     }
-    if (e[6])
+    if (active(6))
       s +=
         '<p style="color:#ffc59d">' +
         link("Itiner-e", "https://doi.org/10.5281/zenodo.17122148") +
@@ -441,7 +526,7 @@ export function landscape({ state, api, t, link, fmt }) {
           "Düz kesin · kesik olası · noktalı varsayımsal",
         ) +
         "</p>";
-    if (e[7])
+    if (active(7))
       s +=
         '<p style="color:#ffdc70">' +
         link(
@@ -451,12 +536,28 @@ export function landscape({ state, api, t, link, fmt }) {
         " · XIII<br>" +
         trade.map((a) => a[0]).join("<br>") +
         "</p>";
-    if (e[6] || e[7])
+    if (e[6] && !active(6))
+      s +=
+        "<p>" +
+        t(
+          "Roman roads hidden · 27 BCE–395 CE",
+          "Roma yolları gizli · MÖ 27–MS 395",
+        ) +
+        "</p>";
+    if (e[7] && !active(7))
+      s +=
+        "<p>" +
+        t(
+          "Seljuk routes hidden · 1201–1300",
+          "Selçuklu yolları gizli · 1201–1300",
+        ) +
+        "</p>";
+    if (active(6) || active(7))
       s +=
         "<small>" +
         t(
-          "Roads are period references across all dates. Tap a line. Gold routes are approximate links between known stops.",
-          "Yollar tüm yıllarda dönem referansı olarak görünür. Çizgiye dokun. Sarı rotalar belgeli duraklar arasındaki yaklaşık bağlantılardır.",
+          "Period overview. Tap a line. Gold routes are approximate links between known stops.",
+          "Ağ dönem genelini gösterir. Çizgiye dokun. Sarı rotalar belgeli duraklar arasındaki yaklaşık bağlantılardır.",
         ) +
         "</small>";
     at("geoNote").innerHTML = s;
@@ -465,7 +566,7 @@ export function landscape({ state, api, t, link, fmt }) {
     let { enabled: e } = state(),
       dist = Math.min(0.14, api.camera()[2] * 0.018),
       found;
-    for (let group of [e[6] ? roman : [], e[7] ? caravans : []])
+    for (let group of [active(6) ? roman : [], active(7) ? caravans : []])
       for (let {
         row,
         bounds: [l, d, r, u],
@@ -516,18 +617,8 @@ export function landscape({ state, api, t, link, fmt }) {
         if (im.naturalWidth) g.drawImage(im, x, -y, w, h);
       g.restore();
     }
-    if (e[8])
-      for (let [i, l] of [ef, mi].entries()) {
-        let f = stage(l, y);
-        if (!f) continue;
-        let j = l.indexOf(f),
-          pts = f[1];
-        stroke(line(pts), "#009ac040", 14);
-        if (j) stroke(line(l[j - 1][1]), "#e8eceddb", 1.9, [1, 4]);
-        stroke(line(pts), "#062e40", 5);
-        stroke(line(pts), "#6ff4f7", 3, [7, 3]);
-      }
-    for (let group of [e[6] ? roman : [], e[7] ? caravans : []])
+    if (e[8]) for (const sea of seas) sea.render(g, y);
+    for (let group of [active(6) ? roman : [], active(7) ? caravans : []])
       for (let {
         p,
         row,
@@ -549,5 +640,5 @@ export function landscape({ state, api, t, link, fmt }) {
       }
     g.restore();
   }
-  return { ui, nearest, paint };
+  return { ui, nearest, paint, active, water };
 }

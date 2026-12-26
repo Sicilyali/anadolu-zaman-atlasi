@@ -32,8 +32,8 @@ Yaklaşık tarihî coğrafya görselleştirmesidir. Sınır çizimleri, günüm�
 
 `atlas-data.txt` önceki tek dosya sürümünün veri arşividir. JS çalıştırılmadan yalnızca JSON alanları okunur. `src/atlas.js` ana uygulama, `study.js` analiz modülüdür. `src/three.js` Three.js 0.186.0 sürümünden esbuild ile üretilmiştir. Eski research.html adresi aynı uygulamaya yönlendirir.
 
-## V8 · Kıyılar ve yollar
+## V9 · Delta gelişimi ve dönem yolları
 
-Analiz / Research panelinde Efes, Milet, Roma yolları veya Ticaret düğmesine basın. Kıyı görünümünde alttaki zaman çizelgesini sürükleyin. Turkuaz kesikler seçilen dönem için son mevcut yaklaşık delta cephesini, gri noktalar bir önceki evreyi gösterir. Kaynağın en eski evresinden önce çizim yoktur. Günümüz görünümünde geçmiş çizimler kapatılır. Modern yükselti gölgesi, tarihsel bir arazi ölçümü değildir.
+Analiz / Research panelinden Efes veya Milet’i seçin. Alttaki zaman çizelgesini sürükleyin. Mavi alan, son mevcut kaynak evresine ait yaklaşık su yüzeyini gösterir. Açık turkuaz kıyı vurgusudur, derinlik ölçüsü değildir. Modern yükselti modeli ve genelleştirilmiş delta cepheleri birlikte kullanılmıştır. Zaman geçişi görsel bir efekttir. Kaynak evreleri arasında yıllık kıyı verisi yoktur. Erken kayıt olmayan yerlerde güncel altlık kalır.
 
-Roma çizgilerine tıklayınca kaynakta bulunan yol adı, sınıfı, güven düzeyi, katkı sahibi ve referans görünür. Selçuklu kervan hatları duraklar arasındaki yaklaşık koridorlardır. Yollar tarih değişse de dönem referansı olarak kalır. Veri kapsamı ve kullanım koşulları için [yönteme bakın](METHODS.md#v8).
+Roma yolları MÖ 27–MS 395, Selçuklu ticaret yolları 1201–1300 aralığında gösterilir. Yolları aynı anda işaretleseniz de yalnızca döneme uyan ağ, durakları ve tıklanabilir bilgileri görünür. Kısayollar ilgili döneme geçer. Tarihler her bir yolun inşa ve terk tarihi değildir. [Yöntem](METHODS.md#v9).
