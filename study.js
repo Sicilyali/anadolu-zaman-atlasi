@@ -1,10 +1,11 @@
-import {evidence} from "./src/ephesus.js?v=16";
-import { landscape } from "./src/landscape.js?v=16";
+import {dashboard} from "./src/deltas.js?v=17";
+import {evidence} from "./src/ephesus.js?v=17";
+import { landscape } from "./src/landscape.js?v=17";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
     q = new URLSearchParams(location.search);
-  let open = q.has("logs") || q.has("story") || q.has("lab") || q.has("m") || q.has("lang"),
+  let open = q.has("deltas") || q.has("logs") || q.has("story") || q.has("lab") || q.has("m") || q.has("lang"),
     delay;
   let tr = q.get("lang") !== "en",
     y = +q.get("y") || 1453,
@@ -423,7 +424,7 @@ export async function research(api) {
     geo.ui();
     if(open){
       $("geo8").insertAdjacentHTML("beforeend",'<div class="row"><button data-logtoggle="1">'+(logs.open?t("Close profiles","Kesitleri kapat"):t("Ephesus · core profiles","Efes · sondaj kesitleri"))+'</button><button hidden data-logfocus="1"></button></div>');
-      logs.render(y);
+      logs.render(y);delta.render(y,geo.seas);
     }
     if (enabled[5] && compare()) {
       $("context").textContent = t(
@@ -944,6 +945,7 @@ export async function research(api) {
       $("layers").querySelectorAll("input"),
       (r) => r.checked,
     );
+    if(!enabled[8])delta.set(false);
     context();
     api.paint(false);
   };
@@ -1003,7 +1005,7 @@ export async function research(api) {
       z: api.camera()[2],
       az: api.camera()[3],
       tilt: api.camera()[4],
-      ...(logs.open?{logs:1}:{}),...geo.terrain.params(),mil:geo.mil, net:+geo.net, bands:+geo.bands, cores:+geo.rivers.showCores,
+      ...(delta.open?{deltas:1,fromDelta:delta.base}:{}),...(logs.open?{logs:1}:{}),...geo.terrain.params(),mil:geo.mil, net:+geo.net, bands:+geo.bands, cores:+geo.rivers.showCores,
       layers: enabled.map(Number).join(""),
       cut: $("split").value,
       ...(geo.story.site<0?{}:{story:geo.story.site?"milet":"efes",step:geo.story.step+1}),
@@ -1082,14 +1084,16 @@ export async function research(api) {
   $("split").value = q.get("cut") || 50;
   if (pt && (!pt.every(Number.isFinite) || pt.length !== 2)) pt = null;
   const logs=evidence(t,fmt,link);
-  const geo = landscape({
+  const delta=dashboard(t,fmt,link,q);
+  const geo = landscape({delta,ready:context,
     state: () => ({ enabled, y, open, compare: compare() }),
     api,
     t,
     link,
     fmt,
   });
-  if(logs.open){enabled[8]=true;geo.rivers.enableCores()}
+  if(delta.open){geo.terrain.set("");logs.set(false)}
+  if(delta.open||logs.open){enabled[8]=true;geo.rivers.enableCores()}
   $("geoNote").onclick = (ev) => {
     if (ev.target.dataset.hydro) {
       stop();
@@ -1115,7 +1119,23 @@ export async function research(api) {
     if(+delta)chapter(geo.story.site,geo.story.step+Number(delta));
     else {geo.story.close();geo.ui();api.paint(false)}
   };
+  $("geo8").onchange=ev=>{
+    if(["base17","core17"].includes(ev.target.id)){
+      delta.change(ev.target.id,ev.target.value);context();api.paint(false);
+    }
+  };
   $("geo8").onclick = (ev) => {
+    const id=ev.target.dataset.delta;
+    if(id){
+      if(id==="toggle"&&delta.open){delta.set(false);context();api.paint(false);return}
+      stop();api.stop();logs.set(false);geo.story.close();geo.terrain.set("");geo.rivers.enableCores();
+      delta.set(true);m=2;pt=null;$("geoPick").textContent="";
+      enabled=Array.from({length:9},(_,j)=>j===8);
+      ui();api.place(...(id==="ef"?[27.32,37.973,.27]:id==="mi"?[27.35,37.61,.64]:[27.33,37.75,1.28]),0,.18);
+      return;
+    }
+    if(!ev.target.closest("button"))return;
+    delta.set(false);
     if(ev.target.dataset.logtoggle||ev.target.dataset.logfocus){
       if(logs.open&&!ev.target.dataset.logfocus){logs.set(false);context();return}
       logs.set(true);

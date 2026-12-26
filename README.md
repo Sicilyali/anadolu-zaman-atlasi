@@ -1,5 +1,7 @@
 # Anadolu Zaman Atlası
 
+[V17 · Efes ve Milet deltalarını karşılaştır](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr&layers=000000001&deltas=1&cores=1&y=395&x=27.33&v=37.75&z=1.28&tilt=0.18)
+
 Hitit döneminden günümüze uzanan etkileşimli 3B tarih atlası. Osmanlı dönemi için 1299–1922 arasındaki her yıl seçilebilir. Aynı görünümde diğer devletler kendi tarih aralıklarına göre çizilir.
 
 ## Kullanım

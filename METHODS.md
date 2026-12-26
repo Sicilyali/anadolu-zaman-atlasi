@@ -1,4 +1,4 @@
-# Anatolia Through Time · V16 · one 3D atlas
+# Anatolia Through Time · V17 · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
@@ -192,3 +192,11 @@ CSV, Tablo I’den bu iki sondaj için seçilen 10 kalibre yaş aralığını i�
 ### English summary
 
 The two published coordinates supersede the older null records. Datum is unverified. Both columns use metres below present mean sea level. The channel top is inferred from paired depths. Depth controls sample placement, calibrated ranges follow Table I, and dates apply to sampled material only. The basin falls about 94 m from the nearest wet cell centre. Regional geometry remains unchanged. Three additional ÖAI records have no verified coordinates.
+
+## V17 · İki deltanın karşılaştırılması / Delta comparison
+
+Başlangıç ve hedef için ayrı ayrı seçilen tarihten önceki son mevcut evre (eşitse o evre) kullanılır. İlk evreden önce fark hesaplanmaz. 2026 güncel referans maskesidir. Turuncu sudan karaya, mor karadan suya geçen hücreleri gösterir. Başlangıç daha geçse değişimin yönü tersine döner. Aynı evrede sıfır fark, gerçek kıyının sabit kaldığını kanıtlamaz.
+
+The comparison uses complete regional sea masks before display fading, excluding local candidate overlays. A cell is water above alpha 127. Area in km² equals 6371.0088² × longitude span in radians × the north–south difference in sine latitude per cell. The two geographic windows and phase durations differ. Results include modelling artefacts, do not measure sediment volume or annual rates, and do not validate shorelines. Reproduce with `python scripts/check_deltas.py` from the repository root.
+
+[Brückner, Urz & Seeliger, pp. 86–89, Figs. 3–4](https://webdoc.sub.gwdg.de/ebook/serien/qa/GeoRS/01.pdf#page=92). MIL 233 shows a littoral interval. MIL 194 shows two dated samples, not a continuous deposit. Depth is relative to modern sea level. No spatial interpolation between cores. Eph 276 and Eph 414 follow the V16 records above. No new core locations or changes to shoreline geometry.

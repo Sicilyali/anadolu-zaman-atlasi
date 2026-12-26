@@ -1,3 +1,4 @@
+import {transitions} from "./deltas.js?v=17";
 import {relief} from "./terrain.js?v=16";
 import {guide} from "./guide.js?v=16";
 import { waterways } from "./harbours.js?v=16";
@@ -360,7 +361,7 @@ function load(repaint) {
 function stage(list, y) {
   return y === 2026 ? null : list.filter((a) => a[0] <= y).at(-1);
 }
-export function landscape({ state, api, t, link, fmt }) {
+export function landscape({ state, api, t, link, fmt, delta, ready }) {
   const at = (id) => document.getElementById(id);
   const story=guide(api,t,fmt), hidden=new Set();
   const classes=["Certain","Conjectured","Hypothetical"], colors=["#fff0b8","#ffab76","#e2acff"];
@@ -450,9 +451,11 @@ export function landscape({ state, api, t, link, fmt }) {
     im.onload = () => {
       W = canvas.width = im.width;
       H = canvas.height = im.height / (list.length + 1);
+      if(delta.open)ready();
       if (active(8)) api.paint(false);
     };
     im.src = "./" + name + "-sea.png?v=16";
+    const diff=transitions(im,[...list.map(f=>f[0]),2026],n,w,h);
     function select(y) {
       if (!W) return false;
       let f = stage(list, y),
@@ -487,12 +490,16 @@ export function landscape({ state, api, t, link, fmt }) {
       return true;
     }
     return {
+      diff,
       render(g, y) {
+        if(delta.open&&y<list[0][0])return;
         if (!select(y)) return;
         g.save();
         g.scale(1, -1);
         g.imageSmoothingQuality = "high";
         g.drawImage(canvas, x, -n, w, h);
+        const change=delta.open&&diff(delta.base,y);
+        if(change)g.drawImage(change.canvas,x,-n,w,h);
         if(bands && index>=0 && index<list.length && strip.naturalWidth){
           g.drawImage(strip,0,index*H,W,H,x,-n,w,h);
         }
@@ -725,7 +732,7 @@ export function landscape({ state, api, t, link, fmt }) {
       }
     rivers.paint(g, S);
     story.satellite(g);
-    if(active(8)&&dataset&&api.camera()[2]<3&&!terrain.enabled()){
+    if(!delta.open&&active(8)&&dataset&&api.camera()[2]<3&&!terrain.enabled()){
       const key=period(),geo=dataset[key];
       if(geo){
         const water=dataset[key+"Water"];
@@ -765,5 +772,5 @@ export function landscape({ state, api, t, link, fmt }) {
     }
     g.restore();
   }
-  return { terrain, get mil(){return selected},get net(){return network}, get bands(){return bands}, story, ui, nearest, paint, active, water, rivers };
+  return { seas, terrain, get mil(){return selected},get net(){return network}, get bands(){return bands}, story, ui, nearest, paint, active, water, rivers };
 }
