@@ -1,3 +1,4 @@
+import { landscape } from "./src/landscape.js";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
@@ -378,15 +379,15 @@ export async function research(api) {
       "<label><input type=checkbox " +
         (enabled[6] ? "checked" : "") +
         ">" +
-        t("Via Sebaste · selected stops", "Via Sebaste · seçili duraklar") +
+        t("Roman road network", "Roma yol ağı") +
         "</label><label><input type=checkbox " +
         (enabled[7] ? "checked" : "") +
         ">" +
-        t("Seljuk trade stops", "Selçuklu ticaret durakları") +
+        t("Seljuk trade routes", "Selçuklu ticaret yolları") +
         "</label><label><input type=checkbox " +
         (enabled[8] ? "checked" : "") +
         ">" +
-        t("Former ports", "Eski limanlar") +
+        t("Historic shores", "Tarihî kıyılar") +
         '</label><div id="context"></div>',
     );
     toggle(open);
@@ -398,10 +399,22 @@ export async function research(api) {
     ["Konya", 32.49, 37.87, 7],
     ["Sultanhanı", 33.55, 38.25, 7],
     ["Aksaray", 34.03, 38.37, 7],
-    ["Ephesus ⚓", 27.34, 37.94, 8],
-    ["Miletus ⚓", 27.28, 37.53, 8],
+    ["Kayseri", 35.49, 38.72, 7],
+    ["Sivas", 37.016, 39.75, 7],
+    ["Göksun", 36.49, 38.02, 7],
+    ["Maraş", 36.925, 37.58, 7],
+    ["Halep", 37.16, 36.2, 7],
+    ["Malatya", 38.31, 38.35, 7],
+    ["Erzurum", 41.27, 39.9, 7],
+    ["Sinop", 35.15, 42.02, 7],
+    ["Antalya", 30.705, 36.89, 7],
+    ["Burdur", 30.285, 37.72, 7],
+    ["Isparta", 30.55, 37.765, 7],
+    ["Ephesus ⚓", 27.333, 37.939, 8],
+    ["Miletus ⚓", 27.278, 37.53, 8],
   ];
   function context() {
+    geo.ui();
     if (enabled[5] && compare()) {
       $("context").textContent = t(
         "Turnover available in Political atlas mode.",
@@ -577,10 +590,24 @@ export async function research(api) {
     let taken = [];
     for (let [n, a, h, i] of [
       ...(pt ? [["", ...pt, 4]] : []),
+      ...(enabled[8] && api.camera()[2] < 1.4
+        ? [
+            ["Artemision", 27.363, 37.949, 8],
+            ["Priene", 27.298, 37.66, 8],
+            ["Myous", 27.45, 37.59, 8],
+            ["Bafa", 27.46, 37.5, 8],
+          ]
+        : []),
       ...roads,
       ...sites,
     ]) {
       if (i !== 4 && !enabled[i]) continue;
+      if (
+        i === 0 &&
+        enabled[8] &&
+        (n.startsWith("Efes") || n.startsWith("Milet"))
+      )
+        continue;
       let [u, j] = project(a, h);
       g.fillStyle =
         { 4: "#fff", 6: "#ff9b72", 7: "#ffdf72", 8: "#64eff6" }[i] || "#ffdd93";
@@ -894,6 +921,7 @@ export async function research(api) {
     ui();
   };
   $("layers").onchange = () => {
+    $("geoPick").textContent = "";
     enabled = Array.from(
       $("layers").querySelectorAll("input"),
       (r) => r.checked,
@@ -980,7 +1008,7 @@ export async function research(api) {
   $("cite").onclick = () =>
     save(
       "atlas.txt",
-      "Anatolia Through Time (v7). " +
+      "Anatolia Through Time (v8). " +
         new Date().toISOString().slice(0, 10) +
         "\n" +
         url() +
@@ -1032,14 +1060,48 @@ export async function research(api) {
       .map((c) => c === "1");
   $("split").value = q.get("cut") || 50;
   if (pt && (!pt.every(Number.isFinite) || pt.length !== 2)) pt = null;
+  const geo = landscape({
+    state: () => ({ enabled, y, open, compare: compare() }),
+    api,
+    t,
+    link,
+    fmt,
+  });
+  $("geoNote").onclick = (ev) => {
+    if (ev.target.dataset.era) {
+      stop();
+      api.jump(years.indexOf(+ev.target.dataset.era));
+    }
+  };
+  $("geo8").onclick = (ev) => {
+    if (ev.target.dataset.focus == null) return;
+    let i = +ev.target.dataset.focus;
+    stop();
+    api.stop();
+    m = 2;
+    pt = null;
+    $("geoPick").textContent = "";
+    enabled = Array.from({ length: 9 }, (_, j) => j === [8, 8, 6, 7][i]);
+    let [lon, lat, size, era] = [
+      [27.314, 37.95, 0.195, 200],
+      [27.319, 37.594, 0.61, 395],
+      [29.1, 38.47, 6.9, 200],
+      [35.35, 38.75, 16, 1237],
+    ][i];
+    y = era;
+    ui();
+    api.place(lon, lat, size, 0, 0.16);
+  };
   ui();
   return {
+    local: () => open && enabled[8] && api.camera()[2] < 1.4 && !compare(),
     halt: stop,
     english: () => !tr,
     heat: () => open && enabled[5],
     initial: current,
     sync,
     overlay,
+    landscape: geo.paint,
     markers,
     compare,
     split,
@@ -1049,6 +1111,7 @@ export async function research(api) {
       stop();
       api.stop();
       pt = [a, h];
+      geo.nearest(a, h);
       refreshInfo();
       document.querySelector("aside").classList.remove("fold");
       document.querySelector("aside").scrollTop = 0;

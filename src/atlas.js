@@ -859,7 +859,7 @@ function elevation(x, y) {
       Math.min(1, 47 - x, x - 23, 46 - y, y - 32),
     );
   }
-  return a;
+  return a * Math.min(1, span / 3);
 }
 function resize() {
   W = innerWidth;
@@ -1072,6 +1072,7 @@ function layer(side = 0) {
   g.strokeStyle = "#cee1d7aa";
   g.lineWidth = 0.6 / S;
   g.stroke(land);
+  lab?.landscape(g, S, box);
   return a;
 }
 function paint(blend = true) {
@@ -1201,6 +1202,7 @@ function draw() {
   el("scale").textContent = "≈ " + m + " km";
 }
 function labels(i, alpha, live) {
+  if (lab?.local()) return;
   let list = epochs[i][3]
       .slice()
       .sort(
@@ -1813,7 +1815,7 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
     c = span,
     d = az,
     e = tilt;
-  z = clamp(z, 3, 390);
+  z = clamp(z, 0.12, 390);
   if (small) $("aside").classList.add("fold");
   function step(t) {
     let p = ease(clamp((t - start) / 560, 0, 1));
@@ -1878,7 +1880,7 @@ function zoom(f, x = CX, y = CY) {
   cancelAnimationFrame(move);
   let [a, b] = delta(x - CX, y - CY),
     old = span;
-  span = clamp(span * f, 3, 390);
+  span = clamp(span * f, 0.12, 390);
   lng += a * (1 - span / old);
   lat += b * (1 - span / old);
   changed();

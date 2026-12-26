@@ -31,3 +31,9 @@ Yaklaşık tarihî coğrafya görselleştirmesidir. Sınır çizimleri, günüm�
 **Analiz / Research** ile aynı kamera ve tarih üzerinde çalışın. İki kaynak veya iki tarih seçin. Renkleri ve taramaları görmek için Farkları göster düğmesine basın. Siyasi atlas modunda değişim yoğunluğu açılabilir. İnceleme modunda haritaya tıklamak bir nokta seçer. Atlas bilgilerine dönünce devlet ve sınır seçimi yeniden etkin olur.
 
 `atlas-data.txt` önceki tek dosya sürümünün veri arşividir. JS çalıştırılmadan yalnızca JSON alanları okunur. `src/atlas.js` ana uygulama, `study.js` analiz modülüdür. `src/three.js` Three.js 0.186.0 sürümünden esbuild ile üretilmiştir. Eski research.html adresi aynı uygulamaya yönlendirir.
+
+## V8 · Kıyılar ve yollar
+
+Analiz / Research panelinde Efes, Milet, Roma yolları veya Ticaret düğmesine basın. Kıyı görünümünde alttaki zaman çizelgesini sürükleyin. Turkuaz kesikler seçilen dönem için son mevcut yaklaşık delta cephesini, gri noktalar bir önceki evreyi gösterir. Kaynağın en eski evresinden önce çizim yoktur. Günümüz görünümünde geçmiş çizimler kapatılır. Modern yükselti gölgesi, tarihsel bir arazi ölçümü değildir.
+
+Roma çizgilerine tıklayınca kaynakta bulunan yol adı, sınıfı, güven düzeyi, katkı sahibi ve referans görünür. Selçuklu kervan hatları duraklar arasındaki yaklaşık koridorlardır. Yollar tarih değişse de dönem referansı olarak kalır. Veri kapsamı ve kullanım koşulları için [yönteme bakın](METHODS.md#v8).
