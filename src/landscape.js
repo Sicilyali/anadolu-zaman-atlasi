@@ -1,3 +1,4 @@
+import { waterways } from "./harbours.js";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
 
@@ -467,6 +468,17 @@ export function landscape({ state, api, t, link, fmt }) {
             : k === 1
               ? t("Turn of the era", "Milat çevresi")
               : "≈ " + fmt(k);
+  const rivers = waterways({
+    state,
+    api,
+    t,
+    link,
+    active,
+    phase: (i, y) => {
+      const l = i ? mi : ef;
+      return y === 2026 ? l.length : l.indexOf(stage(l, y));
+    },
+  });
   function ui() {
     const { enabled: e, y, open } = state();
     if (!open) return;
@@ -503,7 +515,10 @@ export function landscape({ state, api, t, link, fmt }) {
           "Mavi alan yaklaşık su yüzeyi. Tarih ilerledikçe delta denizi doldurur. Güncel rölyef üzerinde son kaynak evresi gösterilir.",
         ) +
         '</small><div class="row">' +
-        [-1300, -700, -560, -323, -89, 200, 395, 1025, 1237, 1517, 2026]
+        [
+          -1300, -700, -560, -323, -89, 200, 395, 600, 900, 1025, 1237, 1453,
+          1517, 1699, 2026,
+        ]
           .map((a) => '<button data-era="' + a + '">' + fmt(a) + "</button>")
           .join("") +
         "</div>" +
@@ -514,6 +529,7 @@ export function landscape({ state, api, t, link, fmt }) {
           "https://doi.org/10.11588/propylaeum.905.c11770",
         );
     }
+    if (e[8]) s += rivers.ui();
     if (active(6))
       s +=
         '<p style="color:#ffc59d">' +
@@ -638,7 +654,8 @@ export function landscape({ state, api, t, link, fmt }) {
         stroke(p, "#0c1a2bca", w + 1.75, dash);
         stroke(p, tr ? "#ffdf66" : "#ffaf88", w, dash);
       }
+    rivers.paint(g, S);
     g.restore();
   }
-  return { ui, nearest, paint, active, water };
+  return { ui, nearest, paint, active, water, rivers };
 }

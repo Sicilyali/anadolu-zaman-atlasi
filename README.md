@@ -37,3 +37,9 @@ Yaklaşık tarihî coğrafya görselleştirmesidir. Sınır çizimleri, günüm�
 Analiz / Research panelinden Efes veya Milet’i seçin. Alttaki zaman çizelgesini sürükleyin. Mavi alan, son mevcut kaynak evresine ait yaklaşık su yüzeyini gösterir. Açık turkuaz kıyı vurgusudur, derinlik ölçüsü değildir. Modern yükselti modeli ve genelleştirilmiş delta cepheleri birlikte kullanılmıştır. Zaman geçişi görsel bir efekttir. Kaynak evreleri arasında yıllık kıyı verisi yoktur. Erken kayıt olmayan yerlerde güncel altlık kalır.
 
 Roma yolları MÖ 27–MS 395, Selçuklu ticaret yolları 1201–1300 aralığında gösterilir. Yolları aynı anda işaretleseniz de yalnızca döneme uyan ağ, durakları ve tıklanabilir bilgileri görünür. Kısayollar ilgili döneme geçer. Tarihler her bir yolun inşa ve terk tarihi değildir. [Yöntem](METHODS.md#v9).
+
+## V10 · Akarsu ağızları ve limanlar
+
+[Efes · MS 200](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&y=200&x=27.331&v=37.965&z=0.248&tilt=0.16) · [Milet · MS 395](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&y=395&x=27.33&v=37.605&z=0.72&tilt=0.16)
+
+Analiz panelinde Efes veya Milet’i seçin. Yılı değiştirin. Mavi kesikli çizgi delta ovasındaki olası yatağı, halka suya ulaştığı model noktasını, altın işaret yaklaşık liman yerini gösterir. Ayrıntı ve kaynak için harita etiketine ya da paneldeki ada basın. Mor işaret MS 395 görünümünde Lade çevresinde önerilen alternatif ağız bölgesidir. Bu veriler ölçülmüş tarihsel yataklar değildir. Liman dönemleri seçili örneklerdir. İşaretin olmaması o tarihte liman bulunmadığını kanıtlamaz.

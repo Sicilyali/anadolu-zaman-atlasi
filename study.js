@@ -1,4 +1,4 @@
-import { landscape } from "./src/landscape.js?v=9";
+import { landscape } from "./src/landscape.js?v=10";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
@@ -387,7 +387,7 @@ export async function research(api) {
         "</label><label><input type=checkbox " +
         (enabled[8] ? "checked" : "") +
         ">" +
-        t("Historic shores", "Tarihî kıyılar") +
+        t("Shores, rivers & harbours", "Kıyılar, akarsular ve limanlar") +
         '</label><div id="context"></div>',
     );
     toggle(open);
@@ -410,8 +410,6 @@ export async function research(api) {
     ["Antalya", 30.705, 36.89, 7],
     ["Burdur", 30.285, 37.72, 7],
     ["Isparta", 30.55, 37.765, 7],
-    ["Ephesus ⚓", 27.333, 37.939, 8],
-    ["Miletus ⚓", 27.278, 37.53, 8],
   ];
   function context() {
     geo.ui();
@@ -633,6 +631,7 @@ export async function research(api) {
     }
 
     g.restore();
+    geo.rivers.labels(g, project);
   }
   function owners(a) {
     return (
@@ -1015,7 +1014,7 @@ export async function research(api) {
   $("cite").onclick = () =>
     save(
       "atlas.txt",
-      "Anatolia Through Time (v9). " +
+      "Anatolia Through Time (v10). " +
         new Date().toISOString().slice(0, 10) +
         "\n" +
         url() +
@@ -1076,6 +1075,11 @@ export async function research(api) {
     fmt,
   });
   $("geoNote").onclick = (ev) => {
+    if (ev.target.dataset.hydro) {
+      stop();
+      geo.rivers.choose(ev.target.dataset.hydro);
+      return;
+    }
     if (ev.target.dataset.era) {
       stop();
       api.jump(years.indexOf(+ev.target.dataset.era));
@@ -1091,8 +1095,8 @@ export async function research(api) {
     $("geoPick").textContent = "";
     enabled = Array.from({ length: 9 }, (_, j) => j === [8, 8, 6, 7][i]);
     let [lon, lat, size, era] = [
-      [27.314, 37.95, 0.195, 200],
-      [27.319, 37.594, 0.61, 395],
+      [27.331, 37.965, 0.248, 200],
+      [27.33, 37.605, 0.72, 395],
       [29.1, 38.47, 6.9, 200],
       [35.35, 38.75, 16, 1237],
     ][i];
@@ -1116,10 +1120,16 @@ export async function research(api) {
     compare,
     split,
     fraction: () => +$("split").value / 100,
-    point(a, h) {
+    point(a, h, sx, sy) {
       if (!open) return false;
       stop();
       api.stop();
+      if (geo.rivers.click(sx, sy)) {
+        const pane = document.querySelector("aside");
+        pane.classList.remove("fold");
+        pane.scrollTop = 0;
+        return true;
+      }
       pt = [a, h];
       geo.nearest(a, h);
       refreshInfo();

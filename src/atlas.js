@@ -1,5 +1,5 @@
 import * as T from "./three.js";
-import { research } from "../study.js?v=9";
+import { research } from "../study.js?v=10";
 let lab, second, secondTex;
 const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await (async () => {
   const res = await fetch("./atlas-data.txt");
@@ -1951,7 +1951,7 @@ cv.onpointerup = (e) => {
   let x = e.clientX,
     y = e.clientY,
     [u, v] = where(x, y);
-  if (lab?.point(u, v)) return;
+  if (lab?.point(u, v, x, y)) return;
   let r = hit.find(
     ([a, b, w, h]) => Math.abs(x - a) < w && Math.abs(y - b) < h,
   )?.[4];
