@@ -26,3 +26,7 @@ Yaklaşık tarihî coğrafya görselleştirmesidir. Sınır çizimleri, günüm�
 ## Dosyalar
 
 `index.html` gömülü verilerle çalışan hazır sürümdür. `src/atlas.js` etkileşim kodu, `src/merkezler.txt` temel merkez tablosudur. Yıla göre ek merkez kuralları JavaScript içinde yer alır. Kaynak dosyalarını değiştirmek tek başına gömülü sürümü değiştirmez.
+
+## v6 · Research preview
+
+[Anatolia Through Time](https://sicilyali.github.io/anadolu-zaman-atlasi/research.html) · [Yöntem ve sürüm notları](METHODS.md)
