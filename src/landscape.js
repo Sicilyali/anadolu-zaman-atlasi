@@ -1,3 +1,4 @@
+import {guide} from "./guide.js?v=11";
 import { waterways } from "./harbours.js";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
@@ -360,6 +361,15 @@ function stage(list, y) {
 }
 export function landscape({ state, api, t, link, fmt }) {
   const at = (id) => document.getElementById(id);
+  const story=guide(api,t,fmt), hidden=new Set();
+  const classes=["Certain","Conjectured","Hypothetical"], colors=["#fff0b8","#ffab76","#e2acff"];
+  at("geoNote").addEventListener("change",ev=>{
+    const c=ev.target.dataset.road;
+    if(!classes.includes(c))return;
+    if(ev.target.checked)hidden.delete(c);else hidden.add(c);
+    at("geoPick").textContent="";
+    api.paint(false);
+  });
   const backs = [
     ["milet", 26.71875, 37.996163, 1.230469, 0.695887],
     ["efes", 26.982422, 38.134557, 0.615234, 0.346475],
@@ -481,6 +491,7 @@ export function landscape({ state, api, t, link, fmt }) {
   });
   function ui() {
     const { enabled: e, y, open } = state();
+    story.render(y,active(8),[ef,mi].map((l,i)=>y===2026?t("Modern","Günümüz"):title(i,stage(l,y)?.[0])));
     if (!open) return;
     if (active(6) && !loading && !failed)
       load(() => {
@@ -489,10 +500,10 @@ export function landscape({ state, api, t, link, fmt }) {
       });
     at("geo8").innerHTML =
       '<div class="row">' +
-      ["Efes", "Milet", t("Roman roads", "Roma yolları"), t("Trade", "Ticaret")]
+      [t("Ephesus","Efes"), t("Miletus","Milet"), t("Roman roads", "Roma yolları"), t("Trade", "Ticaret")]
         .map((n, i) => '<button data-focus="' + i + '">' + n + "</button>")
         .join("") +
-      "</div>";
+      '</div><div class="row"><button data-story="0">'+t("Ephesus story","Efes hikâyesi")+'</button><button data-story="1">'+t("Miletus story","Milet hikâyesi")+'</button></div>';
     let s = "";
     if (e[8]) {
       s +=
@@ -503,7 +514,7 @@ export function landscape({ state, api, t, link, fmt }) {
         let f = stage(l, y);
         s +=
           "<div>" +
-          (i ? "Milet" : "Efes") +
+          (i ? t("Miletus","Milet") : t("Ephesus","Efes")) +
           " · " +
           (y === 2026 ? t("Modern", "Günümüz") : title(i, f?.[0])) +
           "</div>";
@@ -537,10 +548,8 @@ export function landscape({ state, api, t, link, fmt }) {
         " · " +
         (roman.length || (failed ? t("Load error", "Yüklenemedi") : "…")) +
         "<br>" +
-        t(
-          "Solid certain · dashed conjectured · dotted hypothetical",
-          "Düz kesin · kesik olası · noktalı varsayımsal",
-        ) +
+        classes.map((c,i)=>'<label style="display:block;color:'+colors[i]+'"><input type=checkbox data-road="'+c+'" '+(hidden.has(c)?'':'checked')+'> <span style="display:inline-block;width:32px;border-top:3px '+['solid','dashed','dotted'][i]+'"></span> '+t(c,['Kesin','Tahmini','Varsayımsal'][i])+' · '+roman.filter(o=>o.row[3]===c).length+'</label>').join("")+
+        t("Route confidence, not exact year of use.","Güven sınıfı güzergâha aittir. Kullanım yılı kesin değildir.")+
         "</p>";
     if (active(7))
       s +=
@@ -587,6 +596,7 @@ export function landscape({ state, api, t, link, fmt }) {
         row,
         bounds: [l, d, r, u],
       } of group) {
+        if(hidden.has(row[3]))continue;
         if (a < l - dist || a > r + dist || b < d - dist || b > u + dist)
           continue;
         const p = row.at(-1);
@@ -640,22 +650,24 @@ export function landscape({ state, api, t, link, fmt }) {
         row,
         bounds: [l, d, r, u],
       } of group) {
+        if(hidden.has(row[3]))continue;
         if (r < box.x || l > box.x + box.w || u < box.y - box.h || d > box.y)
           continue;
         let tr = row.length === 2,
-          w = tr ? 2.7 : S < 50 ? 0.85 : 1.9,
+          w = tr ? 2.7 : S < 50 ? 1.25 : 2.4,
           dash = tr
             ? [9, 3, 2, 3]
             : row[3] === "Certain"
               ? []
               : row[3] === "Conjectured"
-                ? [5, 3]
-                : [1, 4];
+                ? [9, 6]
+                : [0.5, 6];
         stroke(p, "#0c1a2bca", w + 1.75, dash);
-        stroke(p, tr ? "#ffdf66" : "#ffaf88", w, dash);
+        stroke(p, tr ? "#ffdf66" : colors[classes.indexOf(row[3])], w, dash);
       }
     rivers.paint(g, S);
+    story.satellite(g);
     g.restore();
   }
-  return { ui, nearest, paint, active, water, rivers };
+  return { story, ui, nearest, paint, active, water, rivers };
 }

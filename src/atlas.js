@@ -1,5 +1,5 @@
 import * as T from "./three.js";
-import { research } from "../study.js?v=10";
+import { research } from "../study.js?v=11";
 let lab, second, secondTex;
 const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await (async () => {
   const res = await fetch("./atlas-data.txt");
@@ -1211,7 +1211,7 @@ function draw() {
   lab?.markers(ctx, project);
   el("comp").style.transform =
     "rotate(" + Math.atan2(-s, c * Math.cos(tilt)) + "rad)";
-  el("view").textContent = tilt ? "2B" : "3B";
+  el("view").textContent = (tilt ? "2" : "3") + (lab?.english() ? "D" : "B");
   let km = (111.32 * Math.cos((lat * Math.PI) / 180)) / (k * S),
     m =
       [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
@@ -1323,6 +1323,7 @@ function labels(i, alpha, live) {
               .replace("Krallığı", "Kr.")
               .replace("Anadolu Selçukluları", "Selçuklular")
               .toLocaleUpperCase("tr");
+      if(lab?.english() && name==="ROMA İMP.") name="ROMAN EMPIRE";
       let size = clamp(((r.x1 - r.x0) * k * S) / 16, 11, 19);
       if ((r.x1 - r.x0) * k * S < name.length * 5 && r !== chosen) continue;
       let found = false;
@@ -1684,21 +1685,23 @@ function regionHistory() {
 zoneOptions();
 function setTime() {
   el("slider").value = pct(idx);
-  el("slider").setAttribute("aria-valuetext", epochs[idx][0]);
-  el("current").textContent = epochs[idx][0];
+  const stamp=lab?.english()?(idx===last?"Today":epochs[idx][0].replace(/^MÖ (.+)$/,"$1 BCE")):epochs[idx][0];
+  el("slider").setAttribute("aria-valuetext", stamp);
+  el("current").textContent = stamp;
   el("ticks").style.setProperty("--fill", pct(idx) + "%");
   el("stampyear").value = ott(idx) ? yearOf(idx) : "";
-  el("stampyear").placeholder = epochs[idx][0];
+  el("stampyear").placeholder = stamp;
   el("jump").value = keyYears.includes(idx) ? idx : "";
   el("delta").disabled = !ott(idx);
   el("delta").classList.toggle("on", highlight && ott(idx));
-  el("hint").textContent = ott(idx)
+  el("hint").textContent = lab?.english() ? "Right-drag to rotate · Scroll to zoom · Click to inspect" : ott(idx)
     ? "Bölgeyi seçerek geçmişini görün · Oklarla sınır değişimlerine geçin"
     : "Bir devleti seçin · Sağ tuşla döndürün · Tekerlekle yakınlaşın";
   if (ott(idx) && highlight)
     el("key").innerHTML =
       '<i style="background:#20c3a8"></i> Kazanım　 <i style="background:#ee8641"></i> Kayıp';
   else el("key").textContent = "★ Ana merkez　● Diğer merkez";
+  if(lab?.english()) el("key").textContent=ott(idx)&&highlight?"Gain · Loss":"★ Main centre　● Other centre";
   el("zoneWrap").hidden = !ott(idx);
   el("warning").hidden = !ott(idx);
   el("warning").textContent =

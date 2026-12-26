@@ -1,9 +1,9 @@
-import { landscape } from "./src/landscape.js?v=10";
+import { landscape } from "./src/landscape.js?v=11";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
     q = new URLSearchParams(location.search);
-  let open = q.has("lab") || q.has("m") || q.has("lang"),
+  let open = q.has("story") || q.has("lab") || q.has("m") || q.has("lang"),
     delay;
   let tr = q.get("lang") !== "en",
     y = +q.get("y") || 1453,
@@ -273,6 +273,13 @@ export async function research(api) {
       $(id).selectedIndex = i;
     };
   function ui() {
+    const translations={"Dönüm noktasına git":"Go to key date","Önceki yıl":"Previous year","Sonraki yıl":"Next year","Osmanlı yılı, 1299 ile 1922 arasında":"Ottoman year, 1299 to 1922","Kuzeyi üste getir":"Reset north","Yaklaş":"Zoom in","Uzaklaş":"Zoom out","Sola döndür":"Rotate left","Sağa döndür":"Rotate right","Düz ve eğik görünüm":"Switch flat and tilted views","Başlangıç görünümü":"Reset view","Bölge geçmişi":"Regional history","Devlet veya merkez ara":"Find polity or centre","Zamanı oynat / duraklat":"Play or pause","Önceki sınır değişimi":"Previous boundary change","Tarih kesiti":"Time slice","Sonraki sınır değişimi":"Next boundary change"};
+    for(const attr of ["title","aria-label","placeholder"])for(const node of document.querySelectorAll("["+attr+"]")){
+      const key="data-original-"+attr, original=node.getAttribute(key)||node.getAttribute(attr);
+      if(translations[original]){node.setAttribute(key,original);node.setAttribute(attr,t(translations[original],original))}
+    }
+    for(const node of $("years").children)node.textContent=fmt(years[node.dataset.i]);
+    $("current").textContent=fmt(y);
     document.documentElement.lang = tr ? "tr" : "en";
     put("lang", tr ? "English" : "Türkçe");
     put("share", t("Copy link", "Bağlantıyı kopyala"));
@@ -466,7 +473,7 @@ export async function research(api) {
     $("base").hidden = open;
     const side = document.querySelector("aside");
     side.classList.toggle("lab", open);
-    if (open) side.classList.remove("fold");
+    if (open && !matchMedia("(max-width:850px),(max-height:580px)").matches) side.classList.remove("fold");
     side.scrollTop = 0;
     document.querySelector("header strong").textContent = t(
       "Anatolia",
@@ -491,7 +498,7 @@ export async function research(api) {
     }
     put(
       "tools",
-      open ? t("← Atlas details", "← Atlas bilgileri") : "Analiz / Research",
+      open ? t("← Atlas details", "← Atlas bilgileri") : t("Research","Analiz"),
     );
     context();
     refresh();
@@ -956,7 +963,7 @@ export async function research(api) {
       i = 0;
     pt = null;
     m = 2;
-    put("play", "Ⅱ");
+    put("tour", "Ⅱ");
 
     function tick() {
       if (i === steps.length) return stop();
@@ -993,6 +1000,7 @@ export async function research(api) {
       tilt: api.camera()[4],
       layers: enabled.map(Number).join(""),
       cut: $("split").value,
+      ...(geo.story.site<0?{}:{story:geo.story.site?"milet":"efes",step:geo.story.step+1}),
       ...(pt ? { p: pt.join(",") } : {}),
     });
   $("share").onclick = async () => {
@@ -1085,7 +1093,23 @@ export async function research(api) {
       api.jump(years.indexOf(+ev.target.dataset.era));
     }
   };
+  function chapter(i,n){
+    if(![0,1].includes(i)||!Number.isInteger(n)||n<0||n>4)return;
+    stop();api.stop();m=2;pt=null;
+    enabled=Array.from({length:9},(_,j)=>j===8);
+    y=geo.story.view(i,n);
+    ui();
+    api.place(27.33,i?37.605:37.965,i ? (innerWidth<600 ? .46 : .64) : (innerWidth<600 ? .18 : .24),0,0);
+  }
+  geo.story.card.onclick=ev=>{
+    const delta=ev.target.dataset.step;
+    if(delta==null)return;
+    if(+delta)chapter(geo.story.site,geo.story.step+Number(delta));
+    else {geo.story.close();geo.ui();api.paint(false)}
+  };
   $("geo8").onclick = (ev) => {
+    if(ev.target.dataset.story!=null)return chapter(+ev.target.dataset.story,0);
+    geo.story.close();
     if (ev.target.dataset.focus == null) return;
     let i = +ev.target.dataset.focus;
     stop();
@@ -1139,8 +1163,9 @@ export async function research(api) {
       return true;
     },
     restore() {
+      if(["efes","milet"].includes(q.get("story")))return chapter(+(q.get("story")==="milet"),Number(q.get("step")||1)-1);
       if (q.has("x") && [x, v, z].every(Number.isFinite))
-        api.place(x, v, z, +q.get("az") || 0, +q.get("tilt") || 0.35);
+        api.place(x, v, z, +q.get("az") || 0, q.get("tilt")?.trim() && Number.isFinite(+q.get("tilt")) ? +q.get("tilt") : 0.35);
     },
   };
 }

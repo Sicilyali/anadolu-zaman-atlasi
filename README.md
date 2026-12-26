@@ -43,3 +43,9 @@ Roma yolları MÖ 27–MS 395, Selçuklu ticaret yolları 1201–1300 aralığı
 [Efes · MS 200](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&y=200&x=27.331&v=37.965&z=0.248&tilt=0.16) · [Milet · MS 395](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&layers=000000001&y=395&x=27.33&v=37.605&z=0.72&tilt=0.16)
 
 Analiz panelinde Efes veya Milet’i seçin. Yılı değiştirin. Mavi kesikli çizgi delta ovasındaki olası yatağı, halka suya ulaştığı model noktasını, altın işaret yaklaşık liman yerini gösterir. Ayrıntı ve kaynak için harita etiketine ya da paneldeki ada basın. Mor işaret MS 395 görünümünde Lade çevresinde önerilen alternatif ağız bölgesidir. Bu veriler ölçülmüş tarihsel yataklar değildir. Liman dönemleri seçili örneklerdir. İşaretin olmaması o tarihte liman bulunmadığını kanıtlamaz.
+
+## V11 · Bir liman kenti denizden nasıl uzaklaşır?
+
+[Efes](https://sicilyali.github.io/anadolu-zaman-atlasi/?story=efes&lang=tr) · [Milet](https://sicilyali.github.io/anadolu-zaman-atlasi/?story=milet&lang=tr) · [Yöntem ve veri kapsamı](METHODS.md)
+
+Beşinci adımda önceki kıyı evresine dönülür. Kaydırıcıyla 30 Temmuz 2025 Sentinel-2 görüntüsünün saydamlığını değiştirin. Haritadaki yıl siyasi kesiti, kıyı etiketi yaklaşık model evresini belirtir. Uydu görüntüsü antik kıyının doğruluğunu kanıtlamaz. Roma yollarını güven sınıfına göre süzmek için Analiz panelinde Roma yollarını seçin. Telefonda panel başlığına dokunarak paneli küçültebilirsiniz.

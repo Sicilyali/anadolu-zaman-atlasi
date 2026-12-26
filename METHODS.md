@@ -1,6 +1,6 @@
-# Anatolia Through Time · v7 · one 3D atlas
+# Anatolia Through Time · V11 · one 3D atlas
 
-[Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en?lang=tr)
+[Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
 1. The integrated analysis panel reads the embedded JSON of v5 without executing the archived scripts. Serve both files over HTTP. The same camera and terrain support both workflows. English controls coexist with original Turkish regional records and place names.
 2. One-year comparison shows Ottoman-labelled Cliopatria polygons whose interval includes the selected year versus the last available year-end Padişahlar Atlası reconstruction. Two-date mode uses the latter twice, with the political background fixed at A. The effective PA years appear in order. These are different models, not independently verified equivalent definitions of control. Projected coastlines, dependency rules, generalisation and event dates affect the comparison. White indicates an unavailable whole layer. Grey land means no drawn polity. Neither implies empty land. Local absence within a polygon dataset cannot be separated from missing observations. Approximate edges are dashed. Yellow dots follow PA regions with disputed or offset event dates for the selected year, not measured positional errors.
@@ -43,3 +43,11 @@ The lines cover only the lower reaches within the two V9 delta models. They are 
 From the repository root, run `python scripts/build_channels.py` with NumPy, SciPy, Pillow and Mapzen Terrarium elevation tiles under `tiles/Z-X-Y.png` (12, X 2355–2361, Y 1578–1582 and 11, X 1176–1182, Y 790–794). The script combines hand-set guide corridors, V9 shore masks and a least-cost path over modern low ground. It excludes water and cells above 20 m before connecting the last land cell to the dominant water component. The cost discourages high ground and distance from each guide. The cutoff and guide vertices are design choices, not estimates of historical sea level. Lines are smoothed for display. Water masks govern the six Ephesus and seven Milesian historical phases plus two modern references. The main timeline samples these phases, so it can skip a phase. The last reconstruction is held until the next one. Years before the first applicable phase omit its channel.
 
 Run `python scripts/check_channels.py` to test that the terminal vertex is in water and earlier vertices are on land for all 15 paths. This checks internal consistency only.
+
+## V11 · Evidence and comparison
+
+The year is the political snapshot. Each coast uses the latest available phase at or before that year. At 395 CE Miletus uses the circa 300 CE reconstruction. These modern-terrain masks and illustrative channels cannot be used to measure ancient harbour depth, distance, sedimentation rate or annual change. See the regional figure references in V9–10. The fourth-century Lade interpretation remains separate from the model outlet.
+
+The fifth chapter returns to the earlier comparison year (Ephesus 200, Miletus 395). The opacity slider blends true-colour imagery over the model. Labels are interpretive overlays. Outside each image footprint the normal atlas remains visible. Contains modified Copernicus Sentinel data 2025. Acquisition 2025-07-30, Sentinel-2C L2A TCI, [Miletus 35SNB](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2C_35SNB_20250730_0_L2A) and [Ephesus 35SNC](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2C_35SNC_20250730_0_L2A). Bilinear reprojection from UTM 35N to EPSG:4326, JPEG 1900 × 1240. Bounds west/south/east/north respectively 26.99/37.42/27.69/37.78 and 27.18/37.89/27.48/38.05. These images document modern land cover only.
+
+Itiner-e route classes in roman.bin count segments, not kilometres or probabilities. Solid 309 Certain, dashed 1860 Conjectured, dotted 32 Hypothetical. Filtering affects both drawing and selection. The atlas period filter does not date individual roads.
