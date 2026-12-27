@@ -1,0 +1,39 @@
+#past19:empty{display:none}
+#past19{font:13px/1.45 system-ui;margin:8px 0 12px}
+body #past19 h3{font:600 17px Georgia;margin:12px 0 7px}
+body #past19 article{padding:9px;border-left:3px solid var(--brand);background:var(--soft);margin:6px 0;border-radius:4px}
+body #past19 small{display:block;font:12px/1.45 system-ui;margin:5px 0}
+body #past19 article small{display:inline}
+body #lab #past19 button,body #lab #past19 select,body #design19 select,body #design19 button{min-height:32px;padding:5px 8px;font-size:12px}
+body #lab .question{width:100%;text-align:left;margin-bottom:9px;font-weight:bold!important}
+body #design19{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+body #design19 select{flex:1;min-width:0}
+body[data-space=stories] #lab>:not(#sub,#past19,#design19,#quick19),body[data-space=explore] #geoPick:empty,body[data-space=explore] #lab>#modeRow19{display:none}
+body #guide #chapter{font-size:13px;line-height:1.4}
+body #chapter button{margin:2px;padding:5px 7px;min-height:30px}
+body #chapter a{text-decoration:underline}
+body #chapter small{font-size:11px}
+body #chapter details{margin:4px 0}
+body #chapter summary{cursor:pointer;font-weight:600}
+body #spaces button{font-size:12px}
+body #lab #search{width:100%;margin:6px 0;box-sizing:border-box}
+body #lab #quick19{margin:4px 0}
+body #lab #quick19 button{font-size:12px}
+body #design19 button[aria-pressed=true]{background:var(--text)!important;color:var(--paper)!important}
+body #guide:has(#chapter:not([hidden])){pointer-events:auto;max-height:46dvh;overflow:auto}
+@media(max-width:850px){body #guide:has(#chapter:not([hidden])){max-height:32dvh;top:88px}body #guide #chapter{font-size:12px}body #chapter p{margin:4px 0}}
+body #past19{scroll-margin-top:8px}
+body #guide #chapter small{letter-spacing:normal;text-transform:none}
+body #past19 select#then19{width:112px}
+body #past19 .row{display:flex;gap:6px}
+body #lab #past19 summary{cursor:pointer}
+body #lab #quick19 button{flex:1;padding:4px;min-width:52px}
+body #lab #quick19 #share{flex:2}
+body #lab #quick19{gap:4px}
+body #lab #design19 button{font-size:11px}
+@media(max-width:850px),(max-height:580px){
+ body aside,body aside.lab,body aside.fold.lab{isolation:isolate;contain:paint;transform:translateZ(0);background:var(--paper)!important}
+}
+@media(max-width:850px),(max-height:580px){
+ body aside:not(.fold){opacity:.995}
+}

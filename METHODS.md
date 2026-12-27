@@ -1,4 +1,4 @@
-# Anatolia Through Time · V18.1 · one 3D atlas
+# Anatolia Through Time · V19 · development · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
@@ -228,3 +228,9 @@ node scripts/check_pack.mjs /tmp/atlas-original.txt
 ```
 
 The check expands the assets using the application loader and compares every reconstructed record, coordinate and image to the archive. Serve the .bin files as ordinary binary assets. Their internal gzip stream is decoded in JavaScript. Keep all seven files and the application at the same revision.
+
+## V19 · Place pilot / Konum pilotu
+
+[Scope, historical sources, uncertainties and test procedure](V19.md). The two-place pilot uses a 12 km local context filter around each existing gazetteer location. The civic history is contextual and is not assigned to the precise point. A map click reads its own political intersections and regional mask cell. Unknown or out-of-range phases are not extrapolated. The 0.79 longitude correction approximates local distances in western Anatolia and must not be carried over to other latitudes. Name aliases are searchable variants, not an inferred sequence of historical renamings.
+
+Styles A, B and C change rendering only. The paper grain is deterministic. The alternative palette does not constitute a certified accessibility assessment. Comparison is between discrete snapshots. Animated transitions are not historical observations.
