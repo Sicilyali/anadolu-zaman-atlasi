@@ -3,13 +3,13 @@
 export const theme=()=>document.body.classList.contains("night")?"night":document.body.dataset.space;
 const oceans={night:[18,53,68],research:[202,214,218],day:[184,208,213]};
 export const ocean=()=>oceans[theme()]||oceans.day;
-export function feather(im,kind){
- const c=document.createElement("canvas"),w=c.width=im.width,h=c.height=im.height;
+export function feather(im,kind,style=theme()){
+ const c=typeof document==="undefined"?new OffscreenCanvas(im.width,im.height):document.createElement("canvas"),w=c.width=im.width,h=c.height=im.height;
  const g=c.getContext("2d");
  g.drawImage(im,0,0);
  if(kind){
-   const img=g.getImageData(0,0,w,h),p=img.data,water=ocean();
-   const local=kind==="local",night=theme()==="night";
+   const img=g.getImageData(0,0,w,h),p=img.data,water=oceans[style]||oceans.day;
+   const local=kind==="local",night=style==="night";
    const low=night?[63,86,79]:[168,181,154],high=night?[114,112,94]:[184,173,152];
    for(let i=0;i<p.length;i+=4){
      // Recognise the rendered water tint, not a hydrological classification.
@@ -36,10 +36,28 @@ export function feather(im,kind){
  }
  return c;
 }
-export function display(im,kind){
- let style,copy;
+// Only colour processing goes to the worker. Never transfer source DEMs.
+async function prepareShade(im,kind,style){
+ let worker;
+ try{
+   if(typeof OffscreenCanvas!=="undefined" && typeof Worker!=="undefined"){
+     worker=new Worker(new URL("./shade-worker.js",import.meta.url),{type:"module"});
+     const bitmap=await createImageBitmap(im);
+     return await new Promise((resolve,reject)=>{
+       worker.onmessage=e=>resolve(e.data);
+       worker.onerror=worker.onmessageerror=reject;
+       worker.postMessage({bitmap,kind,style},[bitmap]);
+     });
+   }
+ }catch{}finally{worker?.terminate()}
+ return feather(im,kind,style);
+}
+export async function display(im,kind){
+ let style=theme(),copy=await prepareShade(im,kind,style);
  return ()=>{
-   if(!copy||style!==theme()){style=theme();copy=feather(im,kind)}
+   if(style!==theme()){
+     copy.close?.();style=theme();copy=feather(im,kind,style);
+   }
    return copy;
  };
 }
@@ -78,12 +96,12 @@ export function relief(api,t,active,refresh){
     cache[id]={pending:true};
     try{
       const [meta,z,shade,contour,north]=await Promise.all([
-        fetch("./terrain/bounds.json").then(r=>r.json()),image(id+".png"),image(id+".webp"),
+        fetch("./terrain/bounds.json").then(r=>r.json()),image(id+".png"),image(id+".webp").then(im=>display(im,"local")),
         image(id+"-lines.png"),id==="milet"?image("north.png"):null
       ]);
       const {data}=pixels(z),height=new Uint16Array(z.width*z.height);
       for(let i=0;i<height.length;i++)height[i]=(data[4*i]<<8)+data[4*i+1];
-      cache[id]={height,W:z.width,H:z.height,box:meta[id].box,shade:display(shade,"local"),contour:feather(ink(contour)),north:north&&feather(ink(north))};
+      cache[id]={height,W:z.width,H:z.height,box:meta[id].box,shade,contour:feather(ink(contour)),north:north&&feather(ink(north))};
     }catch{cache[id]={failed:true}}
     if(site===id&&enabled()){status();api.paint(false)}
   }

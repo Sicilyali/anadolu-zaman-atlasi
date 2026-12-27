@@ -1,8 +1,8 @@
 # Anadolu Zaman Atlası
 
-**V19 geliştirme dalı** · [Pilotun kapsamı, kaynaklar ve yerel çalıştırma](V19.md). Aşağıdaki Pages bağlantıları V18.1 sürümünü açar.
+**[V19 · Atlası aç](https://sicilyali.github.io/anadolu-zaman-atlasi/?lang=tr&lab=1)** · [Pilotun kapsamı, kaynaklar ve yerel çalıştırma](V19.md). A (Akademik) varsayılandır. Harita tarzı menüsünden B (Topoğrafik) veya C (Dokulu) seçilebilir.
 
-[V18.1 · Efes ve Milet deltalarını karşılaştır](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr&layers=000000001&deltas=1&cores=1&y=395&x=27.33&v=37.75&z=1.28&tilt=0.18)
+[V19 · Efes ve Milet deltalarını karşılaştır](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr&layers=000000001&deltas=1&cores=1&y=395&x=27.33&v=37.75&z=1.28&tilt=0.18)
 
 Hitit döneminden günümüze uzanan etkileşimli 3B tarih atlası. Osmanlı dönemi için 1299–1922 arasındaki her yıl seçilebilir. Aynı görünümde diğer devletler kendi tarih aralıklarına göre çizilir.
 

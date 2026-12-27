@@ -1,6 +1,6 @@
 import {loadAtlas} from "./assets.js?v=19";
 import * as T from "./three.js";
-import { research } from "../study.js?v=19";
+import { research } from "../study.js?v=19.1";
 let lab, second, secondTex;
 const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
@@ -799,7 +799,7 @@ let scene = new T.Scene(),
   texture,
   oldTex;
 try {
-  gl = new T.WebGLRenderer({ canvas: flat, antialias: true, alpha: true });
+  gl = new T.WebGLRenderer({ canvas: flat, antialias: false, alpha: true });
 } catch {
   tilt = 0;
   el("view").disabled = true;
@@ -874,7 +874,8 @@ function rebuild() {
   let x = clamp(lng - w / 2, -180, 180 - w),
     y = clamp(lat + h / 2, -90 + h, 90);
   box = { x, y, w, h };
-  let segments = w < 90 ? 360 : 220,
+  builtSpan=span; builtTilt=tilt;
+  let segments = lab?.relief.enabled() ? (small?240:360) : (small?128:210),
     rows = Math.ceil((segments * h) / (w * k));
   if (gl) {
     let geo = new T.PlaneGeometry(w * k, h, segments, rows),
@@ -903,7 +904,7 @@ function rebuild() {
           vertexShader:
             "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
           fragmentShader:
-            "uniform sampler2D older,newer,rightMap;uniform float sweep;uniform float cut;uniform float f;varying vec2 v;void main(){float phase=f;if(sweep!=0.){float along=clamp(0.5+sweep*(v.x-0.5)*1.6,0.,1.);phase=smoothstep(0.,1.,f*3.0-2.0*along);}gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):mix(texture2D(older,v),texture2D(newer,v),phase);}",
+            "uniform sampler2D older,newer,rightMap;uniform float sweep;uniform float cut;uniform float f;varying vec2 v;void main(){float phase=f;if(sweep!=0.){float along=clamp(0.5+sweep*(v.x-0.5)*1.6,0.,1.);phase=smoothstep(0.,1.,f*3.0-2.0*along);}gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):(phase>=1.?texture2D(newer,v):mix(texture2D(older,v),texture2D(newer,v),phase));}",
         }),
       );
       scene.add(mesh);
@@ -947,12 +948,12 @@ function layer(side = 0) {
 
   let { x, y, w, h } = box,
     dim = draggingTimeline
-      ? 1536
+      ? (small?768:1024)
       : Math.min(
           gl ? gl.capabilities.maxTextureSize : 4096,
           Math.min(
-            3584,
-            Math.max(1800, Math.round(w * k * S * Math.max(dpr, 1.45))),
+            small?2560:3328,
+            Math.max(small?1440:1800, Math.round(w * k * S * Math.max(dpr, 1.45))),
           ),
         );
   let a = raster(dim, Math.round((dim * h) / (k * w))),
@@ -977,7 +978,7 @@ function layer(side = 0) {
   g.strokeStyle = "#aedfea18";
   g.lineWidth = 0.52 / S;
   g.stroke();
-  for (let l of [13, 6, 2]) {
+  if(!draggingTimeline)for (let l of [13, 6, 2]) {
     g.strokeStyle = "#8ed7da18";
     g.lineWidth = l / S;
     g.stroke(land);
@@ -1003,7 +1004,8 @@ function layer(side = 0) {
     }
   g.save();
   g.resetTransform();
-  for (let [im, a, b, c, d] of [
+  // Keep the scientific layers and clipping, defer cosmetic relief until release.
+  if(!draggingTimeline)for (let [im, a, b, c, d] of [
     [imgs[1], -45, 66, 157, 87],
     [imgs[3], 23, 46, 24, 14],
   ]) {
@@ -1091,7 +1093,14 @@ function layer(side = 0) {
   lab?.landscape(g, S, box);
   return a;
 }
+let pendingPaint=0, builtSpan,builtTilt, motionFrame=0;
+function requestPaint(blend=true){
+  if(!ready)return;
+  cancelAnimationFrame(pendingPaint);
+  pendingPaint=requestAnimationFrame(()=>paint(blend));
+}
 function paint(blend = true) {
+  cancelAnimationFrame(pendingPaint);
   if (!ready) return;
   cancelAnimationFrame(anim);
   oldAtlas = atlas;
@@ -1119,7 +1128,12 @@ function paint(blend = true) {
     oldTex?.dispose();
     oldTex = texture;
     texture = new T.CanvasTexture(atlas);
-    texture.anisotropy = 4;
+    texture.anisotropy = draggingTimeline?1:2;
+    if(draggingTimeline){
+      texture.generateMipmaps=false;
+      texture.minFilter=texture.magFilter;
+    }
+    if(!blend){oldTex?.dispose();oldTex=null;oldAtlas=null}
     mesh.material.uniforms.older.value = oldTex || texture;
     mesh.material.uniforms.newer.value = texture;
   }
@@ -1446,9 +1460,10 @@ async function update(i) {
   incorporate(i);
   prevIdx = idx;
   idx = i;
-  lab?.sync(idx);
+  lab?.sync(idx,draggingTimeline);
   let [y, t, m, list] = epochs[i];
   chosen = chosen ? list.find((r) => r.id === chosen.id) || null : null;
+  if(draggingTimeline){setTime();paint(false);return}
   detail();
   el("count").textContent = ott(i)
     ? yearOf(i) >= 1920
@@ -1513,7 +1528,7 @@ async function update(i) {
   );
   el("probe").hidden = true;
   $("aside").scrollTop = 0;
-  paint(!!atlas);
+  if(!atlas)rebuild();else paint(prevIdx!==idx);
 }
 const stops = [
   ...Array.from({ length: 15 }, (_, j) => j),
@@ -1698,7 +1713,7 @@ function regionHistory() {
 }
 zoneOptions();
 function setTime() {
-  el("slider").value = pct(idx);
+  if(!draggingTimeline)el("slider").value = pct(idx);
   const stamp=lab?.english()?(idx===last?"Today":epochs[idx][0].replace(/^MÖ (.+)$/,"$1 BCE")):epochs[idx][0];
   el("slider").setAttribute("aria-valuetext", stamp);
   el("current").textContent = stamp;
@@ -1784,13 +1799,13 @@ el("slider").onpointerdown = () => {
   draggingTimeline = true;
   stop();
 };
-window.addEventListener("pointerup", () => {
-  if (draggingTimeline) {
-    draggingTimeline = false;
-    clearTimeout(refresh);
-    refresh = setTimeout(() => paint(false), 750);
-  }
-});
+function finishTimeline(){
+  if(!draggingTimeline)return;
+  draggingTimeline=false;
+  cancelAnimationFrame(queue);
+  jump(fromPct(+el("slider").value));
+}
+for(const event of ["pointerup","pointercancel","blur"])window.addEventListener(event,finishTimeline);
 el("slider").oninput = (e) => {
   cancelAnimationFrame(queue);
   let i = fromPct(+e.target.value);
@@ -1873,12 +1888,11 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
   move = requestAnimationFrame(step);
 }
 function visible() {
-  return (
-    lng - span * 0.52 >= box.x &&
-    lng + span * 0.52 <= box.x + box.w &&
-    lat + span * 0.26 <= box.y &&
-    lat - span * 0.26 >= box.y - box.h
-  );
+  const u=Math.max(CX,W-CX)/S,v=Math.max(CY,H-CY)/(S*Math.cos(tilt));
+  const c=Math.abs(Math.cos(az)),s=Math.abs(Math.sin(az));
+  const dx=(u*c+v*s)/k,dy=u*s+v*c;
+  return Math.max(-180,lng-dx)>=box.x-1e-6 && Math.min(180,lng+dx)<=box.x+box.w+1e-6 &&
+    Math.min(90,lat+dy)<=box.y+1e-6 && Math.max(-90,lat-dy)>=box.y-box.h-1e-6;
 }
 function fit(list) {
   let x0 = Math.min(...list.map((r) => r.x0)),
@@ -1912,12 +1926,20 @@ function changed() {
   lng = clamp(lng, -180, 180);
   lat = clamp(lat, -78, 78);
   scale();
-  if (!visible() && box.w < 359) rebuild();
-  else draw();
+  if(!motionFrame)motionFrame=requestAnimationFrame(()=>{
+    motionFrame=0;
+    if(!visible())rebuild();else draw();
+  });
+  settleCamera();
+}
+function settleCamera(){
+  if(!ready)return;
   clearTimeout(refresh);
-  refresh = setTimeout(rebuild, 160);
+  if(!pointers.size && (builtSpan!==span || builtTilt!==tilt))
+    refresh=setTimeout(rebuild,180);
 }
 function zoom(f, x = CX, y = CY) {
+  if(!ready)return;
   cancelAnimationFrame(move);
   let [a, b] = delta(x - CX, y - CY),
     old = span;
@@ -1940,6 +1962,8 @@ let pointers = new Map(),
       ),
     );
 cv.onpointerdown = (e) => {
+  if(!ready)return;
+  clearTimeout(refresh);
   cancelAnimationFrame(move);
   cv.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
@@ -1967,9 +1991,9 @@ cv.onpointermove = (e) => {
   }
   changed();
 };
-cv.onpointercancel = (e) => pointers.delete(e.pointerId);
+cv.onpointercancel = (e) => {pointers.delete(e.pointerId);settleCamera()};
 cv.onpointerup = (e) => {
-  pointers.delete(e.pointerId);
+  pointers.delete(e.pointerId);settleCamera();
   if (moved >= 5 || e.button !== 0 || !ready) return;
   let x = e.clientX,
     y = e.clientY,
@@ -2087,7 +2111,7 @@ async function init() {
     CITYTEXT,
     ep: originals,
     path,
-    paint,
+    paint:requestPaint,
     draw,
     place,
     jump,
@@ -2100,7 +2124,6 @@ async function init() {
   });
   ready = true;
   el("state").remove();
-  rebuild();
   await update(lab.initial);
   lab.restore();
 }

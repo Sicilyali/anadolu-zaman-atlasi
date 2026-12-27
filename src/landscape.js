@@ -1,5 +1,5 @@
 import {transitions} from "./deltas.js?v=19";
-import {relief,display,ocean,theme} from "./terrain.js?v=19";
+import {relief,display,ocean,theme} from "./terrain.js?v=19.1";
 import {guide} from "./guide.js?v=19";
 import { waterways } from "./harbours.js?v=19";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
@@ -377,8 +377,8 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     ["efes", 26.982422, 38.134557, 0.615234, 0.346475],
   ].map(([name, ...box]) => {
     const im = new Image(),entry=[null,...box];
-    im.onload = () => {
-      entry[0]=display(im,"regional");if (state().enabled[8]) api.paint(false);
+    im.onload = async () => {
+      entry[0]=await display(im,"regional");if (state().enabled[8]) api.paint(false);
     };
     entry.load=()=>{if(!im.src)im.src="./"+name+"-base.webp"};return entry;
   });

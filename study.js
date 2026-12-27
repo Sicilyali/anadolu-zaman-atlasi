@@ -3,7 +3,7 @@ import {pilot} from "./src/pilot.js?v=19";
 import {workspace,captions} from "./src/workspace.js?v=19";
 import {dashboard} from "./src/deltas.js?v=19";
 import {evidence} from "./src/ephesus.js?v=19";
-import { landscape } from "./src/landscape.js?v=19";
+import { landscape } from "./src/landscape.js?v=19.1";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
@@ -687,6 +687,7 @@ export async function research(api) {
         .join(" / ") || "—"
     );
   }
+  let historyKey;
   function refreshInfo() {
     context();
     if (!keys[y] || y > 1922) m = 2;
@@ -814,6 +815,8 @@ export async function research(api) {
           t("Ephesus · coastal sedimentation", "Efes · kıyı birikimi"),
           "https://www.sciencedirect.com/science/article/pii/S104061821631521X",
         );
+      const key=JSON.stringify([pt,t("en","tr")]);
+      if(historyKey!==key){
       history = [];
       for (let j of years) {
         let n = owners(j),
@@ -822,6 +825,8 @@ export async function research(api) {
           l = history.at(-1);
         if (j > 1299 && j <= 1922 && n === l[2] && p === l[3]) l[1] = j;
         else history.push([j, j, n, p]);
+      }
+      historyKey=key;
       }
       let switches = history.filter(
         (r, i) =>
@@ -1100,12 +1105,12 @@ export async function research(api) {
     );
 
   let current = years.indexOf(y);
-  function sync(i) {
+  function sync(i,preview=false) {
     if (i !== current) $("geoPick").textContent = "";
     current = i;
     y = years[i];
     clearTimeout(delay);
-    if (open) refreshInfo();
+    if (open && (!preview || m!==2 || enabled[8])) refreshInfo();
   }
   if (q.has("layers"))
     enabled = q
