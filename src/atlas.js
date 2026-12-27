@@ -1180,14 +1180,34 @@ function requestPaint(blend=true){
   cancelAnimationFrame(pendingPaint);
   pendingPaint=requestAnimationFrame(()=>paint(blend));
 }
+// A finished or interrupted transition must not retain a second full raster.
+// Redirect the shader before disposal so Three.js cannot re-upload it.
+function releasePrevious(){
+  if(oldTex){
+    mesh.material.uniforms.older.value=texture;
+    oldTex.dispose();
+    oldTex=null;
+  }
+  if(oldAtlas && oldAtlas!==atlas)oldAtlas.width=0;
+  oldAtlas=null;
+}
 function paint(blend = true,freshGeometry=false) {
   cancelAnimationFrame(pendingPaint);
   if (!ready) return;
   cancelAnimationFrame(anim);
-  oldAtlas = atlas;
+  releasePrevious();
+  blend=!!(blend && atlas && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if(blend){
+    oldAtlas=atlas;
+    oldTex=texture;
+  }else{
+    texture?.dispose();
+    if(atlas)atlas.width=0;
+  }
+  secondTex?.dispose();
+  if(second)second.width=0;
   atlas = layer();
   second = lab?.split() ? layer(1) : null;
-  secondTex?.dispose();
   secondTex = gl && second ? new T.CanvasTexture(second) : null;
   if (gl) {
     if(freshGeometry)mesh.userData.wet=lab?.hydrology();
@@ -1207,19 +1227,16 @@ function paint(blend = true,freshGeometry=false) {
     }
     mesh.material.uniforms.sweep.value =
       blend && lab?.local() ? Math.sign(prevIdx - idx) : 0;
-    oldTex?.dispose();
-    oldTex = texture;
     texture = new T.CanvasTexture(atlas);
     texture.anisotropy = draggingTimeline?1:2;
     if(draggingTimeline){
       texture.generateMipmaps=false;
       texture.minFilter=texture.magFilter;
     }
-    if(!blend){oldTex?.dispose();oldTex=null;oldAtlas=null}
     mesh.material.uniforms.older.value = oldTex || texture;
     mesh.material.uniforms.newer.value = texture;
   }
-  if (!blend || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!blend) {
     fade = 1;
     prevIdx = idx;
     draw();
@@ -1231,7 +1248,7 @@ function paint(blend = true,freshGeometry=false) {
     fade = ease(clamp((t - start) / ms, 0, 1));
     draw();
     if (fade < 1) anim = requestAnimationFrame(tick);
-    else prevIdx = idx;
+    else {prevIdx=idx;releasePrevious()}
   }
   anim = requestAnimationFrame(tick);
 }

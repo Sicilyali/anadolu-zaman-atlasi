@@ -19,14 +19,14 @@ export default function Atlas({css,controls}:ReturnType<typeof getStaticProps>['
       <title>Anadolu Zaman Atlası · V20 | Anatolia Through Time</title>
       {['0.png','1.jpeg','2.png','3.jpeg'].map(x=><link key={x} rel="preload" as="image" href={'./assets18/'+x}/>)}
       {['base20','pa20'].map(x=><link key={x} rel="preload" as="fetch" crossOrigin="anonymous" href={'./assets18/'+x+'.bin'}/>)}
-      {['src/three.js','src/early.js?v=20.1','src/map.js?v=20.1'].map(x=><link key={x} rel="modulepreload" href={'./'+x}/>)}
+      {['src/three.js','src/early.js?v=20.2','src/map.js?v=20.2'].map(x=><link key={x} rel="modulepreload" href={'./'+x}/>)}
       <style dangerouslySetInnerHTML={{__html:css}}/>
       <link rel="stylesheet" href="./src/v18.css?v=19"/>
       <link rel="stylesheet" href="./src/v19.css?v=19"/>
     </Head>
-    <script type="module" async src="./src/early.js?v=20.1"/>
+    <script type="module" async src="./src/early.js?v=20.2"/>
     <canvas id="scene"/><canvas id="labels"/><div id="state" role="status">Arazi yükleniyor…</div>
     <div style={{display:'contents'}} dangerouslySetInnerHTML={{__html:controls}}/>
-    <script type="module" src="./src/map.js?v=20.1"/>
+    <script type="module" src="./src/map.js?v=20.2"/>
   </>;
 }

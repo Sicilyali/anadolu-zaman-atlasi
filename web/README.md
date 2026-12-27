@@ -42,3 +42,28 @@ Her ölçüm ayrı tarayıcı bağlamında çalışır. Servis çalışanları k
 V19.3 ve ilk V20 arasındaki ilk altı eşleştirmede 390 pikselde 488 ve 507 ms ölçüldü. İki sürüm de aynı 24 kaynağı ve 4.051.763 baytı kullanıyordu. Denemelerdeki değişkenlik bu küçük farkın kaynağını tek başına belirlemeye izin vermiyor. V20.1 denemesinde 12 kaynak ve 3.198.743 bayt ölçüldü. Sonuçlar cihaza, bağlantıya ve tarayıcı önbelleğine göre değişebilir.
 
 Derleme sırasında pack.mjs özgün base.bin ve pa.bin içeriğindeki uygun dizileri kayıpsız tamsayı farkları olarak saklar. Hassasiyeti tam koruyamayan diziler JSON olarak kalır. unpack.mjs ile geri okunan her değer, negatif sıfır dahil, özgün veriyle karşılaştırılır. Fark varsa derleme durur. Harita, erken veri yükleyicisi ve Three.js ayrı dosyalardır. Önizleme kapsamı için servis çalışanı önbelleği 20.1 olarak sürümlenmiştir.
+
+## V20.2 bölgesel yükleme ve grafik belleği
+
+Arazi paneli iki kentin yüksek çözünürlüklü verilerini birlikte indirmiyor. İmleç, klavye odağı veya dokunma ile seçilen 3B düğmesi ilgili veri hazırlığını başlatıyor. Veri tasarrufu kullanan veya bildirilen belleği 2 GB ve altında olan cihazlarda bu ön hazırlık atlanıyor. Bölgesel altlıklar çizim alanıyla kesiştiğinde yükleniyor. Efes ve Milet bölgesel altlıklarının kuzeyde örtüşmesi nedeniyle bazı Efes görünümlerinde iki altlık da gerekli. Sondaj karşılaştırmalarında kullanılan kıyı maskeleri bağımsız kalıyor.
+
+Eş yükselti çizgileri kapalıyken doğrudan bir 3B konum bağlantısı açılırsa eğri dosyaları istenmiyor. Çizgileri açmak ilgili isteği başlatıyor. Gerekli eş yükselti dosyası yüklenemezse arazi modeli kullanılabiliyor ve gösterge eksik veriyi bildiriyor.
+
+Yerel derlemelerle denetim için Python Playwright, Chromium ve aşağıdaki komutlar kullanılabilir.
+
+```sh
+python terrain-benchmark.py /tmp/old-v201 results-before
+python terrain-benchmark.py out results-after
+```
+
+İlk sütun ekran genişliği, ikincisi görünüm. Köşeli parantez içinde sırasıyla etkin büyük RGBA8 dokularının sayısı, bunların mipmap düzeyleri dahil tahmini toplam baytı ve bölgesel dosyaların birikimli gövde baytı bulunuyor. Sayım WebGL2 texStorage2D ve deleteTexture çağrılarını izler. Ekran tamponu, sürücü ek yükü, diğer grafik kaynakları ve işlemci belleği dahil değildir. Her test ayrı tarayıcı bağlamında ve servis çalışanları kapalı yürütülür.
+
+| Ölçüm | V20.1 | V20.2 |
+| --- | ---: | ---: |
+| 390 piksel, 1453–1455 geçişi sonrası doku baytı | 13.398.152 | 6.699.076 |
+| 1366 piksel, aynı geçiş sonrası doku baytı | 47.144.816 | 23.572.408 |
+| Arazi panelinde bölgesel bayt | 1.657.322 | 411.468 |
+| Ardından Efes seçildiğinde birikimli bayt | 1.657.322 | 732.390 |
+| Ardından Milet de seçildiğinde birikimli bayt | 1.657.322 | 1.657.322 |
+
+Geçiş sırasında iki doku hâlâ gerekli. İkinci doku, geçiş bittiğinde veya yarıda kesildiğinde serbest kalıyor. Panelde ertelenen veriler ilk seçimde ağ gecikmesine neden olabilir. Bu ölçülerden uygulamanın tamamı için bir hızlanma oranı çıkarılamaz.

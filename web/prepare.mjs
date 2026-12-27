@@ -9,7 +9,7 @@ for(const file of readdirSync(root)){
     cpSync(join(root,file),join(to,file),{recursive:true});
 }
 // The preview gets its own service worker scope. Cache Next's immutable chunks too.
-const worker=readFileSync(join(root,'sw.js'),'utf8').replace('prefix+"19.3"','prefix+"20.1"')
+const worker=readFileSync(join(root,'sw.js'),'utf8').replace('prefix+"19.3"','prefix+"20.2"')
   .replace("world|base|pa","world|base20|pa20")
   .replace('const asset=u=>','const asset=u=>local(u).startsWith("_next/static/")||');
 writeFileSync(join(to,'sw.js'),worker);
@@ -23,6 +23,6 @@ await build({...settings,entryPoints:['../src/atlas.js'],outfile:join(to,'src/ma
   external:['./three.js'],plugins:[{
     name:'shared-atlas-data',
     setup(ctx){
-      ctx.onResolve({filter:/^\.\/start\.js\?/},()=>({path:'./early.js?v=20.1',external:true}));
+      ctx.onResolve({filter:/^\.\/start\.js\?/},()=>({path:'./early.js?v=20.2',external:true}));
     }
   }]});
