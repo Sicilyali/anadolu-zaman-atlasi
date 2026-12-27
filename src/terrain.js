@@ -41,7 +41,7 @@ async function prepareShade(im,kind,style){
  let worker;
  try{
    if(typeof OffscreenCanvas!=="undefined" && typeof Worker!=="undefined"){
-     worker=new Worker(new URL("./shade-worker.js",import.meta.url),{type:"module"});
+     worker=new Worker(new URL("./shade-worker.js?v=19.2",import.meta.url),{type:"module"});
      const bitmap=await createImageBitmap(im);
      return await new Promise((resolve,reject)=>{
        worker.onmessage=e=>resolve(e.data);
@@ -52,8 +52,8 @@ async function prepareShade(im,kind,style){
  }catch{}finally{worker?.terminate()}
  return feather(im,kind,style);
 }
-export async function display(im,kind){
- let style=theme(),copy=await prepareShade(im,kind,style);
+export async function display(im,kind,style=theme()){
+ let copy=await prepareShade(im,kind,style);
  return ()=>{
    if(style!==theme()){
      copy.close?.();style=theme();copy=feather(im,kind,style);
@@ -91,18 +91,25 @@ export function relief(api,t,active,refresh){
     c.getContext("2d").putImageData(data,0,0);
     return c;
   }
+  let bounds;
+  function warm(){
+    if(navigator.connection?.saveData || navigator.deviceMemory<=2)return;
+    if(!["research","landscape"].includes(document.body.dataset.space))return;
+    if(innerWidth<=850 && document.body.dataset.space!=="landscape")return;
+    for(const id of ["milet","efes"])if(!cache[id])load(id);
+  }
   async function load(id){
     if(!id||cache[id])return;
     cache[id]={pending:true};
     try{
       const [meta,z,shade,contour,north]=await Promise.all([
-        fetch("./terrain/bounds.json").then(r=>r.json()),image(id+".png"),image(id+".webp").then(im=>display(im,"local")),
+        (bounds??=fetch("./terrain/bounds.json").then(r=>r.json())),image(id+".png"),image(id+".webp").then(im=>display(im,"local",site===id||theme()==="night"?theme():"landscape")),
         image(id+"-lines.png"),id==="milet"?image("north.png"):null
       ]);
       const {data}=pixels(z),height=new Uint16Array(z.width*z.height);
       for(let i=0;i<height.length;i++)height[i]=(data[4*i]<<8)+data[4*i+1];
       cache[id]={height,W:z.width,H:z.height,box:meta[id].box,shade,contour:feather(ink(contour)),north:north&&feather(ink(north))};
-    }catch{cache[id]={failed:true}}
+    }catch{bounds=null;if(site!==id){delete cache[id];return}cache[id]={failed:true}}
     if(site===id&&enabled()){status();api.paint(false)}
   }
   function status(){
@@ -174,6 +181,6 @@ export function relief(api,t,active,refresh){
       " · "+y.toFixed(5)+", "+x.toFixed(5);
     return true;
   }
-  return {height,paint,ui,enabled,inspect,set:id=>{site=id},get site(){return site},
+  return {height,paint,ui,warm,enabled,inspect,set:id=>{site=id},get site(){return site},
     params:()=>enabled()?{terrain:site,lines:+lines,ex:factor}:{}};
 }

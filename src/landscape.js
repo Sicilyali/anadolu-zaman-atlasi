@@ -1,5 +1,5 @@
 import {transitions} from "./deltas.js?v=19";
-import {relief,display,ocean,theme} from "./terrain.js?v=19.1";
+import {relief,display,ocean,theme} from "./terrain.js?v=19.2";
 import {guide} from "./guide.js?v=19";
 import { waterways } from "./harbours.js?v=19";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
@@ -568,7 +568,7 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     },
   });
   function ui() {
-    if(active(8)){requestSurvey();seas.forEach(s=>s.load())}
+    if(active(8)){if(!terrain.enabled())terrain.warm();requestSurvey();seas.forEach(s=>s.load())}
     const { enabled: e, y, open } = state();
     story.render(y,active(8),[ef,mi].map((l,i)=>y===2026?t("Modern","Günümüz"):title(i,stage(l,y)?.[0])));
     const topo=terrain.ui();

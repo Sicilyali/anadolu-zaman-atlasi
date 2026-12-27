@@ -1,10 +1,10 @@
-import {loadAtlas} from "./assets.js?v=19";
+import {atlasData} from "./start.js?v=19.2";
 import * as T from "./three.js";
-import { research } from "../study.js?v=19.1";
+import { research } from "../study.js?v=19.2";
 let lab, second, secondTex;
 const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
-const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await loadAtlas().catch((e) => {
+const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await atlasData.catch((e) => {
   document.getElementById("state").textContent =
     "Veri yüklenemedi / Reload · " + e.message;
   throw e;
@@ -44,8 +44,37 @@ function path(pp) {
     }
   return p;
 }
-const lands = [path(fine), path(coarse)];
-fine.length=coarse.length=0;
+// Keep complete paths for point queries. For painting, replace runs
+// entirely outside one clipping plane with chords outside that plane.
+// Retain both end vertices of every potentially visible segment.
+const lands={get 0(){
+  const value=path(fine);
+  Object.defineProperty(this,0,{value});
+  return value;
+}};
+function visibleLand(box){
+  const source=span>90?coarse:fine;
+  if(box.source===source)return box.land;
+  const pad=24/S,l=box.x-pad,r=box.x+box.w+pad,b=box.y-box.h-pad,t=box.y+pad;
+  const code=(x,y)=>(x<l?1:x>r?2:0)|(y<b?4:y>t?8:0);
+  const result=new Path2D();
+  for(const poly of source)for(const ring of poly){
+    if(!ring.length)continue;
+    let common=code(ring[0],ring[1]);
+    result.moveTo(ring[0],ring[1]);
+    for(let i=2;i<ring.length;i+=2){
+      const next=code(ring[i],ring[i+1]);
+      if(common&next){common&=next;continue}
+      if(common)result.lineTo(ring[i-2],ring[i-1]);
+      result.lineTo(ring[i],ring[i+1]);
+      common=next;
+    }
+    if(common)result.lineTo(ring[ring.length-2],ring[ring.length-1]);
+    result.closePath();
+  }
+  box.source=source;
+  return box.land=result;
+}
 function feature([id, star, pp]) {
   if (!pp.length) pp = EXTRA[2][id];
   let [n, c, city, x, y, info] = dict[id],
@@ -64,7 +93,14 @@ function feature([id, star, pp]) {
     }
   return { id, star, n, c, city, x, y, info, p: path(pp), x0, y0, x1, y1 };
 }
-for (let e of epochs) e[3] = e[3].map(feature);
+for (let e of epochs) {
+  const raw=e[3];
+  Object.defineProperty(e,3,{configurable:true,enumerable:true,get(){
+    const rows=raw.map(feature);
+    Object.defineProperty(e,3,{value:rows,writable:true,enumerable:true});
+    return rows;
+  },set(rows){Object.defineProperty(e,3,{value:rows,writable:true,enumerable:true})}});
+}
 const [[timeMap, changes, events, rulers, zones], areaData, antique] = EXTRA;
 const originals = epochs.slice(),
   book = {},
@@ -84,7 +120,7 @@ for (let [key, g] of Object.entries(zones)) {
       y0 = Math.min(y0, b);
       y1 = Math.max(y1, b);
     }
-  book[key] = { p: path(g), x0, x1, y0, y1 };
+  book[key] = { get p(){const value=path(g);Object.defineProperty(this,"p",{value});return value}, x0, x1, y0, y1 };
 }
 const stories = {
   1299: [
@@ -330,7 +366,7 @@ const natural = PHYSICAL.map(([n, t, size, x, y, r]) => ({
   size,
   x,
   y,
-  p: path([r]),
+  get p(){const value=path([r]);Object.defineProperty(this,"p",{value});return value},
 }));
 PHYSICAL.length=0;
 let atlasRows = [],
@@ -636,8 +672,9 @@ function incorporate(i) {
     }
   }
 }
-function displayed(list, x, y) {
-  if (!pick.isPointInPath(lands[0], x, y, "evenodd")) return null;
+function displayed(list, x, y, labelOnly=false) {
+  const local=labelOnly && box.source===fine && x>=box.x && x<=box.x+box.w && y<=box.y && y>=box.y-box.h;
+  if (!pick.isPointInPath(local?box.land:lands[0], x, y, "evenodd")) return null;
   return list.find(
     (r) =>
       r.x0 <= x &&
@@ -871,12 +908,27 @@ function rebuild() {
     Math.hypot(Math.max(CX, W - CX), Math.max(CY, H - CY) / Math.cos(tilt)) / S;
   let w = Math.min(360, (2.23 * rad) / k),
     h = Math.min(180, 2.23 * rad);
+  // Keep the mesh grid and texels per degree. Cull offscreen rows in
+  // wide views, allowing room for elevated terrain and camera motion.
+  const fullH=h,fullW=w;
+  const fullColumns=lab?.relief.enabled()?(small?240:360):(small?128:210);
+  const fullRows=Math.ceil(fullColumns*h/(w*k));
+  const extent=(Math.max(CX,W-CX)*Math.abs(Math.sin(az))+
+    Math.max(CY,H-CY)*Math.abs(Math.cos(az))/Math.cos(tilt))/S;
+  const margin=Math.min(1,span/3)*Math.tan(tilt);
+  const trim=small?0:Math.max(0,Math.floor((.5-(1.14*extent+margin)/h)*fullRows));
+  const across=(Math.max(CX,W-CX)*Math.abs(Math.cos(az))+
+    Math.max(CY,H-CY)*Math.abs(Math.sin(az))/Math.cos(tilt))/S;
+  const trimX=Math.max(0,Math.floor((.5-(1.14*across+margin)/(w*k))*fullColumns));
+  const segments=fullColumns-2*trimX;
+  w=fullW*segments/fullColumns;
+  const rows=fullRows-2*trim;
+  h=fullH*rows/fullRows;
   let x = clamp(lng - w / 2, -180, 180 - w),
     y = clamp(lat + h / 2, -90 + h, 90);
-  box = { x, y, w, h };
+  box = { x, y, w, h, fullW };
   builtSpan=span; builtTilt=tilt;
-  let segments = lab?.relief.enabled() ? (small?240:360) : (small?128:210),
-    rows = Math.ceil((segments * h) / (w * k));
+
   if (gl) {
     let geo = new T.PlaneGeometry(w * k, h, segments, rows),
       pos = geo.attributes.position;
@@ -910,7 +962,7 @@ function rebuild() {
       scene.add(mesh);
     }
   }
-  paint(false);
+  paint(false,true);
 }
 const pastel=colors.map(c=>{
   if(!/^#[0-9a-f]{6}$/i.test(c))return c;
@@ -953,12 +1005,12 @@ function layer(side = 0) {
           gl ? gl.capabilities.maxTextureSize : 4096,
           Math.min(
             small?2560:3328,
-            Math.max(small?1440:1800, Math.round(w * k * S * Math.max(dpr, 1.45))),
+            Math.max(small?1440:1800, Math.round(box.fullW * k * S * Math.max(dpr, 1.45))),
           ),
         );
-  let a = raster(dim, Math.round((dim * h) / (k * w))),
+  let a = raster(Math.ceil(dim*w/box.fullW), Math.ceil((dim*h)/(k*box.fullW))),
     g = a.getContext("2d"),
-    land = lands[span > 90 ? 1 : 0],
+    land = visibleLand(box),
     p = a.width / w,
     q = a.height / h;
   g.fillStyle = night?"#123544":space==="research"?"#cad6da":design==="B"?"#ccdcdc":design==="C"?"#b0c6be":"#B8D0D5";
@@ -1099,7 +1151,7 @@ function requestPaint(blend=true){
   cancelAnimationFrame(pendingPaint);
   pendingPaint=requestAnimationFrame(()=>paint(blend));
 }
-function paint(blend = true) {
+function paint(blend = true,freshGeometry=false) {
   cancelAnimationFrame(pendingPaint);
   if (!ready) return;
   cancelAnimationFrame(anim);
@@ -1109,7 +1161,8 @@ function paint(blend = true) {
   secondTex?.dispose();
   secondTex = gl && second ? new T.CanvasTexture(second) : null;
   if (gl) {
-    if (lab?.hydrology() || mesh.userData.wet) {
+    if(freshGeometry)mesh.userData.wet=lab?.hydrology();
+    else if (lab?.hydrology() || mesh.userData.wet) {
       const { x, y, w, h } = box,
         pos = mesh.geometry.attributes.position;
       if (x < 27.65 && x + w > 26.99 && y > 37.44 && y - h < 38.04) {
@@ -1364,12 +1417,13 @@ function labels(i, alpha, live) {
         [r.x + 2, r.y + 1],
         [r.lx ?? r.x, r.ly ?? r.y],
       ]) {
+        const p=project(x,y);
         if (
+          !ok(...p,0,0) ||
           !pick.isPointInPath(r.p, x, y, "evenodd") ||
-          displayed(epochs[i][3], x, y) !== r
+          displayed(epochs[i][3], x, y,true) !== r
         )
           continue;
-        let p = project(x, y);
         if (label(name, ...p, size, true, r)) {
           found = true;
           break;
@@ -1384,7 +1438,7 @@ function labels(i, alpha, live) {
     )
       continue;
     let [u, v] = project(r.x, r.y);
-    if (!ok(u, v, 56, 10) || displayed(epochs[i][3], r.x, r.y)) continue;
+    if (!ok(u, v, 56, 10) || displayed(epochs[i][3], r.x, r.y,true)) continue;
     ctx.font = "italic 13px Georgia";
     let w = ctx.measureText(r.n).width / 2;
     if (!ok(u, v, w, 9)) continue;
@@ -2097,7 +2151,15 @@ async function init() {
   idx = toIndex(1453);
   prevIdx = idx;
   lab = await research({
-    politics,atlasRows,
+    politics,atlasRows,images:imgs,dem:heights[1],
+    focusTerrain(x,y,z,angle,pitch){
+      cancelAnimationFrame(move);
+      cancelAnimationFrame(pendingPaint);
+      cancelAnimationFrame(motionFrame);motionFrame=0;
+      if(small)$("aside").classList.add("fold");
+      lng=x;lat=y;span=z;az=angle;tilt=gl?pitch:0;
+      rebuild();
+    },
     // Reuse the path compiled by the research view across all years with this key.
     boundary(key,rings){
       if(!rings.length)return path(rings);
@@ -2122,6 +2184,12 @@ async function init() {
     stop,
     camera: () => [lng, lat, span, az, tilt],
   });
+  if(lab.initialCamera){
+    const [x,y,z,angle,pitch]=lab.initialCamera;
+    lng=clamp(x,-180,180);lat=clamp(y,-78,78);span=clamp(z,.002,390);
+    az=angle;tilt=gl?clamp(pitch,0,1.04):0;
+    if(small)$("aside").classList.add("fold");
+  }
   ready = true;
   el("state").remove();
   await update(lab.initial);

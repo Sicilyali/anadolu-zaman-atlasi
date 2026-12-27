@@ -3,7 +3,7 @@ import {pilot} from "./src/pilot.js?v=19";
 import {workspace,captions} from "./src/workspace.js?v=19";
 import {dashboard} from "./src/deltas.js?v=19";
 import {evidence} from "./src/ephesus.js?v=19";
-import { landscape } from "./src/landscape.js?v=19.1";
+import { landscape } from "./src/landscape.js?v=19.2";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
@@ -151,29 +151,19 @@ export async function research(api) {
       return geometry(r);
     },
   }));
-  const images = IMAGES,
-    relief = new Image(),
-    dem = new Image();
-  for (let key of new Set(Object.values(keys)))
-    pa[key] = api.boundary(key,areas[key]);
-  relief.src = images[3];
-  dem.src = images[2];
-  await Promise.all([dem.decode(), relief.decode()]);
-  let dc = document.createElement("canvas").getContext("2d");
-  dc.canvas.width = 1096;
-  dc.canvas.height = 820;
-  dc.drawImage(dem, 0, 0);
-  let elevations = sites
-    .filter((r) => r[3] !== 3)
-    .map(
-      (r) =>
-        dc.getImageData(
-          ((r[1] - 23) * 1095) / 24,
-          ((46 - r[2]) * 819) / 14,
-          1,
-          1,
-        ).data[0] * 20,
-    );
+  const relief=api.images[3];
+  // Compile a historical polygon only when a selected year needs it.
+  for(const key of new Set(Object.values(keys))){
+    Object.defineProperty(pa,key,{enumerable:true,configurable:true,get(){
+      const value=api.boundary(key,areas[key]);
+      Object.defineProperty(pa,key,{value,enumerable:true});
+      return value;
+    }});
+  }
+  const elevations=sites.filter(r=>r[3]!==3).map(r=>{
+    const x=Math.trunc((r[1]-23)*1095/24),y=Math.trunc((46-r[2])*819/14);
+    return x>=0&&x<1096&&y>=0&&y<820?api.dem[4*(y*1096+x)]*20:0;
+  });
   let heat;
   function turnover() {
     let h = document
@@ -1245,7 +1235,7 @@ export async function research(api) {
       stop();api.stop();m=2;pt=null;
       enabled=Array.from({length:9},(_,j)=>j===8);
       $("geoPick").textContent="";ui();
-      api.place(...(terrain==="milet"?[27.273,37.528,.054]:[27.33,37.95,.165]),0,.65);
+      api.focusTerrain(...(terrain==="milet"?[27.273,37.528,.054]:[27.33,37.95,.165]),0,.65);
       return;
     }
     if (ev.target.dataset.focus == null) return;
@@ -1302,10 +1292,12 @@ export async function research(api) {
       api.draw();
       return true;
     },
+    initialCamera: q.has("x") && [x,v,z].every(Number.isFinite) && !q.has("story")
+      ? [x,v,z,Number.isFinite(+q.get("az"))?+q.get("az"):0,
+         q.get("tilt")?.trim() && Number.isFinite(+q.get("tilt"))?+q.get("tilt"):0.35]
+      : null,
     restore() {
       if(["efes","milet"].includes(q.get("story")))return chapter(+(q.get("story")==="milet"),Number(q.get("step")||1)-1);
-      if (q.has("x") && [x, v, z].every(Number.isFinite))
-        api.place(x, v, z, +q.get("az") || 0, q.get("tilt")?.trim() && Number.isFinite(+q.get("tilt")) ? +q.get("tilt") : 0.35);
     },
   };
 }
