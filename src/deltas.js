@@ -1,4 +1,5 @@
 // Use the unmodified regional masks, independent of camera and screen resolution.
+export const waterAlpha=a=>a>127;
 export function transitions(im,dates,n,w,h){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   const phase=y=>dates.findLastIndex(d=>d<=y);
@@ -15,26 +16,29 @@ export function transitions(im,dates,n,w,h){
       return ctx.getImageData(0,0,W,H).data;
     }
     const start=pixels(a),end=pixels(b),mask=ctx.createImageData(W,H);
-    let dry=0,wet=0;
+    let dry=0,wet=0,total=0;
     const r=Math.PI/180,edge=j=>Math.sin((n-j*h/H)*r);
     for(let j=0;j<H;j++){
       const area=6371.0088**2*w*r/W*(edge(j)-edge(j+1));
+      total+=area*W;
       for(let i=4*j*W+3;i<4*(j+1)*W;i+=4){
-        if(start[i]===end[i])continue;
-        if(start[i])dry+=area;else wet+=area;
-        mask.data.set(start[i]?[255,156,56,218]:[192,140,255,220],i-3);
+        const before=waterAlpha(start[i]);
+        if(before===waterAlpha(end[i]))continue;
+        if(before)dry+=area;else wet+=area;
+        mask.data.set(before?[255,156,56,218]:[192,140,255,220],i-3);
       }
     }
     ctx.putImageData(mask,0,0);
     last=key;
-    return result={canvas,dry,wet,from:dates[a],to:dates[b]};
+    return result={canvas,dry,wet,total,W,H,dx:1000*6371.0088*r*w*Math.cos((n-h/2)*r)/W,dy:1000*6371.0088*r*h/H,from:dates[a],to:dates[b]};
   };
 }
 
 export function dashboard(t,fmt,link,q){
   const bases=[-1500,-800,-600,-560,-400,-300,1,200,300,900,1000,1200,1500,2026];
   let base=bases.includes(+q.get('fromDelta'))?+q.get('fromDelta'):-560;
-  let open=q.has('deltas'),sample=0;
+  const codes=['MIL 233','MIL 194','MIL 231','Eph 276','Eph 414'];
+  let open=q.has('deltas'),sample=Math.max(0,codes.indexOf(q.get('core')));
   const date=d=>d>0&&d!==2026?t(d+' CE','MS '+d):fmt(d);
   const button=(id,label)=>'<button data-delta="'+id+'">'+label+'</button>';
   function render(y,seas){
@@ -52,7 +56,7 @@ export function dashboard(t,fmt,link,q){
         const c=s.diff(base,y);
         html+='<div style="border-top:1px solid #45616b;margin:6px 0;padding-top:5px"><b>'+sites[i]+'</b> ';
         if(!c)html+=c===null?t('No earlier phase','Erken evre verisi yok'):t('Loading…','Yükleniyor…');
-        else html+=date(c.from)+' → '+date(c.to)+'<br><b style="color:#ffae61">■ '+num(c.dry)+'</b> · <b style="color:#cdadff">■ '+num(c.wet)+'</b> km²';
+        else html+='<br>'+t('Model dates ','Model tarihleri ')+date(c.from)+' → '+date(c.to)+'<br><small>'+t('Grid extent ','Izgara alanı ')+num(c.total)+' km² · '+c.W+' × '+c.H+'<br>'+t('Cell at centre ','Merkezde hücre ')+num(c.dx)+' × '+num(c.dy)+' m</small><b style="color:#ffae61">■ '+num(c.dry)+'</b> · <b style="color:#cdadff">■ '+num(c.wet)+'</b> km²';
         html+='</div>';
       });
       const samples=[
@@ -64,20 +68,21 @@ export function dashboard(t,fmt,link,q){
       ];
       const [,note,ref]=samples[sample];
       // Only the published interval and the two dated samples are plotted.
-      const profile=sample<3?`<svg viewBox="0 0 240 140" width="100%" fill="#e3edf3" font-size="11" role="img" aria-label="${t("Depth below modern sea level","Güncel deniz seviyesinin altında derinlik")}">
+      const profile=sample<2?`<svg viewBox="0 0 240 140" width="100%" fill="#e3edf3" font-size="11" role="img" aria-label="${t("Depth below modern sea level","Güncel deniz seviyesinin altında derinlik")}">
+        <rect x="${sample===0?37:121}" y="2" width="80" height="134" rx="5" stroke="#ffe090" fill="#ffe09019"/>
         <text x="47" y="14">MIL 233</text><text x="129" y="14">MIL 194</text>
         ${[0,1,2,3].map(d=>'<text x="4" y="'+(29+d*34)+'">'+d+' m</text><path stroke="#527488" d="M34 '+(25+d*34)+'h198"/>').join('')}
         <rect x="54" y="33.5" width="25" height="39.1" fill="#e4bb77"/>
         <text x="83" y="40">0.25</text><text x="83" y="73">1.40</text>
         <circle cx="146" cy="55.6" r="4" fill="#77e7da"/><text x="156" y="60">0.90</text>
         <circle cx="146" cy="103.54" r="4" fill="#77e7da"/><text x="156" y="108">2.31</text>
-      </svg><small>${t("Below modern sea level · beach interval / dated samples. Blank = not plotted.","Güncel deniz seviyesinin altında · plaj tabakası / tarihlenen örnekler. Boş kesimler çizilmedi.")}</small><br>`:'';
-      html+='<small>'+t('Separate model windows. Changes include uncertainty and are not sediment volumes.','Model alanları farklıdır. Değişimler belirsizlik içerir ve tortu hacmini göstermez.')+'</small><hr>'+
+      </svg><small>${t("Below modern sea level · beach interval / dated samples. Blank = not plotted.","Güncel deniz seviyesinin altında · plaj tabakası / tarihlenen örnekler. Boş kesimler çizilmedi.")}</small><br>`:sample===2?'<p role="status"><b>MIL 231</b> · '+t('No quantitative depth profile in this atlas. Qualitative description only.','Atlasta sayısal derinlik profili yok. Yalnızca nitel açıklama mevcut.')+'</p>':'';
+      html+='<small>'+t('Extents, cell sizes and time spans differ. Do not compare rates directly. Model change does not measure sediment volume.','Alan, hücre boyutu ve süre farklıdır. İlerleme hızları doğrudan karşılaştırılamaz. Model farkı tortu hacmini göstermez.')+'</small><hr>'+
         '<label>'+t('Core ','Sondaj ')+'<select id="core17">'+samples.map(([id],i)=>'<option value="'+i+'" '+(sample===i?'selected':'')+'>'+id+'</option>').join('')+'</select></label><div>'+note+'</div>'+
         profile+link(t('Source','Kaynak'),typeof ref==='number'?'https://webdoc.sub.gwdg.de/ebook/serien/qa/GeoRS/01.pdf#page='+ref:ref)+'</div>';
     }
     el.insertAdjacentHTML('afterbegin',html);
   }
-  return {render,get open(){return open},get base(){return base},
+  return {render,get code(){return codes[sample]},get open(){return open},get base(){return base},
     set(v){open=v},change(id,v){if(id==='core17')sample=+v;else if(bases.includes(+v))base=+v}};
 }

@@ -1,7 +1,7 @@
-import {transitions} from "./deltas.js?v=17";
-import {relief} from "./terrain.js?v=16";
-import {guide} from "./guide.js?v=16";
-import { waterways } from "./harbours.js?v=16";
+import {transitions} from "./deltas.js?v=18";
+import {relief,feather} from "./terrain.js?v=18";
+import {guide} from "./guide.js?v=18";
+import { waterways } from "./harbours.js?v=18";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
 
@@ -376,12 +376,11 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     ["milet", 26.71875, 37.996163, 1.230469, 0.695887],
     ["efes", 26.982422, 38.134557, 0.615234, 0.346475],
   ].map(([name, ...box]) => {
-    let im = new Image();
+    const im = new Image(),entry=[null,...box];
     im.onload = () => {
-      if (state().enabled[8]) api.paint(false);
+      entry[0]=feather(im,true);if (state().enabled[8]) api.paint(false);
     };
-    im.src = "./" + name + "-base.webp";
-    return [im, ...box];
+    entry.load=()=>{if(!im.src)im.src="./"+name+"-base.webp"};return entry;
   });
 
   // Filter consistently across paths, stops, hits, legends and loading.
@@ -396,7 +395,7 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
   let bands=new URLSearchParams(location.search).get("bands")==="1";
   at("geoNote").addEventListener("change",ev=>{
     if(ev.target.id!=="bands")return;
-    bands=ev.target.checked;
+    bands=ev.target.checked;if(bands)seas.forEach(s=>s.load());
     api.paint(false);
   });
   const query=new URLSearchParams(location.search);
@@ -420,15 +419,19 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       t("Local frame · sand and blue, pink shore. Dashed · trial only. ","Yerel çerçeve · kum rengi kara, mavi su, pembe kıyı. Kesikli çizgi denemedir. ")+
       link("Miletgrabung · CC BY","https://www.miletgrabung.uni-hamburg.de/en/material/karten.html")+'</small></div>';
   }
+  let requested=false;
+  function requestSurvey(){
+  if(requested||(!network&&selected==="off"))return;requested=true;
   fetch("./milet.geojson?v=16").then(r=>r.json()).then(d=>{
     dataset=Object.fromEntries(d.features.map(r=>[r.properties.name,r.geometry]));
     milControl();if(active(8))api.paint(false);
   }).catch(()=>{dataset=false;milControl()});
+  }
   at("geoNote").addEventListener("change",ev=>{
     if(ev.target.id==="mil")selected=ev.target.value;
     else if(ev.target.id==="net")network=ev.target.checked;
     else return;
-    milControl();api.paint(false);
+    requestSurvey();milControl();api.paint(false);
   });
   at("geoNote").addEventListener("click",ev=>{
     if(ev.target.dataset.mil)api.place(...(ev.target.dataset.mil==="town"?[27.272,37.528,.06]:[27.33,37.56,.27]),0,0);
@@ -443,8 +446,8 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       ctx = canvas.getContext("2d", { willReadFrequently: true });
     const strip=new Image();
     strip.onload=()=>{if(active(8)&&bands)api.paint(false)};
-    strip.src="./"+name+"-bands.png?v=16";
-    let alpha,
+
+    let night,alpha,
       index = -1,
       W,
       H;
@@ -454,17 +457,27 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       if(delta.open)ready();
       if (active(8)) api.paint(false);
     };
-    im.src = "./" + name + "-sea.png?v=16";
+    function load(){
+      if(!im.src)im.src = "./" + name + "-sea.png?v=16";
+      if(bands&&!strip.src)strip.src="./"+name+"-bands.png?v=16";
+    }
     const diff=transitions(im,[...list.map(f=>f[0]),2026],n,w,h);
     function select(y) {
       if (!W) return false;
       let f = stage(list, y),
         next = f ? list.indexOf(f) : list.length;
-      if (next === index) return true;
+      const dark=document.body.classList.contains("night");
+      if (next === index&&night===dark) return true;
+      night=dark;
       index = next;
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(im, 0, index * H, W, H, 0, 0, W, H);
       alpha = ctx.getImageData(0, 0, W, H).data;
+      if(!night){
+        ctx.globalCompositeOperation="source-in";
+        ctx.fillStyle="#a4c4ce";
+        ctx.fillRect(0,0,W,H);
+      }
       let edge = ctx.createLinearGradient(0, 0, W, 0);
       for (let [a, b] of [
         [0, 0],
@@ -490,7 +503,7 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       return true;
     }
     return {
-      diff,
+      diff,load,
       render(g, y) {
         if(delta.open&&y<list[0][0])return;
         if (!select(y)) return;
@@ -525,13 +538,13 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     k == null
       ? t("No earlier record", "Önceki kayıt yok")
       : i === 0 && k === 200
-        ? t("Roman / early Byzantine", "Roma / Erken Bizans")
+        ? t("≈ 200 CE", "≈ MS 200")
         : i === 0 && k === 900
-          ? t("Middle Byzantine", "Orta Bizans")
+          ? t("≈ 900 CE", "≈ MS 900")
           : k === 1200
-            ? t("Late Byzantine", "Geç Bizans")
+            ? t("≈ 1200 CE", "≈ MS 1200")
             : k === 1
-              ? t("Turn of the era", "Milat çevresi")
+              ? t("≈ 1 CE", "≈ MS 1")
               : "≈ " + fmt(k);
   const rivers = waterways({
     state,
@@ -545,6 +558,7 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     },
   });
   function ui() {
+    if(active(8)){requestSurvey();seas.forEach(s=>s.load())}
     const { enabled: e, y, open } = state();
     story.render(y,active(8),[ef,mi].map((l,i)=>y===2026?t("Modern","Günümüz"):title(i,stage(l,y)?.[0])));
     const topo=terrain.ui();
@@ -703,8 +717,10 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     if (e[8] && api.camera()[2] < 1.4 && !state().compare) {
       g.save();
       g.scale(1, -1);
+      for(const back of backs)back.load();
+      if(document.body.classList.contains("night"))g.filter="brightness(45%) saturate(85%)";
       for (let [im, x, y, w, h] of backs)
-        if (im.naturalWidth) g.drawImage(im, x, -y, w, h);
+        if (im) g.drawImage(im, x, -y, w, h);
       g.restore();
     }
     if(terrain.enabled())terrain.paint(g,S);

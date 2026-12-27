@@ -1,4 +1,4 @@
-# Anatolia Through Time · V17 · one 3D atlas
+# Anatolia Through Time · V18 · review branch · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
@@ -200,3 +200,17 @@ Başlangıç ve hedef için ayrı ayrı seçilen tarihten önceki son mevcut evr
 The comparison uses complete regional sea masks before display fading, excluding local candidate overlays. A cell is water above alpha 127. Area in km² equals 6371.0088² × longitude span in radians × the north–south difference in sine latitude per cell. The two geographic windows and phase durations differ. Results include modelling artefacts, do not measure sediment volume or annual rates, and do not validate shorelines. Reproduce with `python scripts/check_deltas.py` from the repository root.
 
 [Brückner, Urz & Seeliger, pp. 86–89, Figs. 3–4](https://webdoc.sub.gwdg.de/ebook/serien/qa/GeoRS/01.pdf#page=92). MIL 233 shows a littoral interval. MIL 194 shows two dated samples, not a continuous deposit. Depth is relative to modern sea level. No spatial interpolation between cores. Eph 276 and Eph 414 follow the V16 records above. No new core locations or changes to shoreline geometry.
+
+## V18 · Presentation and reproducibility / Görüntüleme ve doğrulama
+
+The atlas uses the V17 source files unchanged. In the comparison engine a cell is wet **only when alpha > 127**. The two booleans are compared, so a change from 128 to 255 cannot count as new water. Results cover the entire rectangular model grid, including stable areas. Grid area uses spherical row weights. Cell sizes are approximate east–west and north–south distances at the midpoint, not survey precision. Do not compare rates across models with different dates, extents or cell sizes.
+
+The display fades the outer 9% of regional backdrops, relief images and contour images along each axis. The comparison engine reads the original PNGs. Display tint, edge fading and night mode never enter elevation or spatial calculations. Palette colours are illustrative and do not classify vegetation. No new layers or historical observations were added.
+
+Karşılaştırmada seçilen sondaj kodu `core`, Efes kesitinde örnek sırası `sample`, harita envanterinde sondaj kimliği `bore` alanında paylaşılır. MIL 231 için yalnızca nitel açıklama vardır. MIL 194 ve 233 grafiğinde çerçeve seçilen kaydı gösterir. Kaynak dilindeki Türkçe bölge kayıtları İngilizce arayüzde ayrı, kapalı bir bölümdedir.
+
+### Reproduction
+
+1. Check out V17 at `8a59a0e` separately. Run `node scripts/check_v18.mjs /path/to/v17` with Python and Pillow available. It compares the signed phase pairs in both directions and identical dates. Run `python scripts/check_deltas.py` and `python scripts/check_channels.py` with NumPy and Pillow.
+2. Serve V17 and this branch over HTTP on ports 8767 and 8768 respectively. Run `CHROMIUM=/path/to/chromium python scripts/review18.py` using Playwright. Set ATLAS_REPORT to an existing output directory for screenshots.
+3. METRIC values are version, viewport width, loading indicator removal in ms, resource body bytes excluding the HTML document, document width and post-GC JS heap bytes. These are local browser observations. GPU memory and real network latency are outside this test.

@@ -1,6 +1,9 @@
 import * as T from "./three.js";
-import { research } from "../study.js?v=17";
+import { research } from "../study.js?v=18";
 let lab, second, secondTex;
+const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
+if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
+const bytes64=s=>Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await (async () => {
   const res = await fetch("./atlas-data.txt");
   if (!res.ok) throw Error(res.status);
@@ -57,6 +60,7 @@ function path(pp) {
   return p;
 }
 const lands = [path(fine), path(coarse)];
+fine.length=coarse.length=0;
 function feature([id, star, pp]) {
   if (!pp.length) pp = EXTRA[2][id];
   let [n, c, city, x, y, info] = dict[id],
@@ -315,7 +319,7 @@ async function prepare(i) {
     key = timeMap[y],
     c = cityOf(y);
   if (!cache.has(key)) {
-    let raw = Uint8Array.from(atob(areaData[key]), (c) => c.charCodeAt(0));
+    let raw = bytes64(areaData[key]);
     let pp = await new Response(
       new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
     ).json();
@@ -346,6 +350,7 @@ const natural = PHYSICAL.map(([n, t, size, x, y, r]) => ({
   y,
   p: path([r]),
 }));
+PHYSICAL.length=0;
 let atlasRows = [],
   activeWorld = new Map(),
   rowPaths = new Map();
@@ -447,8 +452,9 @@ const center = (name, y, c, x, v) => {
 async function readWorld() {
   for (let j = 0; j < GLOBAL.length; j += 4) {
     const blocks = await Promise.all(
-      GLOBAL.slice(j, j + 4).map(async (raw) => {
-        let b = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+      GLOBAL.slice(j, j + 4).map(async (raw,index) => {
+        GLOBAL[j+index]=null;
+        let b = bytes64(raw);
         return new Response(
           new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")),
         ).json();
@@ -475,8 +481,8 @@ async function readWorld() {
       });
     }
     el("state").textContent =
-      "Tarihî katmanlar · %" +
-      Math.min(100, Math.round(((j + 4) * 100) / GLOBAL.length));
+      (englishBoot?"Historical layers · ":"Tarihî katmanlar · ") +
+      Math.min(100, Math.round(((j + 4) * 100) / GLOBAL.length))+"%";
   }
   GLOBAL.length = 0;
 }
@@ -937,7 +943,26 @@ function rebuild() {
   }
   paint(false);
 }
+const pastel=colors.map(c=>{
+  if(!/^#[0-9a-f]{6}$/i.test(c))return c;
+  const rgb=c.slice(1).match(/../g).map(h=>parseInt(h,16));
+  return "rgb("+rgb.map((v,i)=>Math.round(.43*v+.57*[250,244,225][i])).join(",")+")";
+});
+const dark=()=>document.body.classList.contains("night");
+let muted=false,politicalState;
+function politics(value){
+  value=!!value;
+  if(value===muted)return;
+  if(value){politicalState=[borders,stars,highlight];borders=stars=highlight=false;chosen=null}
+  else [borders,stars,highlight]=politicalState;
+  muted=value;
+  for(const [id,on] of [["borders",borders],["capitals",stars],["delta",highlight]])el(id).classList.toggle("on",on);
+}
 function layer(side = 0) {
+  const night=dark(),space=document.body.dataset.space;
+  const tint=night?colors:pastel;
+  const soil=night?"#46575a":space==="research"?"#e5e5df":space==="networks"?"#e5e3dc":"#E9E3D5";
+
   let { x, y, w, h } = box,
     dim = draggingTimeline
       ? 1536
@@ -953,7 +978,7 @@ function layer(side = 0) {
     land = lands[span > 90 ? 1 : 0],
     p = a.width / w,
     q = a.height / h;
-  g.fillStyle = "#123544";
+  g.fillStyle = night?"#123544":space==="research"?"#cad6da":"#B8D0D5";
   g.fillRect(0, 0, a.width, a.height);
   g.setTransform(p, 0, 0, -q, -x * p, y * q);
   g.lineJoin = "round";
@@ -975,7 +1000,7 @@ function layer(side = 0) {
     g.lineWidth = l / S;
     g.stroke(land);
   }
-  g.fillStyle = "#46575a";
+  g.fillStyle = soil;
   g.fill(land, "evenodd");
   g.save();
   g.clip(land, "evenodd");
@@ -990,8 +1015,8 @@ function layer(side = 0) {
       g.fillStyle = lab?.compare()
         ? ["#485960", "#45545a", "#56666a"][r.c % 3]
         : chosen && chosen !== r
-          ? "#506267"
-          : colors[r.c];
+          ? soil
+          : chosen===r&&!night?"#B66A4C":tint[r.c];
       g.fill(r.p, "evenodd");
     }
   g.save();
@@ -1008,23 +1033,24 @@ function layer(side = 0) {
     g.clip();
     if (im === imgs[3]) {
       g.setTransform(p, 0, 0, -q, -x * p, y * q);
-      g.fillStyle = "#46575a";
+      g.fillStyle = soil;
       g.fillRect(a, b - d, c, d);
       if (borders)
         for (let r of list) {
           g.fillStyle = lab?.compare()
             ? ["#485960", "#45545a", "#56666a"][r.c % 3]
             : chosen && chosen !== r
-              ? "#506267"
-              : colors[r.c];
+              ? soil
+              : chosen===r&&!night?"#B66A4C":tint[r.c];
           g.fill(r.p, "evenodd");
         }
       g.resetTransform();
     }
+    g.globalAlpha=night?1:space==="networks"?.19:space==="research"?.26:.53;
     g.globalCompositeOperation = "multiply";
     g.drawImage(im, xx, yy, c * p, d * q);
     g.globalCompositeOperation = "overlay";
-    g.globalAlpha = 0.28;
+    g.globalAlpha = night?.28:.09;
     g.drawImage(im, xx, yy, c * p, d * q);
     g.restore();
   }
@@ -1032,17 +1058,17 @@ function layer(side = 0) {
   if (borders) {
     for (let r of list) {
       if (r.alternate) continue;
-      g.strokeStyle = "#ffe7aea5";
+      g.strokeStyle = night?"#ffe7aea5":"#776D60";
       g.lineWidth = 0.8 / S;
       g.stroke(r.p);
     }
     if (!lab?.compare() && ott(idx)) {
       let o = epochs[idx][3][0];
-      g.fillStyle = chosen && chosen !== o ? "#506267" : colors[o.c];
+      g.fillStyle = chosen && chosen !== o ? soil : chosen===o&&!night?"#B66A4C":tint[o.c];
       g.globalAlpha = 0.42;
       g.fill(o.p, "evenodd");
       g.globalAlpha = 1;
-      g.strokeStyle = "#ffdea5";
+      g.strokeStyle = night?"#ffdea5":"#776D60";
       g.lineWidth = 1.05 / S;
       g.stroke(o.p);
     }
@@ -1257,9 +1283,9 @@ function labels(i, alpha, live) {
     if (!ok(u, v, w, sz * 0.52)) return false;
     used.push([u, v, w, sz * 0.52]);
     ctx.lineWidth = 3.2;
-    ctx.strokeStyle = "#10202ad9";
+    ctx.strokeStyle = dark()?"#10202ad9":"#faf9f5de";
     ctx.strokeText(t, u, v);
-    ctx.fillStyle = big ? "#fff3d3" : r.star ? "#ffe098" : "#f6f1e6";
+    ctx.fillStyle = !dark()?"#283735":big ? "#fff3d3" : r.star ? "#ffe098" : "#f6f1e6";
     ctx.fillText(t, u, v);
     if (live) hit.push([u, v, w + 2, sz * 0.6, r]);
     return true;
@@ -1814,6 +1840,11 @@ on("show", () => $("aside").classList.remove("fold"));
 on("hide", () => $("aside").classList.add("fold"));
 on("about", () => {
   stop();
+  if(lab?.english()){
+    const info=document.getElementById("ms").parentElement;
+    document.querySelector("aside").classList.remove("fold");
+    info.open=true;info.scrollIntoView();return;
+  }
   $("dialog").showModal();
 });
 on("close", () => $("dialog").close());
@@ -1930,6 +1961,7 @@ cv.onpointerdown = (e) => {
 cv.onpointermove = (e) => {
   let a = pointers.get(e.pointerId);
   if (!a || !ready) return;
+  if(small&&Math.hypot(e.clientX-a[0],e.clientY-a[1])>2)$("aside").classList.add("fold");
   let x = e.clientX,
     y = e.clientY,
     dx = x - a[0],
@@ -2024,7 +2056,7 @@ cv.onpointerup = (e) => {
   if (borders) return identify(u, v, vicinity(u, v));
   if (chosen) return select(null);
   el("probe").hidden = false;
-  el("read").textContent = "Bu noktada gösterilen bir yönetim yok.";
+  el("read").textContent = lab?.english()?"No polity shown here.":"Bu noktada gösterilen bir yönetim yok.";
 };
 window.onresize = resize;
 window.onkeydown = (e) => {
@@ -2053,7 +2085,14 @@ async function init() {
   idx = toIndex(1453);
   prevIdx = idx;
   lab = await research({
-    atlasRows,
+    bytes64,politics,atlasRows,
+    // Reuse the path compiled by the research view across all years with this key.
+    boundary(key,rings){
+      if(!rings.length)return path(rings);
+      if(!cache.has(key))cache.set(key,feature([cityOf(1453),1,rings]));
+      delete areaData[key];
+      return cache.get(key).p;
+    },
     geometry,
     IMAGES,
     EXTRA,

@@ -1,21 +1,31 @@
 export function guide(api,t,fmt){
  const panel=document.querySelector("aside"), handle=document.createElement("button");
  handle.id="sheet"; panel.prepend(handle);
+ const mobile=()=>matchMedia("(max-width:850px),(max-height:580px)").matches;
+ const stage=()=>panel.classList.contains("fold")?0:panel.classList.contains("tall")?2:1;
+ function sheet(n){
+   panel.classList.toggle("fold",n===0);
+   panel.classList.toggle("tall",n===2);
+   if(!n)panel.scrollTop=0;
+ }
  function label(){
-   const folded=panel.classList.contains("fold");
-   handle.textContent=folded?t("⌃ Open details","⌃ Bilgi panelini aç"):t("⌄ Collapse","⌄ Küçült");
-   handle.setAttribute("aria-expanded",String(!folded));
+   if(!stage()&&panel.classList.contains("tall"))panel.classList.remove("tall");
+   handle.textContent=[t("⌃ Open panel","⌃ Paneli aç"),t("⌃ Expand","⌃ Genişlet"),t("⌄ Minimize","⌄ Küçült")][stage()];
+   handle.setAttribute("aria-expanded",String(stage()>0));
  }
  new MutationObserver(label).observe(panel,{attributes:true,attributeFilter:["class"]});
- handle.onclick=()=>panel.classList.toggle("fold");
- let start;
- handle.onpointerdown=e=>{start=e.clientY;handle.setPointerCapture(e.pointerId)};
+ let start,drag=false;
+ handle.onclick=e=>{if(!drag||!e.detail)sheet((stage()+1)%3);drag=false};
+ handle.onpointerdown=e=>{start=e.clientY;drag=false;handle.setPointerCapture(e.pointerId)};
  handle.onpointerup=e=>{
-   if(Math.abs(e.clientY-start)>22){
-     panel.classList.toggle("fold",e.clientY>start);
-     handle.onclick=null;setTimeout(()=>handle.onclick=()=>panel.classList.toggle("fold"),100);
-   }
+   drag=Math.abs(e.clientY-start)>22;
+   if(drag)sheet(Math.max(0,Math.min(2,stage()+Math.sign(start-e.clientY))));
  };
+ const minimize=()=>{if(mobile()&&stage())sheet(0)};
+ document.addEventListener("pointermove",e=>{if(e.buttons&&e.target.matches("canvas"))minimize()});
+ document.addEventListener("wheel",e=>{if(e.target.matches("canvas"))minimize()},{passive:true});
+ document.querySelector("nav").addEventListener("click",minimize);
+ label();
  const box=document.createElement("section");box.id="guide";
  box.innerHTML='<strong id="phase"></strong><div id="chapter"></div>';
  document.body.append(box);

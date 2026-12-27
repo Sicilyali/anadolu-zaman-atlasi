@@ -1,6 +1,7 @@
-import {dashboard} from "./src/deltas.js?v=17";
-import {evidence} from "./src/ephesus.js?v=17";
-import { landscape } from "./src/landscape.js?v=17";
+import {workspace,captions} from "./src/workspace.js?v=18";
+import {dashboard} from "./src/deltas.js?v=18";
+import {evidence} from "./src/ephesus.js?v=18";
+import { landscape } from "./src/landscape.js?v=18";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
@@ -134,7 +135,7 @@ export async function research(api) {
   };
   const unzip = async (s) =>
     new Response(
-      new Blob([Uint8Array.from(atob(s), (a) => a.charCodeAt(0))])
+      new Blob([api.bytes64(s)])
         .stream()
         .pipeThrough(new DecompressionStream("gzip")),
     ).json();
@@ -159,7 +160,7 @@ export async function research(api) {
     relief = new Image(),
     dem = new Image();
   for (let key of new Set(Object.values(keys)))
-    pa[key] = path(await unzip(areas[key]));
+    pa[key] = api.boundary(key,await unzip(areas[key]));
   relief.src = images[3];
   dem.src = images[2];
   await Promise.all([dem.decode(), relief.decode()]);
@@ -223,6 +224,11 @@ export async function research(api) {
     1939,
     2026,
   ];
+  for(const option of $("jump").options){
+    if(!option.value)continue;
+    const year=years[+option.value];
+    notes[year]??=[captions[year],option.textContent.split(" · ").slice(1).join(" · ")];
+  }
   if (![0, 1, 2].includes(m)) m = 0;
   if (!years.includes(y)) y = 1453;
   if (!keys[b] || b > 1922) b = 1699;
@@ -275,6 +281,14 @@ export async function research(api) {
       $(id).selectedIndex = i;
     };
   function ui() {
+    if(delta.open||logs.open)space="research";
+    else if(enabled[8]&&space!=="research")space="landscape";
+    else if((enabled[6]||enabled[7])&&!enabled[8]&&space!=="research")space="networks";
+    spaces.render(space);
+    api.politics((enabled[8]||space==="networks"));
+    $("tools").hidden=!tr;
+    open=true;
+
     const translations={"Dönüm noktasına git":"Go to key date","Önceki yıl":"Previous year","Sonraki yıl":"Next year","Osmanlı yılı, 1299 ile 1922 arasında":"Ottoman year, 1299 to 1922","Kuzeyi üste getir":"Reset north","Yaklaş":"Zoom in","Uzaklaş":"Zoom out","Sola döndür":"Rotate left","Sağa döndür":"Rotate right","Düz ve eğik görünüm":"Switch flat and tilted views","Başlangıç görünümü":"Reset view","Bölge geçmişi":"Regional history","Devlet veya merkez ara":"Find polity or centre","Zamanı oynat / duraklat":"Play or pause","Önceki sınır değişimi":"Previous boundary change","Tarih kesiti":"Time slice","Sonraki sınır değişimi":"Next boundary change"};
     for(const attr of ["title","aria-label","placeholder"])for(const node of document.querySelectorAll("["+attr+"]")){
       const key="data-original-"+attr, original=node.getAttribute(key)||node.getAttribute(attr);
@@ -292,6 +306,11 @@ export async function research(api) {
         "Anadolu’nun değişen siyasi coğrafyasını keşfet.",
       ),
     );
+    if(space!=="explore")put("sub",{
+      landscape:t("Coasts, terrain and harbours","Kıyılar, arazi ve limanlar"),
+      networks:t("Choose a network to visit its historical period.","Dönemine gitmek için bir yol ağı seç."),
+      research:t("Compare models and inspect sources.","Modelleri karşılaştır ve kaynakları incele.")
+    }[space]);
     opts(
       "mode",
       [
@@ -571,7 +590,7 @@ export async function research(api) {
         } else fill(land, white);
       }
     }
-    for (let r of ch[y] || [])
+    if(!enabled[8]&&space!=="networks")for (let r of ch[y] || [])
       if (r[6] !== "confirmed" && zones[r[0]])
         edge(path(zones[r[0]]), "yellow", [1, 2]);
     if (enabled[4] || enabled[5]) {
@@ -839,9 +858,7 @@ export async function research(api) {
     }
     if (ch[y] && y <= 1922)
       html +=
-        "<section><h3>" +
-        t("Regional records · Turkish", "Bölge kayıtları") +
-        "</h3>" +
+        (tr?"<section><h3>Bölge kayıtları</h3>":"<details><summary>Regional records · original Turkish sources</summary>") +
         ch[y]
           .map(
             (r) =>
@@ -853,7 +870,7 @@ export async function research(api) {
               "</p>",
           )
           .join("") +
-        "</section>";
+        (tr?"</section>":"</details>");
 
     $("studyInfo").innerHTML = html + '<section id="area"></section>';
     clearTimeout(delay);
@@ -923,6 +940,11 @@ export async function research(api) {
   $("mode").onchange = (e) => {
     stop();
     m = e.target.selectedIndex;
+    if(m!==2){
+      delta.set(false);logs.set(false);geo.terrain.set("");geo.story.close();
+      enabled=Array(9).fill(false);space="research";spaces.render(space);api.politics(false);
+      for(const input of $("layers").querySelectorAll("input"))input.checked=false;
+    }
     if (m !== 2 && (y < 1299 || y > 1922)) y = 1453;
     refresh();
   };
@@ -945,7 +967,10 @@ export async function research(api) {
       $("layers").querySelectorAll("input"),
       (r) => r.checked,
     );
-    if(!enabled[8])delta.set(false);
+    if(!enabled[8]){delta.set(false);logs.set(false);geo.terrain.set("")}
+    if(enabled[8]&&space==="explore")space="landscape";
+    if((enabled[6]||enabled[7])&&space==="explore")space="networks";
+    spaces.render(space);api.politics(enabled[8]||space==="networks");
     context();
     api.paint(false);
   };
@@ -994,8 +1019,9 @@ export async function research(api) {
     location.pathname +
     "?" +
     new URLSearchParams({
+      ...(geo.rivers.core?{bore:geo.rivers.core}:{}),
       lang: tr ? "tr" : "en",
-      lab: 1,
+      lab: 1,space,night:+spaces.night,
       y,
       b,
       m,
@@ -1005,7 +1031,7 @@ export async function research(api) {
       z: api.camera()[2],
       az: api.camera()[3],
       tilt: api.camera()[4],
-      ...(delta.open?{deltas:1,fromDelta:delta.base}:{}),...(logs.open?{logs:1}:{}),...geo.terrain.params(),mil:geo.mil, net:+geo.net, bands:+geo.bands, cores:+geo.rivers.showCores,
+      ...(delta.open?{deltas:1,fromDelta:delta.base,core:delta.code}:{}),...(logs.open?{logs:1,sample:logs.sample}:{}),...geo.terrain.params(),mil:geo.mil, net:+geo.net, bands:+geo.bands, cores:+geo.rivers.showCores,
       layers: enabled.map(Number).join(""),
       cut: $("split").value,
       ...(geo.story.site<0?{}:{story:geo.story.site?"milet":"efes",step:geo.story.step+1}),
@@ -1083,6 +1109,25 @@ export async function research(api) {
       .map((c) => c === "1");
   $("split").value = q.get("cut") || 50;
   if (pt && (!pt.every(Number.isFinite) || pt.length !== 2)) pt = null;
+  if(q.has("terrain")||q.has("story")||q.get("space")==="landscape")enabled[8]=true;
+  const spaces=workspace(t,q,name=>{
+    if(!name){api.paint(false);return}
+    stop();api.stop();open=true;space=name;m=2;pt=null;
+    delta.set(false);logs.set(false);geo.story.close();geo.terrain.set("");
+    $("geoPick").textContent="";
+    enabled=Array(9).fill(false);
+    if(name==="landscape")enabled[8]=true;
+    if(name==="networks"){if(y>=-27&&y<=395)enabled[6]=true;else if(y>=1201&&y<=1300)enabled[7]=true;}
+    if(name==="research"){delta.set(true);enabled[8]=true;geo.rivers.enableCores()}
+    ui();
+    if(name==="explore")api.place(34,39,32,0,.25);
+    if(name==="landscape"||name==="research")api.place(27.33,37.75,1.28,0,.18);
+    if(name==="networks")api.place(33,39,17,0,.16);
+    document.querySelector("aside").classList.remove("fold","tall");
+  });
+  let space=spaces.names.includes(q.get("space"))?q.get("space"):
+    enabled[8]?"landscape":enabled[6]||enabled[7]?"networks":m!==2?"research":"explore";
+  if(q.has("space"))open=true;
   const logs=evidence(t,fmt,link);
   const delta=dashboard(t,fmt,link,q);
   const geo = landscape({delta,ready:context,
@@ -1109,7 +1154,7 @@ export async function research(api) {
     if(![0,1].includes(i)||!Number.isInteger(n)||n<0||n>4)return;
     stop();api.stop();m=2;pt=null;
     enabled=Array.from({length:9},(_,j)=>j===8);
-    geo.terrain.set("");y=geo.story.view(i,n);
+    space="landscape";geo.terrain.set("");y=geo.story.view(i,n);
     ui();
     api.place(27.33,i?37.605:37.965,i ? (innerWidth<600 ? .46 : .64) : (innerWidth<600 ? .18 : .24),0,0);
   }
@@ -1151,7 +1196,7 @@ export async function research(api) {
     geo.story.close();
     const terrain=ev.target.dataset.terrain;
     geo.terrain.set(terrain||"");
-    if(terrain){
+    if(terrain){space="landscape";
       stop();api.stop();m=2;pt=null;
       enabled=Array.from({length:9},(_,j)=>j===8);
       $("geoPick").textContent="";ui();
@@ -1159,7 +1204,7 @@ export async function research(api) {
       return;
     }
     if (ev.target.dataset.focus == null) return;
-    let i = +ev.target.dataset.focus;
+    let i = +ev.target.dataset.focus;space=i<2?"landscape":"networks";
     stop();
     api.stop();
     m = 2;

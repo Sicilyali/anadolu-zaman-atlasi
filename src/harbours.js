@@ -163,20 +163,26 @@ export function waterways({ state, api, t, link, active, phase }) {
     if(el)el.outerHTML=inventory();
     api.draw();
   }
+  let requested=false,core=new URLSearchParams(location.search).get("bore");
+  function loadCores(){
+  if(requested||!showCores)return;
+  requested=true;
   fetch("./cores.geojson?v=16").then(r=>r.json()).then(data=>{
     cores=data.features;
-    reload();
+    reload();card(preview.find(p=>p.id===core));
   }).catch(()=>{failed=true;reload()});
+  }
   at("geoNote").addEventListener("change",ev=>{
     if(ev.target.id!=="cores")return;
-    showCores=ev.target.checked;
+    showCores=ev.target.checked;loadCores();if(!showCores)core=null;
     targets=[];
     reload();
   });
   function inventory(){
+    loadCores();
     const names=cores.filter(r=>!r.geometry).map(r=>r.properties.code).join(", ");
     return '<div id="inventory" style="margin-bottom:10px"><label><input type="checkbox" id="cores" '+(showCores?'checked':'')+'> '+t("Core inventory","Sondaj envanteri")+'</label>'+
-    (failed?t(" • load error"," • yüklenemedi"):!cores.length?" …":showCores?'<div class="row">'+cores.filter(r=>r.geometry).map(r=>'<button data-hydro="'+r.properties.code+'">'+(r.properties.estimated?'≈ ':'')+r.properties.code+'</button>').join("")+'</div><small>'+
+    (failed?t(" • load error"," • yüklenemedi"):showCores&&!cores.length?" …":showCores?'<div class="row">'+cores.filter(r=>r.geometry).map(r=>'<button data-hydro="'+r.properties.code+'">'+(r.properties.estimated?'≈ ':'')+r.properties.code+'</button>').join("")+'</div><small>'+
     t("White · published. Pink ≈ plan estimates at close zoom. All periods. Unlocated: ","Beyaz · yayımlanmış. Pembe ≈ yakından görünen plan tahmini. Tüm dönemler. Konum doğrulanmadı · ")+names+'</small><br><a href="./cores.geojson" download>GeoJSON ↓</a>':"")+'</div>';
   }
   function features() {
@@ -240,6 +246,7 @@ export function waterways({ state, api, t, link, active, phase }) {
   function card(item) {
     if (!item) return;
 
+    core=item.kind>=3?item.id:null;
     at("geoPick").innerHTML =
       "<b>" +
       item.name +
@@ -428,5 +435,5 @@ export function waterways({ state, api, t, link, active, phase }) {
     }
     g.restore();
   }
-  return { enableCores(){showCores=true}, inventory,get showCores(){return showCores}, ui, choose, click, paint, labels };
+  return {get core(){return showCores&&active(8)?core:null}, enableCores(){showCores=true;loadCores()}, inventory,get showCores(){return showCores}, ui, choose, click, paint, labels };
 }

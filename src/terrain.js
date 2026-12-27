@@ -1,3 +1,26 @@
+// Display copies only. Never pass DEM samples, core coordinates or analytical masks.
+export function feather(im,base=false){
+ const c=document.createElement("canvas"),w=c.width=im.width,h=c.height=im.height;
+ const g=c.getContext("2d");
+ g.drawImage(im,0,0);
+ if(base){
+   // Bring the regional hillshade into the atlas palette without modifying source imagery.
+   const img=g.getImageData(0,0,w,h),p=img.data;
+   for(let i=0;i<p.length;i+=4){
+     const sea=p[i+2]>p[i]+24;
+     const rgb=sea?[184,208,213]:p[i+1]>p[i]+4?[168,181,154]:p[i]<136?[184,173,152]:[233,227,213];
+     const ratio=sea?.86:.49;
+     for(let k=0;k<3;k++)p[i+k]=p[i+k]*(1-ratio)+rgb[k]*ratio;
+   }
+   g.putImageData(img,0,0);
+ }
+ g.globalCompositeOperation="destination-in";
+ for(const fade of [g.createLinearGradient(0,0,w,0),g.createLinearGradient(0,0,0,h)]){
+   for(const [x,a] of [[0,0],[.025,.15],[.065,.85],[.09,1],[.91,1],[.935,.85],[.975,.15],[1,0]])fade.addColorStop(x,"rgba(0,0,0,"+a+")");
+   g.fillStyle=fade;g.fillRect(0,0,w,h);
+ }
+ return c;
+}
 // Raster-derived terrain within the existing atlas mesh. See METHODS.md V15.
 export function relief(api,t,active,refresh){
   const q=new URLSearchParams(location.search),root=document.getElementById("geoNote");
@@ -38,7 +61,7 @@ export function relief(api,t,active,refresh){
       ]);
       const {data}=pixels(z),height=new Uint16Array(z.width*z.height);
       for(let i=0;i<height.length;i++)height[i]=(data[4*i]<<8)+data[4*i+1];
-      cache[id]={height,W:z.width,H:z.height,box:meta[id].box,shade,contour:ink(contour),north:north&&ink(north)};
+      cache[id]={height,W:z.width,H:z.height,box:meta[id].box,shade:feather(shade),contour:feather(ink(contour)),north:north&&feather(ink(north))};
     }catch{cache[id]={failed:true}}
     if(site===id&&enabled()){status();api.paint(false)}
   }
@@ -92,18 +115,15 @@ export function relief(api,t,active,refresh){
     if(!enabled()||!d?.height)return;
     const [l,b,r,n]=d.box;
     g.save();g.scale(1,-1);g.setLineDash([]);
+    if(document.body.classList.contains("night"))g.filter="brightness(62%)";
     g.drawImage(d.shade,l,-n,r-l,n-b);
     if(lines){
       g.drawImage(d.contour,l,-n,r-l,n-b);
       if(d.north&&api.camera()[2]<.09){
         const box=[27.27566,-37.53651,.00927,.00583];
-        g.save();g.beginPath();g.rect(...box);g.clip();
-        g.drawImage(d.shade,l,-n,r-l,n-b);
         g.drawImage(d.north,...box);
-        g.strokeStyle="#f7e1aa";g.lineWidth=3/S;g.strokeRect(...box);g.restore();
       }
     }
-    g.strokeStyle="#e6daa8";g.lineWidth=1.4/S;g.strokeRect(l,-n,r-l,n-b);
     g.restore();
   }
   function inspect(x,y){

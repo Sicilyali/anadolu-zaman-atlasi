@@ -24,6 +24,8 @@ export function evidence(t,fmt,link){
  el.id="ephLogs";
  document.getElementById("geo8").after(el);
  let open=new URLSearchParams(location.search).get("logs")==="1",selected=7,year;
+ const pick=new URLSearchParams(location.search).get("sample");
+ if(pick!==null&&dates[+pick]&&Number.isInteger(+pick))selected=+pick;
  const m=x=>x.toFixed(2).replace(".",t(".",","));
  const depth=z=>22+17*z;
  const period=(a,b)=>fmt(a)+" – "+fmt(b);
@@ -57,7 +59,7 @@ export function evidence(t,fmt,link){
     '<small>'+t("Yellow dots include the selected year. Red ring marks the selected sample.","Sarı noktaların yaş aralığı seçili yılı içerir. Kırmızı halka seçili örnektir.")+'</small>'+
     '<select id="sample16" style="width:100%;margin:6px 0" aria-label="'+t("Sample","Örnek")+'">'+dates.map(([c,d,start,end],i)=>'<option value="'+i+'" '+(i===selected?"selected":"")+'>Eph '+c+' · '+m(d)+' m · '+period(start,end)+'</option>').join("")+'</select>'+
     '<div style="color:#ffdb91">'+lab+' · '+t(...names[log[2][j]])+' · '+period(a,b)+' (2σ)</div>'+
-    '<p>'+t("Eph 244 falls in the model canal. Eph 276 lies about 90 m from the nearest water pixel in the 395 CE model. Sample ages do not date the shoreline.","MS 395 modelinde Eph 244 kanala denk geliyor. Eph 276 en yakın su hücresinden yaklaşık 90 m uzakta. Örnek yaşı kıyının tarihini vermez.")+'</p>'+
+    '<p>'+t("Eph 244 falls in the model canal. Eph 276 lies about 90 m from the nearest water pixel in the 200 CE model displayed at 395 CE. Sample ages do not date the shoreline.","MS 395’te gösterilen MS 200 modelinde Eph 244 kanala denk geliyor. Eph 276 en yakın su hücresinden yaklaşık 90 m uzakta. Örnek yaşı kıyının tarihini vermez.")+'</p>'+
     '<div class="row"><button data-center="1">'+t("See both cores","İki sondajı gör")+'</button><button data-csv="1">CSV ↓</button></div>'+
     link("Stock et al. · I / 4","https://doi.org/10.1002/esp.3914")+
     '<details><summary style="cursor:pointer;color:#8be8dc;padding:7px 0">'+t("Layers and geophysics","Tabakalar ve jeofizik")+'</summary>'+
@@ -72,5 +74,5 @@ export function evidence(t,fmt,link){
   if(e.target.dataset.age!=null){selected=+e.target.dataset.age;render(year)}
   if(e.target.dataset.center)document.querySelector("[data-logfocus]").click();
  };
- return {render,get open(){return open},set(v){open=v}};
+ return {render,get sample(){return selected},get open(){return open},set(v){open=v}};
 }
