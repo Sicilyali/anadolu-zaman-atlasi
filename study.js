@@ -1,7 +1,7 @@
-import {workspace,captions} from "./src/workspace.js?v=18";
-import {dashboard} from "./src/deltas.js?v=18";
-import {evidence} from "./src/ephesus.js?v=18";
-import { landscape } from "./src/landscape.js?v=18";
+import {workspace,captions} from "./src/workspace.js?v=18.1";
+import {dashboard} from "./src/deltas.js?v=18.1";
+import {evidence} from "./src/ephesus.js?v=18.1";
+import { landscape } from "./src/landscape.js?v=18.1";
 export async function research(api) {
   const { atlasRows, geometry, IMAGES, EXTRA, CITYTEXT, ep, path } = api;
   const $ = (id) => document.getElementById(id),
@@ -133,13 +133,6 @@ export async function research(api) {
     ],
     1939: ["Hatay joined Turkey.", "Hatay Türkiye’ye katıldı."],
   };
-  const unzip = async (s) =>
-    new Response(
-      new Blob([api.bytes64(s)])
-        .stream()
-        .pipeThrough(new DecompressionStream("gzip")),
-    ).json();
-
   const [[keys, ch, , , zones], areas] = EXTRA,
     pa = {},
     names = Object.fromEntries(
@@ -160,7 +153,7 @@ export async function research(api) {
     relief = new Image(),
     dem = new Image();
   for (let key of new Set(Object.values(keys)))
-    pa[key] = api.boundary(key,await unzip(areas[key]));
+    pa[key] = api.boundary(key,areas[key]);
   relief.src = images[3];
   dem.src = images[2];
   await Promise.all([dem.decode(), relief.decode()]);

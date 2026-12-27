@@ -1,25 +1,47 @@
-// Display copies only. Never pass DEM samples, core coordinates or analytical masks.
-export function feather(im,base=false){
+// Only display images use the common land and sea palette. Elevations and
+// comparison masks never enter this operation.
+export const theme=()=>document.body.classList.contains("night")?"night":document.body.dataset.space;
+const oceans={night:[18,53,68],research:[202,214,218],day:[184,208,213]};
+export const ocean=()=>oceans[theme()]||oceans.day;
+export function feather(im,kind){
  const c=document.createElement("canvas"),w=c.width=im.width,h=c.height=im.height;
  const g=c.getContext("2d");
  g.drawImage(im,0,0);
- if(base){
-   // Bring the regional hillshade into the atlas palette without modifying source imagery.
-   const img=g.getImageData(0,0,w,h),p=img.data;
+ if(kind){
+   const img=g.getImageData(0,0,w,h),p=img.data,water=ocean();
+   const local=kind==="local",night=theme()==="night";
+   const low=night?[63,86,79]:[168,181,154],high=night?[114,112,94]:[184,173,152];
    for(let i=0;i<p.length;i+=4){
-     const sea=p[i+2]>p[i]+24;
-     const rgb=sea?[184,208,213]:p[i+1]>p[i]+4?[168,181,154]:p[i]<136?[184,173,152]:[233,227,213];
-     const ratio=sea?.86:.49;
-     for(let k=0;k<3;k++)p[i+k]=p[i+k]*(1-ratio)+rgb[k]*ratio;
+     // Recognise the rendered water tint, not a hydrological classification.
+     const blue=Math.max(0,Math.min(1,(p[i+2]-p[i]-15)/42));
+     const light=.25*p[i]+.65*p[i+1]+.10*p[i+2];
+     const slope=Math.max(0,Math.min(1,(p[i]-p[i+1]+20)/32));
+     const relief=(light-(local?179:90)-slope*(local?6:45))*(night?.55:.72);
+     for(let k=0;k<3;k++){
+       const land=low[k]+(high[k]-low[k])*slope+relief;
+       p[i+k]=land+(water[k]-land)*blue;
+     }
    }
    g.putImageData(img,0,0);
  }
+ // Smoothstep, with zero derivative at the inner and outer edges.
  g.globalCompositeOperation="destination-in";
+ const margin=kind==="regional"?.22:.135;
  for(const fade of [g.createLinearGradient(0,0,w,0),g.createLinearGradient(0,0,0,h)]){
-   for(const [x,a] of [[0,0],[.025,.15],[.065,.85],[.09,1],[.91,1],[.935,.85],[.975,.15],[1,0]])fade.addColorStop(x,"rgba(0,0,0,"+a+")");
+   for(let i=0;i<=24;i++){
+     const x=i/24,a=x*x*(3-2*x),color="rgba(0,0,0,"+a+")";
+     fade.addColorStop(margin*x,color);fade.addColorStop(1-margin*x,color);
+   }
    g.fillStyle=fade;g.fillRect(0,0,w,h);
  }
  return c;
+}
+export function display(im,kind){
+ let style,copy;
+ return ()=>{
+   if(!copy||style!==theme()){style=theme();copy=feather(im,kind)}
+   return copy;
+ };
 }
 // Raster-derived terrain within the existing atlas mesh. See METHODS.md V15.
 export function relief(api,t,active,refresh){
@@ -61,7 +83,7 @@ export function relief(api,t,active,refresh){
       ]);
       const {data}=pixels(z),height=new Uint16Array(z.width*z.height);
       for(let i=0;i<height.length;i++)height[i]=(data[4*i]<<8)+data[4*i+1];
-      cache[id]={height,W:z.width,H:z.height,box:meta[id].box,shade:feather(shade),contour:feather(ink(contour)),north:north&&feather(ink(north))};
+      cache[id]={height,W:z.width,H:z.height,box:meta[id].box,shade:display(shade,"local"),contour:feather(ink(contour)),north:north&&feather(ink(north))};
     }catch{cache[id]={failed:true}}
     if(site===id&&enabled()){status();api.paint(false)}
   }
@@ -115,8 +137,8 @@ export function relief(api,t,active,refresh){
     if(!enabled()||!d?.height)return;
     const [l,b,r,n]=d.box;
     g.save();g.scale(1,-1);g.setLineDash([]);
-    if(document.body.classList.contains("night"))g.filter="brightness(62%)";
-    g.drawImage(d.shade,l,-n,r-l,n-b);
+
+    g.drawImage(d.shade(),l,-n,r-l,n-b);
     if(lines){
       g.drawImage(d.contour,l,-n,r-l,n-b);
       if(d.north&&api.camera()[2]<.09){

@@ -1,25 +1,10 @@
+import {loadAtlas} from "./assets.js?v=18.1";
 import * as T from "./three.js";
-import { research } from "../study.js?v=18";
+import { research } from "../study.js?v=18.1";
 let lab, second, secondTex;
 const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
-const bytes64=s=>Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await (async () => {
-  const res = await fetch("./atlas-data.txt");
-  if (!res.ok) throw Error(res.status);
-  const raw = (await res.text())
-    .split("const PHYSICAL=")[1]
-    .split("</script>")[0];
-  let keys = ["PHYSICAL", "GLOBAL", "CITYTEXT", "EXTRA", "DATA", "IMAGES"],
-    data = {},
-    offset = 0;
-  keys.forEach((n, i) => {
-    let j = i === 5 ? raw.length : raw.indexOf("," + keys[i + 1] + "=", offset);
-    data[n] = JSON.parse(raw.slice(offset, j));
-    offset = j + (keys[i + 1]?.length || 0) + 2;
-  });
-  return data;
-})().catch((e) => {
+const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await loadAtlas().catch((e) => {
   document.getElementById("state").textContent =
     "Veri yüklenemedi / Reload · " + e.message;
   throw e;
@@ -319,10 +304,7 @@ async function prepare(i) {
     key = timeMap[y],
     c = cityOf(y);
   if (!cache.has(key)) {
-    let raw = bytes64(areaData[key]);
-    let pp = await new Response(
-      new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),
-    ).json();
+    const pp=areaData[key];
     cache.set(key, feature([c, 1, pp]));
   }
   let [n, color, city, x, y0, info] = dict[c];
@@ -449,18 +431,8 @@ const center = (name, y, c, x, v) => {
     return use("Maraş", 36.92, 37.58);
   return [c, x, v];
 };
-async function readWorld() {
-  for (let j = 0; j < GLOBAL.length; j += 4) {
-    const blocks = await Promise.all(
-      GLOBAL.slice(j, j + 4).map(async (raw,index) => {
-        GLOBAL[j+index]=null;
-        let b = bytes64(raw);
-        return new Response(
-          new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")),
-        ).json();
-      }),
-    );
-    for (let row of blocks.flat()) {
+function readWorld() {
+  for (const row of GLOBAL) {
       let [name, f, t, wiki, q, size, bounds, lx, ly, rings] = row;
       if (name.startsWith("(")) continue;
       let [x0, y0, x1, y1] = bounds;
@@ -477,12 +449,8 @@ async function readWorld() {
         y1,
         lx,
         ly,
-        rings: rings.map((a) => Int32Array.from(a)),
+        rings,
       });
-    }
-    el("state").textContent =
-      (englishBoot?"Historical layers · ":"Tarihî katmanlar · ") +
-      Math.min(100, Math.round(((j + 4) * 100) / GLOBAL.length))+"%";
   }
   GLOBAL.length = 0;
 }
@@ -2073,19 +2041,20 @@ async function init() {
         new Promise((r) => {
           let a = new Image();
           a.onload = () => r(a);
+          a.onerror=()=>{el("state").textContent=englishBoot?"Terrain image unavailable. Reload.":"Arazi görseli yüklenemedi. Yenileyin.";};
           a.src = src;
         }),
     ),
   );
   heights = [makeHeight(imgs[0]), makeHeight(imgs[2])];
   resize();
-  await readWorld();
+  readWorld();
   await prepare(toIndex(1453));
   incorporate(toIndex(1453));
   idx = toIndex(1453);
   prevIdx = idx;
   lab = await research({
-    bytes64,politics,atlasRows,
+    politics,atlasRows,
     // Reuse the path compiled by the research view across all years with this key.
     boundary(key,rings){
       if(!rings.length)return path(rings);

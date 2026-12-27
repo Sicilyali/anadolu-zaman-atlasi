@@ -1,7 +1,7 @@
-import {transitions} from "./deltas.js?v=18";
-import {relief,feather} from "./terrain.js?v=18";
-import {guide} from "./guide.js?v=18";
-import { waterways } from "./harbours.js?v=18";
+import {transitions} from "./deltas.js?v=18.1";
+import {relief,display,ocean,theme} from "./terrain.js?v=18.1";
+import {guide} from "./guide.js?v=18.1";
+import { waterways } from "./harbours.js?v=18.1";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
 
@@ -378,7 +378,7 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
   ].map(([name, ...box]) => {
     const im = new Image(),entry=[null,...box];
     im.onload = () => {
-      entry[0]=feather(im,true);if (state().enabled[8]) api.paint(false);
+      entry[0]=display(im,"regional");if (state().enabled[8]) api.paint(false);
     };
     entry.load=()=>{if(!im.src)im.src="./"+name+"-base.webp"};return entry;
   });
@@ -466,16 +466,16 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       if (!W) return false;
       let f = stage(list, y),
         next = f ? list.indexOf(f) : list.length;
-      const dark=document.body.classList.contains("night");
+      const dark=theme();
       if (next === index&&night===dark) return true;
       night=dark;
       index = next;
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(im, 0, index * H, W, H, 0, 0, W, H);
       alpha = ctx.getImageData(0, 0, W, H).data;
-      if(!night){
+      {
         ctx.globalCompositeOperation="source-in";
-        ctx.fillStyle="#a4c4ce";
+        ctx.fillStyle="rgb("+ocean().join(",")+")";
         ctx.fillRect(0,0,W,H);
       }
       let edge = ctx.createLinearGradient(0, 0, W, 0);
@@ -718,9 +718,9 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       g.save();
       g.scale(1, -1);
       for(const back of backs)back.load();
-      if(document.body.classList.contains("night"))g.filter="brightness(45%) saturate(85%)";
+
       for (let [im, x, y, w, h] of backs)
-        if (im) g.drawImage(im, x, -y, w, h);
+        if (im) g.drawImage(im(), x, -y, w, h);
       g.restore();
     }
     if(terrain.enabled())terrain.paint(g,S);

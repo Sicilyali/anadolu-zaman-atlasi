@@ -1,8 +1,8 @@
-# Anatolia Through Time · V18 · review branch · one 3D atlas
+# Anatolia Through Time · V18.1 · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
-1. The integrated analysis panel reads the embedded JSON of v5 without executing the archived scripts. Serve both files over HTTP. The same camera and terrain support both workflows. English controls coexist with original Turkish regional records and place names.
+1. The integrated analysis panel reads the losslessly repacked data without executing archived scripts. Serve both files over HTTP. The same camera and terrain support both workflows. English controls coexist with original Turkish regional records and place names.
 2. One-year comparison shows Ottoman-labelled Cliopatria polygons whose interval includes the selected year versus the last available year-end Padişahlar Atlası reconstruction. Two-date mode uses the latter twice, with the political background fixed at A. The effective PA years appear in order. These are different models, not independently verified equivalent definitions of control. Projected coastlines, dependency rules, generalisation and event dates affect the comparison. White indicates an unavailable whole layer. Grey land means no drawn polity. Neither implies empty land. Local absence within a polygon dataset cannot be separated from missing observations. Approximate edges are dashed. Yellow dots follow PA regions with disputed or offset event dates for the selected year, not measured positional errors.
 3. Area is a 0.05 degree raster estimate over 5–75 E, 10–55 N using cell area weighted by cosine of latitude, rounded to 100 km². Turnover counts occupancy flips at 0.1 degrees over distinct PA snapshots. No interpolation. Point histories count changes in matched label sets across sampled dates through 1922, excluding unmatched pairs. Names, overlaps and sparse sampling prevent inference of actual regime counts. Modern countries use Natural Earth. Asterisks indicate v5 editorial approximations, including the early Hittite core and republican transition. The 1923 frame excludes the overlapping Ottoman label. The modern frame is a dataset snapshot.
 4. Ten approximate place markers and two battle vicinities are illustrative. Links supply context, not surveyed coordinates. Distances are local planar estimates. Mapzen-derived modern elevations are sampled at 20 m quantisation, not archaeological strata. The six short tours use discrete dates and camera motion only. Source links and licences in README apply. Point CSV uses the last column for PA inclusion. Without a point, CSV lists the political background. Use the citation download alongside dataset DOIs.
@@ -203,9 +203,9 @@ The comparison uses complete regional sea masks before display fading, excluding
 
 ## V18 · Presentation and reproducibility / Görüntüleme ve doğrulama
 
-The atlas uses the V17 source files unchanged. In the comparison engine a cell is wet **only when alpha > 127**. The two booleans are compared, so a change from 128 to 255 cannot count as new water. Results cover the entire rectangular model grid, including stable areas. Grid area uses spherical row weights. Cell sizes are approximate east–west and north–south distances at the midpoint, not survey precision. Do not compare rates across models with different dates, extents or cell sizes.
+The atlas retains the V17 measurements and analytical masks. In the comparison engine a cell is wet **only when alpha > 127**. The two booleans are compared, so a change from 128 to 255 cannot count as new water. Results cover the entire rectangular model grid, including stable areas. Grid area uses spherical row weights. Cell sizes are approximate east–west and north–south distances at the midpoint, not survey precision. Do not compare rates across models with different dates, extents or cell sizes.
 
-The display fades the outer 9% of regional backdrops, relief images and contour images along each axis. The comparison engine reads the original PNGs. Display tint, edge fading and night mode never enter elevation or spatial calculations. Palette colours are illustrative and do not classify vegetation. No new layers or historical observations were added.
+Smoothstep fades cover 22% at each edge of the regional background and 13.5% of each local relief or contour edge. All views use a shared water tint for the background and the visible shoreline model. The terrain palette normalises source imagery while retaining local shading. The comparison engine reads the original PNGs. Display tint, edge fading and night mode never enter elevation or spatial calculations. Palette colours are illustrative and do not classify vegetation. No new layers or historical observations were added.
 
 Karşılaştırmada seçilen sondaj kodu `core`, Efes kesitinde örnek sırası `sample`, harita envanterinde sondaj kimliği `bore` alanında paylaşılır. MIL 231 için yalnızca nitel açıklama vardır. MIL 194 ve 233 grafiğinde çerçeve seçilen kaydı gösterir. Kaynak dilindeki Türkçe bölge kayıtları İngilizce arayüzde ayrı, kapalı bir bölümdedir.
 
@@ -214,3 +214,17 @@ Karşılaştırmada seçilen sondaj kodu `core`, Efes kesitinde örnek sırası 
 1. Check out V17 at `8a59a0e` separately. Run `node scripts/check_v18.mjs /path/to/v17` with Python and Pillow available. It compares the signed phase pairs in both directions and identical dates. Run `python scripts/check_deltas.py` and `python scripts/check_channels.py` with NumPy and Pillow.
 2. Serve V17 and this branch over HTTP on ports 8767 and 8768 respectively. Run `CHROMIUM=/path/to/chromium python scripts/review18.py` using Playwright. Set ATLAS_REPORT to an existing output directory for screenshots.
 3. METRIC values are version, viewport width, loading indicator removal in ms, resource body bytes excluding the HTML document, document width and post-GC JS heap bytes. These are local browser observations. GPU memory and real network latency are outside this test.
+
+## V18.1 · Lossless assets / Kayıpsız veri paketi
+
+`assets18/` replaces the 18,828,228-byte HTML archive. The four embedded images retain their original bytes. Gzip-compressed JSON stores base records, global records and Ottoman boundaries separately. Identical rings share references. Global deltas retain their original integers. PA coordinates use signed differences of integers scaled by 100,000. The packer rejects coordinates that would change during this conversion. No smoothing or simplification is applied to analytical geometry.
+
+Rebuild from the repository root with Python 3 and Node 20+.
+
+```sh
+git show 55ce2a4:atlas-data.txt > /tmp/atlas-original.txt
+python scripts/pack18.py /tmp/atlas-original.txt
+node scripts/check_pack.mjs /tmp/atlas-original.txt
+```
+
+The check expands the assets using the application loader and compares every reconstructed record, coordinate and image to the archive. Serve the .bin files as ordinary binary assets. Their internal gzip stream is decoded in JavaScript. Keep all seven files and the application at the same revision.

@@ -1,8 +1,6 @@
 # Anadolu Zaman Atlası
 
-**V18 inceleme dalı** · Bu dalda canlı sürüm değiştirilmedi. Aşağıdaki GitHub Pages bağlantısı V17 yayınına gider. V18 için bu dalı indirip kök dizinde `python -m http.server 8000` çalıştırın ve `http://localhost:8000/?lang=tr&lab=1&deltas=1&y=395&layers=000000001&x=27.33&v=37.75&z=1.28&tilt=0.18` adresini açın.
-
-[V17 · Efes ve Milet deltalarını karşılaştır](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr&layers=000000001&deltas=1&cores=1&y=395&x=27.33&v=37.75&z=1.28&tilt=0.18)
+[V18.1 · Efes ve Milet deltalarını karşılaştır](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr&layers=000000001&deltas=1&cores=1&y=395&x=27.33&v=37.75&z=1.28&tilt=0.18)
 
 Hitit döneminden günümüze uzanan etkileşimli 3B tarih atlası. Osmanlı dönemi için 1299–1922 arasındaki her yıl seçilebilir. Aynı görünümde diğer devletler kendi tarih aralıklarına göre çizilir.
 
@@ -34,7 +32,7 @@ Yaklaşık tarihî coğrafya görselleştirmesidir. Sınır çizimleri, günüm�
 
 **Analiz / Research** ile aynı kamera ve tarih üzerinde çalışın. İki kaynak veya iki tarih seçin. Renkleri ve taramaları görmek için Farkları göster düğmesine basın. Siyasi atlas modunda değişim yoğunluğu açılabilir. İnceleme modunda haritaya tıklamak bir nokta seçer. Atlas bilgilerine dönünce devlet ve sınır seçimi yeniden etkin olur.
 
-`atlas-data.txt` önceki tek dosya sürümünün veri arşividir. JS çalıştırılmadan yalnızca JSON alanları okunur. `src/atlas.js` ana uygulama, `study.js` analiz modülüdür. `src/three.js` Three.js 0.186.0 sürümünden esbuild ile üretilmiştir. Eski research.html adresi aynı uygulamaya yönlendirir.
+V18.1 verileri `assets18/` altında saklanır. Tekrarlanan halkalar ortak dizinlerde tutulur. Eski arşiv Git geçmişindeki `55ce2a4:atlas-data.txt` yolundan alınabilir. Yeniden oluşturma ve karşılaştırma için [yöntem belgesine](METHODS.md) bakın. `src/atlas.js` ana uygulama, `study.js` analiz modülüdür. `src/three.js` Three.js 0.186.0 sürümünden esbuild ile üretilmiştir. Eski research.html adresi aynı uygulamaya yönlendirir.
 
 ## V9 · Delta gelişimi ve dönem yolları
 
