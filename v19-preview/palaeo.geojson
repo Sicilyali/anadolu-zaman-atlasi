@@ -1,0 +1,135 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Ephesus basin",
+        "source": "10.1002/esp.3914 Fig 2a",
+        "phase": "Roman",
+        "interpretation": "approximate guide, not a survey"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            27.328603,
+            37.945105
+          ],
+          [
+            27.330277,
+            37.946096
+          ],
+          [
+            27.333333,
+            37.945921
+          ],
+          [
+            27.334862,
+            37.945163
+          ],
+          [
+            27.334425,
+            37.943415
+          ],
+          [
+            27.331514,
+            37.943531
+          ],
+          [
+            27.32984,
+            37.943939
+          ],
+          [
+            27.328603,
+            37.945105
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Ephesus access",
+        "source": "10.1002/esp.3914 Fig 2a",
+        "phase": "Roman",
+        "interpretation": "approximate guide, not a survey"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            27.331732,
+            37.944755
+          ],
+          [
+            27.328821,
+            37.944988
+          ],
+          [
+            27.323726,
+            37.947145
+          ],
+          [
+            27.317758,
+            37.949068
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Latmian delta sector",
+        "source": "10.11588/propylaeum.905.c11770 Fig 1",
+        "phase": "ca 300 CE",
+        "interpretation": "approximate guide, not a survey"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            27.281494,
+            37.547412
+          ],
+          [
+            27.284777,
+            37.557578
+          ],
+          [
+            27.293114,
+            37.568082
+          ],
+          [
+            27.3172,
+            37.577029
+          ],
+          [
+            27.329064,
+            37.570003
+          ],
+          [
+            27.323514,
+            37.562007
+          ],
+          [
+            27.340309,
+            37.569379
+          ],
+          [
+            27.342647,
+            37.559113
+          ],
+          [
+            27.34929,
+            37.570499
+          ],
+          [
+            27.369067,
+            37.558221
+          ]
+        ]
+      }
+    }
+  ]
+}
