@@ -1,7 +1,7 @@
-import {transitions} from "./deltas.js?v=18.1";
-import {relief,display,ocean,theme} from "./terrain.js?v=18.1";
-import {guide} from "./guide.js?v=18.1";
-import { waterways } from "./harbours.js?v=18.1";
+import {transitions} from "./deltas.js?v=19";
+import {relief,display,ocean,theme} from "./terrain.js?v=19";
+import {guide} from "./guide.js?v=19";
+import { waterways } from "./harbours.js?v=19";
 // Independent regional sketches of delta fronts. No interpolated annual geometry.
 // Only the delta-facing stretches are shown.
 
@@ -454,7 +454,7 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     im.onload = () => {
       W = canvas.width = im.width;
       H = canvas.height = im.height / (list.length + 1);
-      if(delta.open)ready();
+      ready();
       if (active(8)) api.paint(false);
     };
     function load(){
@@ -504,6 +504,16 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     }
     return {
       diff,load,
+      sample([lon,lat],year){
+        if(lon<x||lon>=x+w||lat>n||lat<=n-h||year<list[0][0])return null;
+        load();
+        if(!W)return null;
+        const phase=stage(list,year),k=phase?list.indexOf(phase):list.length;
+        const pixel=document.createElement("canvas");pixel.width=pixel.height=1;
+        const g=pixel.getContext("2d");
+        g.drawImage(im,Math.floor((lon-x)*W/w),k*H+Math.floor((n-lat)*H/h),1,1,0,0,1,1);
+        return {year:phase?.[0]??2026,water:g.getImageData(0,0,1,1).data[3]>127};
+      },
       render(g, y) {
         if(delta.open&&y<list[0][0])return;
         if (!select(y)) return;

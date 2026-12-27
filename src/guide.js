@@ -30,14 +30,25 @@ export function guide(api,t,fmt){
  box.innerHTML='<strong id="phase"></strong><div id="chapter"></div>';
  document.body.append(box);
  const phase=box.firstChild, card=box.lastChild;
- let site=-1,step=0,amount=85;
- const dates=[[-560,200,900,1517,200],[-560,395,1025,1517,395]];
+ let site=-1,step=0,amount=85,auto=false,timer;
+ function pause(){auto=false;clearTimeout(timer)}
+ function schedule(){
+   clearTimeout(timer);
+   if(auto&&step<4&&site>=0)timer=setTimeout(()=>card.querySelector('[data-step="1"]')?.click(),10000);
+ }
+ function toggle(){
+   auto=!auto;
+   const btn=card.querySelector('[data-auto]');
+   if(btn)btn.textContent=auto?t("Pause","Duraklat"):t("Play","Oynat");
+   schedule();
+ }
+ const dates=[[-560,200,395,900,200],[-560,395,1025,1517,395]];
  function view(i,n){
-   site=i;step=n;amount=85;return dates[i][n];
+   if(site!==i||n===4)pause();site=i;step=n;amount=85;schedule();return dates[i][n];
  }
  function render(y,active,titles){
    label();
-   if(!active||site>=0&&dates[site][step]!==y)site=-1;
+   if(!active||site>=0&&dates[site][step]!==y){site=-1;pause()}
    box.hidden=!active;
    card.hidden=site<0;
    if(!active)return;
@@ -50,14 +61,20 @@ export function guide(api,t,fmt){
     t("As the delta advanced, open water around Miletus narrowed.","Delta ilerledikçe Milet çevresindeki açık deniz alanı daraldı."),
     t("At Balat, river transport replaced direct access to the sea.","Balat’ta denize doğrudan erişimin yerini nehir ulaşımı aldı.")
    ]:[
-    t("The sacred cove connected the sanctuary area to the sea.","Kutsal koy, tapınak çevresini denize bağlıyordu."),
-    t("The Cayster carried sediment into the bay. A canal connected the Roman harbour to the sea.","Küçük Menderes koya alüvyon taşıdı. Roma limanı denize bir kanalla bağlanıyordu."),
-    t("The delta spread westward. Follow the shift towards Çanakgöl.","Delta batıya yayıldı. Liman faaliyetlerinin Çanakgöl yönüne kayışını izleyin."),
-    t("As access to the old basin declined, landing places shifted towards the river.","Eski limana ulaşım zorlaştıkça yükleme noktaları akarsuya yaklaştı.")
+    t("The coast reached towards the sanctuary of Artemis. The blue area is a model of the former bay.","Kıyı Artemis Tapınağı çevresine kadar sokuluyordu. Mavi alan eski koyun yaklaşık modelidir."),
+    t("The Roman harbour lay west of the city. A canal connected its shallow basin to the sea.","Roma limanı kentin batısındaydı. Sığlaşan havzayı denize bir kanal bağlıyordu."),
+    t("The Cayster carried sediment into the bay. Farming and deforestation increased erosion. As alluvium accumulated, the coast moved west.","Küçük Menderes koya tortu taşıdı. Tarım ve ormansızlaşma erozyonu artırdı. Alüvyon biriktikçe kıyı batıya ilerledi."),
+    t("Eph 244 · At 4.51 m below modern mean sea level, sample UGAMS 8223 dates to 256–402 cal CE. This dates the sample, not the shore.","Eph 244 · Güncel ortalama deniz seviyesinin 4,51 m altındaki UGAMS 8223 örneği kalibre MS 256–402 aralığına tarihlendi. Bu, örneğin yaşıdır. Kıyının kesin tarihi bilinmiyor.")
    ];
-   card.innerHTML='<p>'+(lines[step]||t("Fade in the satellite image over the model.","Uydu görüntüsünü modelin üzerine bindirin."))+'</p>'+
-    (step===4?'<label>Sentinel-2 · 30.07.2025 <input type=range min=0 max=100 value="'+amount+'"></label><small id="credit">Contains modified Copernicus Sentinel data 2025</small>':'')+
-    '<button data-step="-1" '+(!step?'disabled':'')+'>‹ '+t("Back","Geri")+'</button> '+(step+1)+' / 5 '+(step<4?'<button data-step="1">'+t("Next","İleri")+' ›</button> ':'')+'<button data-step="0">'+t("Exit","Kapat")+'</button>';
+   if(!site)[lines[2],lines[3]]=[lines[3],lines[2]];
+   const source=site?"https://tidsskrift.dk/pdia/article/download/24132/21170/55836":step===0?"https://whc.unesco.org/en/list/1018/":"https://doi.org/10.1002/esp.3914";
+   const creditName=site?"Herda et al.":step===0?"UNESCO":"Stock et al.";
+   if(!site&&step===2)lines[step]+=" "+t("The 200 CE model places Eph 276 on land, about 94 m from a wet cell.","MS 200 modeli Eph 276’yı karada, su hücresine yaklaşık 94 m uzakta gösterir.");
+   const quiz=site?t("What narrowed the gulf?","Körfez neden daraldı?"):t("Why is the port inland?","Liman neden karada kaldı?");
+   card.innerHTML='<div><button data-step="-1" '+(!step?'disabled':'')+'>‹ '+t("Back","Geri")+'</button> '+(step+1)+' / 5 '+(step<4?'<button data-step="1">'+t("Next","İleri")+' ›</button> <button data-auto="1">'+(auto?t("Pause","Duraklat"):t("Play","Oynat"))+'</button> ':'')+'<button data-step="0">'+t("Exit","Kapat")+'</button></div>'+
+     '<p>'+(lines[step]||t("Slide between the ancient model and the modern delta.","Antik kıyı modeliyle günümüzdeki deltayı sürgüyle karşılaştır."))+'</p>'+
+     '<small><a target="_blank" rel="noreferrer" href="'+source+'">'+creditName+' ↗</a> · <a target="_blank" rel="noreferrer" href="./METHODS.md">'+t("Model limits","Model sınırları")+'</a></small>'+
+     (step===4?'<label>Sentinel-2 · 30.07.2025 <input type=range min=0 max=100 value="'+amount+'"></label><small id="credit">Contains modified Copernicus Sentinel data 2025</small><details><summary>'+quiz+'</summary>'+t("River sediment accumulated and the delta advanced.","Akarsuyun biriktirdiği tortular deltayı denize doğru ilerletti.")+'</details><details><summary>'+t("Is the model an exact survey?","Model kesin ölçüm mü?")+'</summary>'+t("No. Each phase is an estimate.","Hayır. Her evre bir tahmindir.")+'</details>':'');
    if(step===4)card.querySelector("input").oninput=e=>{amount=+e.target.value;api.paint(false)};
  }
  const images=[];
@@ -82,5 +99,5 @@ export function guide(api,t,fmt){
    const im=images[site];
    if(im instanceof HTMLCanvasElement){g.save();g.scale(1,-1);g.globalAlpha=amount/100;g.drawImage(im,x,-n,w,h);g.restore()}
  }
- return {render,view,satellite,card,close:()=>site=-1,get site(){return site},get step(){return step}};
+ return {render,view,satellite,card,toggle,close:()=>{site=-1;pause()},get site(){return site},get step(){return step}};
 }

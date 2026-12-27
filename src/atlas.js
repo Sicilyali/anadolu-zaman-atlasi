@@ -1,6 +1,6 @@
-import {loadAtlas} from "./assets.js?v=18.1";
+import {loadAtlas} from "./assets.js?v=19";
 import * as T from "./three.js";
-import { research } from "../study.js?v=18.1";
+import { research } from "../study.js?v=19";
 let lab, second, secondTex;
 const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
@@ -926,9 +926,23 @@ function politics(value){
   muted=value;
   for(const [id,on] of [["borders",borders],["capitals",stars],["delta",highlight]])el(id).classList.toggle("on",on);
 }
+const paper=document.createElement("canvas");
+paper.width=paper.height=128;
+const fibre=paper.getContext("2d"),grain=fibre.createImageData(128,128);
+let seed=19;
+for(let i=0;i<grain.data.length;i+=4){
+ seed=(1664525*seed+1013904223)>>>0;
+ grain.data.set([98,65,27,seed%28],i);
+}
+fibre.putImageData(grain,0,0);
 function layer(side = 0) {
+  const design=document.body.dataset.design, safe=document.body.classList.contains("safe19");
+
   const night=dark(),space=document.body.dataset.space;
-  const tint=night?colors:pastel;
+  const choices=safe?["#90c2e7","#efba69","#a4d7c7","#e3adcc","#e0d999","#b4b3d9"]:
+    design==="B"?["#d5d8ca","#d9dccf","#dddfd2","#cdd4c8"]:
+    design==="C"?["#d3b989","#d8a88b","#acae87","#b9a492","#d6cd9d","#aab8a6"]:null;
+  const tint=night?colors:choices?colors.map((_,i)=>choices[i%choices.length]):pastel;
   const soil=night?"#46575a":space==="research"?"#e5e5df":space==="networks"?"#e5e3dc":"#E9E3D5";
 
   let { x, y, w, h } = box,
@@ -946,7 +960,7 @@ function layer(side = 0) {
     land = lands[span > 90 ? 1 : 0],
     p = a.width / w,
     q = a.height / h;
-  g.fillStyle = night?"#123544":space==="research"?"#cad6da":"#B8D0D5";
+  g.fillStyle = night?"#123544":space==="research"?"#cad6da":design==="B"?"#ccdcdc":design==="C"?"#b0c6be":"#B8D0D5";
   g.fillRect(0, 0, a.width, a.height);
   g.setTransform(p, 0, 0, -q, -x * p, y * q);
   g.lineJoin = "round";
@@ -1014,7 +1028,7 @@ function layer(side = 0) {
         }
       g.resetTransform();
     }
-    g.globalAlpha=night?1:space==="networks"?.19:space==="research"?.26:.53;
+    g.globalAlpha=night?1:design==="B"?.72:space==="networks"?.19:space==="research"?.26:.53;
     g.globalCompositeOperation = "multiply";
     g.drawImage(im, xx, yy, c * p, d * q);
     g.globalCompositeOperation = "overlay";
@@ -1023,11 +1037,15 @@ function layer(side = 0) {
     g.restore();
   }
   g.restore();
+  if(design==="C"&&!night){
+    g.save();g.resetTransform();g.fillStyle=g.createPattern(paper,"repeat");
+    g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
+  }
   if (borders) {
     for (let r of list) {
       if (r.alternate) continue;
       g.strokeStyle = night?"#ffe7aea5":"#776D60";
-      g.lineWidth = 0.8 / S;
+      g.lineWidth = (design==="B"?.6:.9) / S;
       g.stroke(r.p);
     }
     if (!lab?.compare() && ott(idx)) {
@@ -1248,6 +1266,7 @@ function labels(i, alpha, live) {
     ctx.font =
       (big ? "bold " : "600 ") + sz + "px " + (big ? "Georgia" : "system-ui");
     let w = ctx.measureText(t).width / 2;
+    if (used.length>=(small?7:19)*(span<12?2:1)*(document.body.dataset.design==="B"?.65:1)&&r!==chosen)return false;
     if (!ok(u, v, w, sz * 0.52)) return false;
     used.push([u, v, w, sz * 0.52]);
     ctx.lineWidth = 3.2;
