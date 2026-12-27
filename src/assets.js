@@ -14,6 +14,9 @@ export async function loadWorld(file="world"){
 export async function loadAtlas(short=false){
   const [base,rows,[refs,coords]]=await Promise.all([read('base'),
     short?loadWorld("world1453").catch(()=>loadWorld()):loadWorld(),read('pa')]);
+  return assembleAtlas(base,rows,[refs,coords]);
+}
+export function assembleAtlas(base,rows,[refs,coords]){
   for(const ring of coords){
     let x=0,y=0;
     for(let i=0;i<ring.length;i+=2){

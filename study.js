@@ -230,10 +230,10 @@ export async function research(api) {
     extra[a] = ep[i][3]
       .filter((r) => ["hit", "tur", "hat"].includes(r.id))
       .map((r) => ({ ...r, n: r.n + " *", f: a, h: a }));
-  let modern = ep.at(-1)[3].map((r) => ({ ...r, f: 2026, h: 2026 })),
+  let modern,
     world = (a) =>
       a === 2026
-        ? modern
+        ? (modern ??= ep.at(-1)[3].map(r=>({...r,f:2026,h:2026})))
         : worldRows()
             .filter(
               (r) =>

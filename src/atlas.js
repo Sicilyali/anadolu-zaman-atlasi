@@ -325,7 +325,7 @@ function eventAt(y) {
   return [String(y), h, desc, []];
 }
 const contexts = Object.fromEntries(
-  originals.slice(15, 25).map((e) => [e[0], e[3]]),
+  originals.slice(15, 25).map((e) => [e[0], e]),
 );
 epochs.splice(
   15,
@@ -356,7 +356,7 @@ async function prepare(i) {
       epochs[i][2];
   epochs[i][3] = [
     { ...cache.get(key), id: "dynasty", n, c: color, city, x, y: y0, info },
-    ...(contexts[y] || []),
+    ...(contexts[y]?.[3] || []),
   ];
 }
 
@@ -1678,7 +1678,7 @@ function regionList(y) {
   if (list.hidden) return;
   let rows = changes[y] || [],
     evs = events[y] || [];
-  let known = contexts[y];
+
   let intro = document.createElement("div");
   intro.className = "stamp";
   intro.textContent = reign(y) + " · Dünya katmanı açık";
