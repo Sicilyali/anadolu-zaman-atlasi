@@ -1,6 +1,6 @@
-import {atlasData} from "./start.js?v=19.2";
+import {atlasData,partial,loadWorld} from "./start.js?v=19.3";
 import * as T from "./three.js";
-import { research } from "../study.js?v=19.2";
+import { research } from "../study.js?v=19.3";
 let lab, second, secondTex;
 const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
@@ -467,12 +467,35 @@ const center = (name, y, c, x, v) => {
     return use("Maraş", 36.92, 37.58);
   return [c, x, v];
 };
-function readWorld() {
-  for (const row of GLOBAL) {
+let full=!partial, pendingWorld;
+function ensureWorld(){
+  if(full)return Promise.resolve(true);
+  if(!pendingWorld){
+    const note=document.createElement("div");
+    note.setAttribute("role","status");
+    note.id="worldProgress";
+    document.getElementById(note.id)?.remove();
+    note.textContent=englishBoot?"Loading other years…":"Diğer dönemler yükleniyor…";
+    document.body.append(note);
+    pendingWorld=loadWorld().then(data=>{
+      readWorld(data);full=true;note.remove();
+      return true;
+    }).catch(()=>{
+      pendingWorld=null;
+      note.textContent=englishBoot?"Other years unavailable. Try again.":"Diğer dönemler yüklenemedi. Tekrar deneyin.";
+      setTimeout(()=>note.remove(),5000);
+      return false;
+    });
+  }
+  return pendingWorld;
+}
+function readWorld(data=GLOBAL) {
+  const next=[];
+  for (const row of data) {
       let [name, f, t, wiki, q, size, bounds, lx, ly, rings] = row;
       if (name.startsWith("(")) continue;
       let [x0, y0, x1, y1] = bounds;
-      atlasRows.push({
+      next.push({
         name,
         f,
         t,
@@ -488,7 +511,9 @@ function readWorld() {
         rings,
       });
   }
-  GLOBAL.length = 0;
+  atlasRows.length=0;
+  for(const row of next)atlasRows.push(row);
+  data.length=0;
 }
 function geometry(r) {
   if (rowPaths.has(r)) return rowPaths.get(r);
@@ -727,6 +752,10 @@ function switchPanel(r) {
     a.rel = "noreferrer";
     a.textContent = "Veri yöntemi";
     panel.append(a);
+    if(!full){
+      ensureWorld().then(ok=>{if(ok&&chosen===r)switchPanel(r)});
+      return;
+    }
     let acts = atlasRows.filter(
       (t) => t.name === r.source && t.f <= 1922 && t.t >= 1299,
     );
@@ -1509,6 +1538,11 @@ async function update(i) {
   }
   el("siteinfo").textContent = "";
   let seq = ++ticket;
+  if(!full && i!==toIndex(1453)){
+    const ok=await ensureWorld();
+    if(seq!==ticket)return;
+    if(!ok){stop();lab?.halt();lab?.sync(idx);setTime();return}
+  }
   await prepare(i);
   if (seq !== ticket) return;
   incorporate(i);
@@ -2151,7 +2185,7 @@ async function init() {
   idx = toIndex(1453);
   prevIdx = idx;
   lab = await research({
-    politics,atlasRows,images:imgs,dem:heights[1],
+    politics,atlasRows,ensureWorld,worldReady:()=>full,images:imgs,dem:heights[1],
     focusTerrain(x,y,z,angle,pitch){
       cancelAnimationFrame(move);
       cancelAnimationFrame(pendingPaint);
@@ -2194,6 +2228,15 @@ async function init() {
   el("state").remove();
   await update(lab.initial);
   lab.restore();
+  if("serviceWorker" in navigator && isSecureContext){
+    requestAnimationFrame(()=>requestAnimationFrame(async()=>{
+      try{
+        await navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"});
+        const reg=await navigator.serviceWorker.ready;
+        reg.active?.postMessage({type:"seed",files:performance.getEntriesByType("resource").map(r=>r.name)});
+      }catch{} // Private browsing or disabled storage: the regular network path still works.
+    }));
+  }
 }
 on("dataExport", () => {
   let a = document.createElement("a");

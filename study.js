@@ -142,7 +142,9 @@ export async function research(api) {
         .split("\n")
         .map((l) => l.split("|").slice(0, 2)),
     );
-  const rows = atlasRows.map((r) => ({
+  let cachedRows;
+  const worldRows=()=>cachedRows?.length===atlasRows.length?cachedRows:
+    (cachedRows=atlasRows.map((r) => ({
     n: r.name,
     f: r.f,
     h: r.t,
@@ -150,7 +152,7 @@ export async function research(api) {
     get p() {
       return geometry(r);
     },
-  }));
+  })));
   const relief=api.images[3];
   // Compile a historical polygon only when a selected year needs it.
   for(const key of new Set(Object.values(keys))){
@@ -232,7 +234,7 @@ export async function research(api) {
     world = (a) =>
       a === 2026
         ? modern
-        : rows
+        : worldRows()
             .filter(
               (r) =>
                 r.f <= a &&
@@ -432,7 +434,7 @@ export async function research(api) {
   ];
   function context() {
     geo.ui();
-    local.render(space,pt,y,geo.seas,enabled[8]);
+    local.render(space,api.worldReady()?pt:null,y,geo.seas,enabled[8]);
     if(open){
       $("geo8").insertAdjacentHTML("beforeend",'<div class="row"><button data-logtoggle="1">'+(logs.open?t("Close profiles","Kesitleri kapat"):t("Ephesus · core profiles","Efes · sondaj kesitleri"))+'</button><button hidden data-logfocus="1"></button></div>');
       logs.render(y);delta.render(y,geo.seas);
@@ -679,6 +681,18 @@ export async function research(api) {
   }
   let historyKey;
   function refreshInfo() {
+    const waiting=pt && !api.worldReady();
+    $("csv").disabled=!!waiting;
+    if(waiting){
+      const selected=pt;
+      $("studyInfo").textContent=t("Loading point history…","Nokta geçmişi yükleniyor…");
+      api.ensureWorld().then(ok=>{
+        if(pt!==selected)return;
+        if(ok){refreshInfo();if(space==="explore")focusPilot()}
+        else $("studyInfo").textContent=t("History unavailable. Select again.","Geçmiş yüklenemedi. Yeniden seçin.");
+      });
+      return;
+    }
     context();
     if (!keys[y] || y > 1922) m = 2;
     $("mode").selectedIndex = m;
@@ -1147,7 +1161,7 @@ export async function research(api) {
     if(action==="story"){chapter(value,0);return}
     if(action==="swap"){local.other=y;go(years.indexOf(value));return}
     if(action==="visit"){visit(value);return}
-    local.render(space,pt,y,geo.seas,enabled[8]);
+    local.render(space,api.worldReady()?pt:null,y,geo.seas,enabled[8]);
   }});
   function focusPilot(){const pane=document.querySelector("aside");pane.scrollTop=Math.max(0,$("past19").offsetTop-(innerWidth<=850?88:54))}
   function visit(coords){

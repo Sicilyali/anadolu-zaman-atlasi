@@ -5,10 +5,15 @@ async function read(name){
   if(!response.ok)throw Error(name+' '+response.status);
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }
-export async function loadAtlas(){
-  const [base,[rows,rings],[refs,coords]]=await Promise.all(['base','world','pa'].map(read));
+export async function loadWorld(file="world"){
+  const [rows,rings]=await read(file);
   for(let i=0;i<rings.length;i++)rings[i]=Int32Array.from(rings[i]);
   for(const row of rows)row[9]=row[9].map(id=>rings[id]);
+  return rows;
+}
+export async function loadAtlas(short=false){
+  const [base,rows,[refs,coords]]=await Promise.all([read('base'),
+    short?loadWorld("world1453").catch(()=>loadWorld()):loadWorld(),read('pa')]);
   for(const ring of coords){
     let x=0,y=0;
     for(let i=0;i<ring.length;i+=2){
