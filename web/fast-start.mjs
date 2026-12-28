@@ -8,7 +8,7 @@ async function fetchWorld(file){
     const response=await fetch('./assets18/world.bin');
     if(!response.ok)throw Error('world '+response.status);
     const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const worker=new Worker('./src/geometry.js?v=20.7');
+    const worker=new Worker('./src/geometry.js?v=20.8');
     let timer;
     try{
       return await new Promise((resolve,reject)=>{
@@ -23,34 +23,21 @@ async function fetchWorld(file){
 import {terrain} from './tiles.mjs';
 import {regional} from './grid.mjs';
 const tiles=typeof document==='undefined'?null:terrain();
-// Use the HTML preload URLs; keep the old image path as a fallback.
-if(tiles){
-  tiles.local=['local.webp','3.jpeg'].map(async (file,i)=>{
-    const img=new Image();
-    img.src='./assets18/'+file;
-    try{
-      await img.decode();
-      if(i===0){
-        const c=document.createElement('canvas');
-        c.width=img.naturalWidth;c.height=img.naturalHeight;
-        const g=c.getContext('2d',{willReadFrequently:true});
-        g.drawImage(img,0,0);
-        tiles.localDEM=g.getImageData(0,0,c.width,c.height).data;
-      }
-      return img;
-    }catch{return null}
-  });
-}
+import {localTerrain} from './local.mjs';
 let outside;
 function loadOuter(box){
   if(regional(box))return null;
   return outside??=read('outer').catch(err=>{outside=null;throw err});
 }
-let targets,moreAreas;
+let targets,moreAreas,zoneTask;
+export function moreZones(){
+  if(!tiles)return null;
+  return zoneTask??=read('zones').catch(err=>{zoneTask=null;throw err});
+}
 
 export async function loadWorld(){
   if(!targets)return fetchWorld();
-  const [world,groups]=await Promise.all([fetchWorld(),read('epochs'),moreAreas?.()]);
+  const [world,groups]=await Promise.all([fetchWorld(),read('epochs'),moreAreas?.(),moreZones()]);
   for(const [i,label] of groups){
     if(targets[i]?.[0]!==label)throw Error('Atlas epoch mismatch');
   }
@@ -72,13 +59,17 @@ if(tiles && !q.has('x') && !q.has('story')){
   const W=innerWidth,H=innerHeight,small=W<=850||H<=580,k=.784,span=21;
   const frame=footprint({W,H,small,k,span,lng:35,lat:39,tilt:.48,az:0,
     CX:small?W*.48:W*.5+103,CY:small?H*.53:H*.47,S:mapScale(W,H,small,span,k)});
+  const allowed=[...q.keys()].every(k=>['lab','lang','y','style','v'].includes(k));
+  localTerrain(tiles,partial&&allowed&&regional(frame)&&mapScale(W,H,small,span,k)>=15?frame:null,small);
   tiles.need(frame)?.catch(()=>{}); // init will retry, using the actual camera.
 }
+if(tiles&&!tiles.local)localTerrain(tiles);
 const smallPA=partial&&Number(q.get('m'))!==1&&q.get('layers')?.[5]!=='1';
 export const atlasData=Promise.all([
   read(tiles?'region':'opening'),partial?fetchWorld('world1453').catch(()=>fetchWorld()):fetchWorld(),read(smallPA?'startpa':'pa'),
-  partial?null:read('epochs')
-]).then(([base,world,pa,groups])=>{
+  partial?null:read('epochs'),partial?null:moreZones()
+]).then(([base,world,pa,groups,zones])=>{
+  if(zones)Object.assign(base.EXTRA[0][4],zones);
   const epochs=base.DATA[0][1];
   if(partial)targets=epochs.map(e=>[e[0],e[3]]);
   else for(const [i,label,rows] of groups){
@@ -92,7 +83,7 @@ export const atlasData=Promise.all([
       Object.assign(data.EXTRA[1],all);
     }).catch(err=>{task=null;throw err});
   }
-  if(tiles)Object.assign(data,{tiles,loadOuter,moreAreas});
+  if(tiles)Object.assign(data,{tiles,moreZones:partial?moreZones:null,loadOuter,moreAreas});
   return data;
 });
 atlasData.catch(()=>{});

@@ -14,6 +14,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("exports", nargs=2, type=Path)
 parser.add_argument("--runs", type=int, default=6)
 parser.add_argument("--network", action="store_true")
+parser.add_argument("--width", type=int, choices=[390,1366], help="Run one viewport in a fresh browser")
 parser.add_argument("--software", action="store_true",help="Disable hardware GPU compositing in headless Chromium")
 parser.add_argument("--profile", action="store_true")
 parser.add_argument("--gzip",action="store_true",help="Serve compressed JS, CSS and HTML. Count the document too.")
@@ -42,7 +43,7 @@ def serve(directory):
     class Static(Handler):
         packed={}
     if args.gzip:
-        for path in ['index.html','src/map.js','src/early.js','src/three.js','src/v18.css','src/v19.css']:
+        for path in ['index.html','src/map.js','src/early.js','src/shade.js','src/three.js','src/v18.css','src/v19.css']:
             key='/' if path=='index.html' else '/'+path
             mime={'js':'text/javascript','css':'text/css','html':'text/html; charset=utf-8'}[path.split('.')[-1]]
             Static.packed[key]=(gzip.compress((directory/path).read_bytes(),9),mime)
@@ -64,7 +65,7 @@ gl.drawElements=function(...args){
 urls = list(map(serve,args.exports))
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader']+(['--disable-gpu'] if args.software else []))
-    for width in (390,1366):
+    for width in ([args.width] if args.width else [390,1366]):
         mobile = width == 390
         samples = [[],[]]
         repeats=[[],[]]

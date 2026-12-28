@@ -33,7 +33,7 @@ try{
     scene.add(mesh);
     gl.compile(scene,cam);
   }
-const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES, tiles, loadOuter, moreAreas } = await atlasData.catch((e) => {
+const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES, tiles, loadOuter, moreAreas, moreZones } = await atlasData.catch((e) => {
   document.getElementById("state").textContent =
     "Veri yüklenemedi / Reload · " + e.message;
   throw e;
@@ -137,7 +137,8 @@ const originals = epochs.slice(),
   book = {},
   years = Object.keys(changes).map(Number),
   cache = new Map();
-for (let [key, g] of Object.entries(zones)) {
+function indexZones(rows){
+for (let [key, g] of Object.entries(rows)) {
   let x0 = 180,
     x1 = -180,
     y0 = 90,
@@ -152,6 +153,18 @@ for (let [key, g] of Object.entries(zones)) {
       y1 = Math.max(y1, b);
     }
   book[key] = { get p(){const value=path(g);Object.defineProperty(this,"p",{value});return value}, x0, x1, y0, y1 };
+}
+}
+indexZones(zones);
+let zonesReady=!moreZones;
+async function restoreZones(){
+  if(zonesReady)return;
+  const rows=await moreZones();
+  if(!zonesReady){
+    Object.assign(zones,rows);
+    indexZones(rows);
+    zonesReady=true;
+  }
 }
 const stories = {
   1299: [
@@ -509,7 +522,7 @@ function ensureWorld(){
     document.getElementById(note.id)?.remove();
     note.textContent=englishBoot?"Loading other years…":"Diğer dönemler yükleniyor…";
     document.body.append(note);
-    pendingWorld=loadWorld().then(data=>{
+    pendingWorld=Promise.all([loadWorld(),restoreZones(),tiles?.ensureDEM()]).then(([data])=>{
       readWorld(data);full=true;note.remove();
       return true;
     }).catch(()=>{
@@ -911,6 +924,7 @@ function makeHeight(img) {
   c.drawImage(img, 0, 0);
   return c.getImageData(0, 0, img.width, img.height).data;
 }
+let waitingForHeight=false;
 function elevation(x, y) {
   if (x > 26.99 && x < 27.65 && y > 37.44 && y < 38.04 && lab?.water(x, y))
     return 0;
@@ -921,6 +935,15 @@ function elevation(x, y) {
   if (x > 23 && x < 47 && y > 32 && y < 46) {
     i = Math.round(((x - 23) / 24) * 1095);
     j = Math.round(((46 - y) / 14) * 819);
+    if(tiles&&!tiles.fullDEM&&!heights[1][4*(1096*j+i)+3]){
+      // A new marker outside the opening sample set must wait for the DEM.
+      if(!waitingForHeight){
+        waitingForHeight=true;
+        performance.mark('atlas-height-miss');
+        tiles.ensureDEM().then(()=>draw()).catch(tileError).finally(()=>{waitingForHeight=false});
+      }
+      return NaN;
+    }
     a = lerp(
       a,
       heights[1][4 * (1096 * j + i)] * 0.0023,
@@ -959,13 +982,14 @@ let generation=0,complete=!tiles,outerJob;
 function requirements(frame){
   if(!tiles)return null;
   const pixels=tiles.need(frame);
+  const local=!tiles.fullDEM&&!tiles.matches?.(frame)?tiles.ensureDEM():null;
   const outside=!complete&&loadOuter(frame);
   if(outside&&!outerJob){
     outerJob=outside.then(([f,c,labels])=>{
       fine=f;coarse=c;natural=physicalRows(labels);lands=landCache();complete=true;
     }).finally(()=>{outerJob=null});
   }
-  return pixels||outside?Promise.all([pixels,outerJob]):null;
+  return pixels||outside||local?Promise.all([pixels,outerJob,local]):null;
 }
 function rebuild(){
   clearTimeout(refresh);
@@ -1155,7 +1179,7 @@ function layer(side = 0) {
         g.stroke(path);
       }
     }
-    if (!lab?.compare() && ott(idx) && el("territory").value) {
+    if (!lab?.compare() && ott(idx) && book[el("territory").value]) {
       let r = book[el("territory").value];
       g.strokeStyle = "#071d2f";
       g.lineWidth = 4 / S;
@@ -1406,7 +1430,7 @@ function labels(i, alpha, live) {
     for (let r of list) {
       if (!r.city) continue;
       let [u, v] = project(r.x, r.y);
-      if (u < 0 || u > W || v < 0 || v > H) continue;
+      if (!Number.isFinite(v) || u < 0 || u > W || v < 0 || v > H) continue;
       if (
         (!small && u < W * 0.02 + 272) ||
         (u > W * 0.98 - 48 && v < 430) ||
@@ -1797,7 +1821,10 @@ function zoneOptions() {
     o.textContent = histories[k].name;
     el("territory").append(o);
   }
-  el("territory").onchange = () => {
+  el("territory").onchange = async () => {
+    if(!zonesReady){
+      try{await restoreZones()}catch{tileError();return}
+    }
     regionHistory();
     let k = el("territory").value;
     if (k) fit([book[k]]);
@@ -1980,6 +2007,7 @@ on("borders", () => {
 on("back", () => select(null));
 on("clear", () => (el("probe").hidden = true));
 function place(x, y, z, angle = 0, pitch = 0.35) {
+  if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   cancelAnimationFrame(move);
   clearTimeout(refresh);
   let start = performance.now(),
@@ -2041,6 +2069,7 @@ on("comp", () => place(lng, lat, span, 0, tilt));
 on("plus", () => place(lng, lat, span / 1.55, az, tilt));
 on("minus", () => place(lng, lat, span * 1.55, az, tilt));
 function changed() {
+  if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   lng = clamp(lng, -180, 180);
   lat = clamp(lat, -78, 78);
   scale();
@@ -2081,6 +2110,7 @@ let pointers = new Map(),
     );
 cv.onpointerdown = (e) => {
   if(!ready)return;
+  if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   clearTimeout(refresh);
   cancelAnimationFrame(move);
   cv.setPointerCapture(e.pointerId);
@@ -2110,9 +2140,12 @@ cv.onpointermove = (e) => {
   changed();
 };
 cv.onpointercancel = (e) => {pointers.delete(e.pointerId);settleCamera()};
-cv.onpointerup = (e) => {
+cv.onpointerup = async (e) => {
   pointers.delete(e.pointerId);settleCamera();
   if (moved >= 5 || e.button !== 0 || !ready) return;
+  if(tiles&&!tiles.fullDEM){
+    try{await tiles.ensureDEM()}catch{tileError();return}
+  }
   let x = e.clientX,
     y = e.clientY,
     [u, v] = where(x, y);
@@ -2158,6 +2191,9 @@ cv.onpointerup = (e) => {
     borders &&
     pick.isPointInPath(lands[0], u, v, "evenodd")
   ) {
+    if(!zonesReady){
+      try{await restoreZones()}catch{tileError();return}
+    }
     let k = Object.keys(histories).find((k) =>
       pick.isPointInPath(book[k].p, u, v, "evenodd"),
     );
@@ -2211,7 +2247,7 @@ async function init() {
         if(tiles && i<2)return i?tiles.image:null;
         if(tiles && i>=2){
           const decoded=await tiles.local?.[i-2];
-          if(decoded)return decoded;
+          if(decoded||i===2&&tiles.localDEM)return decoded;
         }
         if(tiles && i===2)src='./assets18/local.webp';
         return new Promise((r) => {

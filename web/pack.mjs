@@ -44,7 +44,14 @@ export function pack(dir,name){
   }
   const region=fine.filter(poly=>poly.some(overlaps)).map(poly=>poly.map(trim));
   const labels=physical.filter(([, , ,x,y,r])=>(x>=10&&x<=60&&y>=5&&y<=73)||r.some(overlaps)).map(([n,t,size,x,y,r])=>[n,t,size,x,y,r.map(trim)]);
-  writePack(dir,'region',{...original,DATA:[head,region,[]],PHYSICAL:labels});
+  const [meta,...other]=original.EXTRA;
+  const [,changes,,,zones]=meta;
+  const active=Object.fromEntries(changes[1453].map(([key])=>[key,zones[key]]));
+  const deferredZones=Object.fromEntries(Object.entries(zones).filter(([key])=>!(key in active)));
+  writePack(dir,'zones',deferredZones);
+  deepStrictEqual({...active,...deferredZones},zones);
+  writePack(dir,'region',{...original,DATA:[head,region,[]],PHYSICAL:labels,
+    EXTRA:[[...meta.slice(0,4),active],...other]});
   writePack(dir,'epochs',deferred);
   for(const [i,,rows] of deferred)epochs[i][3]=rows;
   deepStrictEqual(original,JSON.parse(gunzipSync(readFileSync(dir+'/base.bin'))));

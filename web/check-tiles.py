@@ -27,7 +27,10 @@ def run(browser,folder,width,new):
         page.wait_for_selector('#state',state='detached')
         first=capture()
         if new:
-            assert len(tiles())==6,tiles()
+            assert len(tiles())==1 and '.bin?' in tiles()[0],tiles()
+            assert not any('local.webp' in x or 'zones20' in x for x in requests),requests
+            assert page.evaluate("performance.getEntriesByName('atlas-opening-tile').length===3")
+            assert page.evaluate("performance.getEntriesByName('atlas-height-band').length===1")
             assert not any('outer20' in x or '/pa20.' in x for x in requests)
             page.wait_for_function("performance.getEntriesByName('atlas-texture-stored').length>0")
             requests.clear()
@@ -42,7 +45,7 @@ def run(browser,folder,width,new):
         if new:
             assert page.evaluate("performance.getEntriesByName('atlas-worker-tile').length>0")
             assert tiles() and any('outer20' in x for x in requests)
-            print(width,'initial 6, repeat 0, zoom out',len(tiles()),flush=True)
+            print(width,'initial 1, repeat 0, zoom out',len(tiles()),flush=True)
             page.eval_on_selector('#mode',"""s=>{s.selectedIndex=1;s.dispatchEvent(new Event('change'))}""")
             page.wait_for_function("document.querySelector('#other').hidden===false")
             assert any('/pa20.' in x for x in requests)

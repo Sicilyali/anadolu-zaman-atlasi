@@ -10,24 +10,23 @@ export function getStaticProps(){
   const css=Array.from(html.matchAll(/<style>([\s\S]*?)<\/style>/g),m=>m[1]).join('\n');
   const controls=html.slice(html.indexOf('<div id=divider'),html.indexOf('<script type=module src='));
   if(!css.includes("#sheet")||!controls.endsWith('</dialog>\n')||!css||controls.includes('<script'))throw new Error('Check map template');
-  return {props:{css,controls}};
+  const extra=['v18','v19'].map(name=>readFileSync(resolve(process.cwd(),'../src/'+name+'.css'),'utf8'));
+  return {props:{css:[css,...extra].join('\n'),controls}};
 }
 export default function Atlas({css,controls}:ReturnType<typeof getStaticProps>['props']){
   return <>
     <Head>
-      <meta name="atlas-version" content="20.7"/>
+      <meta name="atlas-version" content="20.8"/>
       <meta name="viewport" content="width=device-width,initial-scale=1"/>
-      <title>Anadolu Zaman Atlası · V20.7 | Anatolia Through Time</title>
-      {['src/early.js?v=20.7','src/three.js','src/map.js?v=20.7'].map(x=><link key={x} rel="modulepreload" href={'./'+x}/>)}
-      {['local.webp','3.jpeg'].map(x=><link key={x} rel="preload" as="image" href={'./assets18/'+x}/>)}
+      <title>Anadolu Zaman Atlası · V20.8 | Anatolia Through Time</title>
+      {['src/early.js?v=20.8','src/three.js','src/map.js?v=20.8'].map(x=><link key={x} rel="modulepreload" href={'./'+x}/>)}
+      {['3.jpeg'].map(x=><link key={x} rel="preload" as="image" href={'./assets18/'+x}/>)}
       {['region20'].map(x=><link key={x} rel="preload" as="fetch" crossOrigin="anonymous" href={'./assets18/'+x+'.bin'}/>)}
       <style dangerouslySetInnerHTML={{__html:css}}/>
-      <link rel="stylesheet" href="./src/v18.css?v=19"/>
-      <link rel="stylesheet" href="./src/v19.css?v=19"/>
     </Head>
-    <script type="module" async src="./src/early.js?v=20.7"/>
+    <script type="module" async src="./src/early.js?v=20.8"/>
     <canvas id="scene"/><canvas id="labels"/><div id="state" role="status">Arazi yükleniyor…</div>
     <div style={{display:'contents'}} dangerouslySetInnerHTML={{__html:controls}}/>
-    <script type="module" src="./src/map.js?v=20.7"/>
+    <script type="module" src="./src/map.js?v=20.8"/>
   </>;
 }

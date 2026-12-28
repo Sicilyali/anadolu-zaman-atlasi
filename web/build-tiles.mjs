@@ -7,7 +7,9 @@ import {grid} from './grid.mjs';
 export async function buildTiles(dir){
   const out=dir+'/tiles';
   mkdirSync(out,{recursive:true});
+  const relief=await sharp(dir+'/3.jpeg').raw().toBuffer();
   execFileSync(process.env.PYTHON||'python3',['crop.py',dir],{input:JSON.stringify(grid)});
+  deepStrictEqual(await sharp(dir+'/3.jpeg').raw().toBuffer(),relief);
   const source=await Promise.all(['0.png','1.jpeg'].map(name=>sharp(dir+'/'+name).greyscale().raw().toBuffer()));
   const hash=createHash('sha256').update('grid1').update(JSON.stringify(grid));
   for(const t of grid){
@@ -29,4 +31,18 @@ export async function buildTiles(dir){
   const decode=f=>sharp(f).ensureAlpha().raw().toBuffer();
   deepStrictEqual(await decode(file),await decode(local));
   return hash.digest('hex').slice(0,20);
+}
+
+import {strips} from './grid.mjs';
+export function buildStrips(dir){
+  for(const [name,ids] of Object.entries(strips)){
+    const parts=[];
+    for(const id of ids)for(const ext of ['webp','jpeg']){
+      const bytes=readFileSync(dir+'/'+id+'.'+ext);
+      const size=Buffer.alloc(4);
+      size.writeUInt32LE(bytes.length);
+      parts.push(size,bytes);
+    }
+    writeFileSync(dir+'/'+name+'.bin',Buffer.concat(parts));
+  }
 }
