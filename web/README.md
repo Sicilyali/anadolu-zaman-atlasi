@@ -190,3 +190,31 @@ python benchmark.py /tmp/old/web/out out --software --gzip --runs 3 --repeat
 Masaüstünde bir turda doku kaydedilmiş olmasına rağmen yeniden kullanım gerçekleşmedi. Yenileme süreleri bu turu da içerir. İlk açılış gövdeleri HTML dahil sırasıyla 994.555 ve 938.914 bayt. Sıkıştırılmamış statik dosya toplamı 1 MB üzerinde. Masaüstü ilk yükleme için iyileşme doğrulanmadı. Fiziksel cihazlar, servis çalışanı geçişi ve GitHub Pages performansı test edilmedi.
 
 20 Mbps ve 60 ms ağ profiliyle ikişer turda V20.5 ve V20.6 ilk açılışları mobilde 1211,5 ve 1238,5 ms, masaüstünde 1135 ve 1297 ms ölçüldü. Bu profilde mobil piksel oranı 2 idi. Küçük örneklemde sınırlı ağ için hız artışı gösterilemedi.
+
+## V20.7 · İlk 3B kare
+
+Three.js ve erken veri modülü HTML içinde önce başlatılır. Harita verileri çözülürken sahne, kamera, WebGL bağlamı ve gerçek malzemenin shader programı hazırlanır. Yerel gölgelendirme ve yükselti dosyaları aynı adreslerden erken çözülür. Yükselti dizisi hazırsa ilk ağ oluşturulurken tekrar okunmaz. Çözme hatasında önceki görüntü yükleyicisi kullanılır. Zemini tamamen boyanan harita dokusu opak bir canvas kullanır. Ekrana aktarılan WebGL yüzeyinin alfa kanalı, piksel oranı, üçgen ağı, filtreler ve mipmap ayarları korunur.
+
+Karşılaştırma için 3ebf9e6 sürümünü /tmp/base206 dizinine statik olarak dışa aktarın. web dizininden iki ölçümü sırayla çalıştırın.
+
+```sh
+python benchmark.py /tmp/base206 out --network --software --gzip --runs 4
+python benchmark.py /tmp/base206 out --network --software --gzip --runs 4 --profile
+python check-startup.py /tmp/base206 out
+python check-tiles.py /tmp/base206 out
+node check-data.mjs out
+node check-budget.mjs out
+```
+
+Her sürüm ve ekran için 4 soğuk açılışın ortancaları. Yerel Chromium, yazılımsal çizim, 20 Mbps indirme, 60 ms gecikme. 1453 yılı, A tasarımı, mobil piksel oranı 2, masaüstü 1. Her tur yeni tarayıcı bağlamında çalıştı. Servis çalışanları kapalıydı. Sürüm sırası dönüşümlüydü.
+
+| Ekran | Sürüm | HTML dahil gövde baytı | İlk WebGL çizimi ms | İki kare sonrası ms |
+| --- | --- | ---: | ---: | ---: |
+| 390 × 844 | V20.6 | 994555 | 1439,5 | 1884 |
+| 390 × 844 | V20.7 | 994742 | 1201 | 1501,5 |
+| 1366 × 768 | V20.6 | 938914 | 1277,5 | 1590 |
+| 1366 × 768 | V20.7 | 939101 | 1092,5 | 1348,5 |
+
+Ayrı profil çalışmasında masaüstünde texSubImage2D çağrısının ortanca süresi 382,1 ms'den 331,9 ms'ye geriledi. Mobilde 287,2 ms'den 302,4 ms'ye çıktı. Bu çağrı bekleyen canvas işlemlerini de içerebilir. Profil çalışmasında iki kare sonrasındaki toplam süre masaüstünde 1712 ve 1605,5 ms, mobilde 1374 ve 1353,5 ms ölçüldü. Bu değişkenlik nedeniyle ölçülen farkı tüm cihazlara genellemek mümkün değil. 800 ms hedefi sağlanmadı. Fiziksel cihaz, GitHub Pages ve donanımsal GPU hızı sınanmadı.
+
+Görüntü kontrollerinde iki genişlikte 1453, günümüz, MÖ 1650 ve 1878 eşleşti. terrain-benchmark.py yazılımsal çizimle çalıştırıldı. Başlangıç, yıl değişimi, bölge, Efes ve Milet için iki genişlikte karşılaştırılan 10 harita görüntüsünün RGB piksellerinde fark bulunmadı. Doku depolama ölçüleri de aynı kaldı. Önbellekten açılış ve uzaklaştırma kontrolleri geçti.

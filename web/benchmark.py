@@ -68,6 +68,7 @@ with sync_playwright() as p:
         mobile = width == 390
         samples = [[],[]]
         repeats=[[],[]]
+        uploads=[[],[]]
         for i in range(args.runs):
             for side in ((0,1) if i%2 == 0 else (1,0)):
                 page = browser.new_page(viewport=dict(width=width,height=844 if mobile else 768),
@@ -110,7 +111,10 @@ with sync_playwright() as p:
                     Math.round(presented-firstDraw),
                     document.querySelector('#scene').width*document.querySelector('#scene').height];
                 }""",args.gzip)
-                if args.profile: print(page.evaluate("trace"),flush=True)
+                if args.profile:
+                    events=page.evaluate("trace")
+                    uploads[side].append(sum(e[2] for e in events if e[0]=='texSubImage2D'))
+                    print(events,flush=True)
                 samples[side].append(item)
                 print(width,side,item,flush=True)
                 if args.repeat:
@@ -128,6 +132,10 @@ with sync_playwright() as p:
         for side,results in enumerate(samples):
             print(width,side,"median draw, present, resource bytes, count, last response, post-draw, canvas pixels",
                   list(map(statistics.median,zip(*results))))
+        if args.profile:
+            for side,results in enumerate(samples):
+                print(width,side,'median upload call, first draw minus last response',
+                      statistics.median(uploads[side]),statistics.median(x[0]-x[4] for x in results))
         if args.repeat:
             for side,results in enumerate(repeats):
                 print(width,side,'median reload, hits',statistics.median(x[0] for x in results),sum(x[1] for x in results),flush=True)

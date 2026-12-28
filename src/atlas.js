@@ -5,6 +5,34 @@ import { research } from "../study.js?v=19.3";
 let lab, second, secondTex;
 const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
+// Prepare the renderer while the geometry module is still resolving.
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,1000);
+let gl,mesh;
+try{
+  gl=new T.WebGLRenderer({canvas:document.getElementById('scene'),antialias:false,alpha:true});
+}catch{/* resize() uses the original flat renderer */}
+  if(gl){
+    // Link the real material while the terrain images and research UI initialise.
+    mesh=new T.Mesh(new T.PlaneGeometry(1,1),
+        new T.ShaderMaterial({
+          side: T.DoubleSide,
+          uniforms: {
+            sweep: { value: 0 },
+            cut: { value: -1 },
+            rightMap: { value: null },
+            older: { value: null },
+            newer: { value: null },
+            f: { value: 1 },
+          },
+          vertexShader:
+            "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+          fragmentShader:
+            "uniform sampler2D older,newer,rightMap;uniform float sweep;uniform float cut;uniform float f;varying vec2 v;void main(){float phase=f;if(sweep!=0.){float along=clamp(0.5+sweep*(v.x-0.5)*1.6,0.,1.);phase=smoothstep(0.,1.,f*3.0-2.0*along);}gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):(phase>=1.?texture2D(newer,v):mix(texture2D(older,v),texture2D(newer,v),phase));}",
+        }),
+      );
+    scene.add(mesh);
+    gl.compile(scene,cam);
+  }
 const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES, tiles, loadOuter, moreAreas } = await atlasData.catch((e) => {
   document.getElementById("state").textContent =
     "Veri yüklenemedi / Reload · " + e.message;
@@ -833,11 +861,7 @@ function identify(x, y, near) {
   paint();
 }
 
-let scene = new T.Scene(),
-  cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000),
-  gl,
-  mesh,
-  ready = false,
+let ready = false,
   idx = 0,
   chosen = null,
   stars = true,
@@ -868,9 +892,7 @@ let scene = new T.Scene(),
   oldAtlas,
   texture,
   oldTex;
-try {
-  gl = new T.WebGLRenderer({ canvas: flat, antialias: false, alpha: true });
-} catch {
+if(!gl){
   tilt = 0;
   el("view").disabled = true;
 }
@@ -1018,7 +1040,7 @@ function layer(side = 0) {
           ),
         );
   let a = raster(Math.ceil(dim*w/box.fullW), Math.ceil((dim*h)/(k*box.fullW))),
-    g = a.getContext("2d"),
+    g = a.getContext("2d",{alpha:false}),
     land = visibleLand(box),
     p = a.width / w,
     q = a.height / h;
@@ -2183,32 +2205,14 @@ function tileError(){
   document.body.append(retry);
 }
 async function init() {
-  if(gl){
-    // Link the real material while the terrain images and research UI initialise.
-    mesh=new T.Mesh(new T.PlaneGeometry(1,1),
-        new T.ShaderMaterial({
-          side: T.DoubleSide,
-          uniforms: {
-            sweep: { value: 0 },
-            cut: { value: -1 },
-            rightMap: { value: null },
-            older: { value: null },
-            newer: { value: null },
-            f: { value: 1 },
-          },
-          vertexShader:
-            "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-          fragmentShader:
-            "uniform sampler2D older,newer,rightMap;uniform float sweep;uniform float cut;uniform float f;varying vec2 v;void main(){float phase=f;if(sweep!=0.){float along=clamp(0.5+sweep*(v.x-0.5)*1.6,0.,1.);phase=smoothstep(0.,1.,f*3.0-2.0*along);}gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):(phase>=1.?texture2D(newer,v):mix(texture2D(older,v),texture2D(newer,v),phase));}",
-        }),
-      );
-    scene.add(mesh);
-    gl.compile(scene,cam);
-  }
   imgs = await Promise.all(
     IMAGES.map(
       async (src,i) => {
         if(tiles && i<2)return i?tiles.image:null;
+        if(tiles && i>=2){
+          const decoded=await tiles.local?.[i-2];
+          if(decoded)return decoded;
+        }
         if(tiles && i===2)src='./assets18/local.webp';
         return new Promise((r) => {
           let a = new Image();
@@ -2219,7 +2223,7 @@ async function init() {
       },
     ),
   );
-  heights = [tiles?tiles.dem:makeHeight(imgs[0]), makeHeight(imgs[2])];
+  heights = [tiles?tiles.dem:makeHeight(imgs[0]), tiles?.localDEM || makeHeight(imgs[2])];
   resize();
   readWorld();
   await prepare(toIndex(1453));

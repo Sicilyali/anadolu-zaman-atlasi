@@ -8,7 +8,7 @@ async function fetchWorld(file){
     const response=await fetch('./assets18/world.bin');
     if(!response.ok)throw Error('world '+response.status);
     const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const worker=new Worker('./src/geometry.js?v=20.6');
+    const worker=new Worker('./src/geometry.js?v=20.7');
     let timer;
     try{
       return await new Promise((resolve,reject)=>{
@@ -23,6 +23,24 @@ async function fetchWorld(file){
 import {terrain} from './tiles.mjs';
 import {regional} from './grid.mjs';
 const tiles=typeof document==='undefined'?null:terrain();
+// Use the HTML preload URLs; keep the old image path as a fallback.
+if(tiles){
+  tiles.local=['local.webp','3.jpeg'].map(async (file,i)=>{
+    const img=new Image();
+    img.src='./assets18/'+file;
+    try{
+      await img.decode();
+      if(i===0){
+        const c=document.createElement('canvas');
+        c.width=img.naturalWidth;c.height=img.naturalHeight;
+        const g=c.getContext('2d',{willReadFrequently:true});
+        g.drawImage(img,0,0);
+        tiles.localDEM=g.getImageData(0,0,c.width,c.height).data;
+      }
+      return img;
+    }catch{return null}
+  });
+}
 let outside;
 function loadOuter(box){
   if(regional(box))return null;
