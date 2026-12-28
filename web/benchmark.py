@@ -14,6 +14,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("exports", nargs=2, type=Path)
 parser.add_argument("--runs", type=int, default=6)
 parser.add_argument("--network", action="store_true")
+parser.add_argument("--software", action="store_true",help="Disable hardware GPU compositing in headless Chromium")
 args = parser.parse_args()
 
 class Handler(http.SimpleHTTPRequestHandler):
@@ -39,7 +40,7 @@ gl.drawElements=function(...args){
 """
 urls = list(map(serve,args.exports))
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader'])
+    browser = p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader']+(['--disable-gpu'] if args.software else []))
     for width in (390,1366):
         mobile = width == 390
         samples = [[],[]]
@@ -62,12 +63,15 @@ with sync_playwright() as p:
                 item=page.evaluate("""()=>{
                   const res=performance.getEntriesByType('resource');
                   return [Math.round(firstDraw),Math.round(presented),
-                    res.reduce((n,x)=>n+x.encodedBodySize,0),res.length];
+                    res.reduce((n,x)=>n+x.encodedBodySize,0),res.length,
+                    Math.round(Math.max(...res.map(r=>r.responseEnd))),
+                    Math.round(presented-firstDraw),
+                    document.querySelector('#scene').width*document.querySelector('#scene').height];
                 }""")
                 samples[side].append(item)
                 print(width,side,item,flush=True)
                 page.context.close()
         for side,results in enumerate(samples):
-            print(width,side,"median draw, present, resource bytes, count",
+            print(width,side,"median draw, present, resource bytes, count, last response, post-draw, canvas pixels",
                   list(map(statistics.median,zip(*results))))
     browser.close()

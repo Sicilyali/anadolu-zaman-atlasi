@@ -67,3 +67,35 @@ python terrain-benchmark.py out results-after
 | Ardından Milet de seçildiğinde birikimli bayt | 1.657.322 | 1.657.322 |
 
 Geçiş sırasında iki doku hâlâ gerekli. İkinci doku, geçiş bittiğinde veya yarıda kesildiğinde serbest kalıyor. Panelde ertelenen veriler ilk seçimde ağ gecikmesine neden olabilir. Bu ölçülerden uygulamanın tamamı için bir hızlanma oranı çıkarılamaz.
+
+## V20.3 açılış denemesi
+
+Varsayılan 1453 görünümünde veri yükleyici, 1453 geometrisi ile araştırma panelinin başlangıçta okuduğu MÖ 1650, 1923, 1938 ve 1939 kayıtlarını korur. Diğer dönemlerin açıklamaları ve zaman çizelgesi başta hazırdır. Ertelenen geometriler ilk dönem geçişinde veya tam tarihçe sorgusunda dünya veri setiyle paralel gelir. Bu işlem ilk geçişte 267.206 baytlık ek istek gerektirir. Başka bir yıla doğrudan girişte bütün dönemler baştan yüklenir. Aynı koordinat dizileri pakette tek kez saklanır ve açılırken ayrı dizilere dönüşür.
+
+İlk istekte HTML hariç 3.199.767 bayt yerine 2.852.133 bayt taşınır. Bu değer yerel sunucuda sıkıştırılmamış JavaScript dosyalarını da içerir. 20 Mbps bağlantıda yalnızca bu miktarın aktarımı yaklaşık 1,14 saniye sürer. GitHub Pages farklı HTTP sıkıştırması kullanabilir. Birim zamanda aktarılan veri miktarı ile çizim maliyetini ayrı değerlendirin.
+
+Node 24 ve Chromium ile web dizininden çalıştırın. Önceki derleme 8e95821 sürümünden alınmalıdır.
+
+```sh
+node check-data.mjs out
+python check-startup.py /tmp/old202 out
+python benchmark.py /tmp/old202 out --software --runs 4
+python benchmark.py /tmp/old202 out --software --network --runs 2
+```
+
+İlk test kaynak paketini açılış ve tam yükleme sonrası karşılaştırır, başarısız dönem isteğinin tekrarını dener. İkinci test iki genişlikte 1453, Bugün, MÖ 1650 ve doğrudan 1878 girişinde yalnızca harita ile etiketlerin ekran görüntülerini karşılaştırır. Yazılımsal çizimde ölçülen süreler fiziksel cihazları temsil etmez. Son yanıt zamanı kaydedilmiş kaynakların en geç biteninin zamanıdır. İlk çizim çağrısı ile iki animasyon karesi sonrası arasındaki fark GPU, tarayıcı zamanlaması ve kalan ana iş parçacığı işlerini birlikte içerir.
+
+### Yerel test sonuçları
+
+Aynı yazılımsal Chromium ortamında iki ayrı dörder turluk çalışmanın birleşik ortancaları aşağıda. Her turda yeni bağlam kullanıldı. İkinci çalışmada ek olarak kaynak zamanlaması kaydedildi. Ağ sınırlı satırlarda iki tur var ve mobil ekranın piksel oranı 2. Bu küçük örneklemlerden kesin bir hız sıralaması çıkarılamaz.
+
+| Profil | V20.2 (ms) | V20.3 (ms) |
+| --- | ---: | ---: |
+| 390 × 844 | 847 | 853,5 |
+| 1366 × 768 | 1212 | 1234,5 |
+| 390 × 844, 20 Mbps ve 60 ms | 2508,5 | 2569,5 |
+| 1366 × 768, 20 Mbps ve 60 ms | 2641,5 | 2488,5 |
+
+Ağ sınırlı testte son kaynak yanıtı mobilde 104,5 ms, masaüstünde 137 ms erkene geldi. İlk WebGL çiziminden sonraki iki kareye kadar geçen süredeki değişkenlik toplam süreyi etkiliyor. 800 ms ortanca hedefi sağlanmadı. Sekiz harita çıktısı piksel düzeyinde eşleşti. Kaynak verisi ile eşitlik ve kesilen dönem isteğinin tekrar yüklenmesi doğrulandı. Fiziksel cihaz, üretim CDN'i ve eski servis çalışanından geçiş denenmedi.
+
+Ayrı bir 1366 piksel kontrolünde V19.3 ile V20.2 dörder kez açıldı. V19.3 ve V20.2 için sırasıyla son kaynak yanıtı 337 ve 229,5 ms, ilk çizim 1099,5 ve 1367 ms, iki kare sonrası 1532,5 ve 1821 ms ölçüldü. V20.2 dört eşleşmenin ikisinde daha hızlıydı. Olası gecikme ilk çizimden önceki hazırlıkta görülüyor. Tek bir fonksiyonun veya Next.js'in sorumlu olduğu doğrulanmadı.
