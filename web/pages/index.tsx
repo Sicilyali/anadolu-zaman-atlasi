@@ -15,8 +15,9 @@ export function getStaticProps(){
 export default function Atlas({css,controls}:ReturnType<typeof getStaticProps>['props']){
   return <>
     <Head>
+      <meta name="atlas-version" content="20.2"/>
       <meta name="viewport" content="width=device-width,initial-scale=1"/>
-      <title>Anadolu Zaman Atlası · V20 | Anatolia Through Time</title>
+      <title>Anadolu Zaman Atlası · V20.2 | Anatolia Through Time</title>
       {['0.png','1.jpeg','2.png','3.jpeg'].map(x=><link key={x} rel="preload" as="image" href={'./assets18/'+x}/>)}
       {['base20','pa20'].map(x=><link key={x} rel="preload" as="fetch" crossOrigin="anonymous" href={'./assets18/'+x+'.bin'}/>)}
       {['src/three.js','src/early.js?v=20.2','src/map.js?v=20.2'].map(x=><link key={x} rel="modulepreload" href={'./'+x}/>)}

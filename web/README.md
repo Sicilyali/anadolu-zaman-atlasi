@@ -1,6 +1,6 @@
-# Anadolu Zaman Atlası V20
+# Anadolu Zaman Atlası V20.2
 
-[Harita](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/?lang=tr&lab=1&y=1453&style=A) · [Hız karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/compare/)
+[Harita](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/?lang=tr&lab=1&y=1453&style=A&v=20.2) · [Hız karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/compare/?v=20.2)
 
 V20, Next.js Pages Router ve TypeScript ile statik olarak derlenir. Harita ekranı derleme sırasında kök dizindeki index.html içinden iki stil bloğunu ve arayüzü alır. Harita üzerindeki etkileşimler mevcut Three.js modüllerinde kalır. Harita rotasında Next.js istemci çalışma zamanı kapalıdır. Karşılaştırma sayfası React kullanır.
 
@@ -17,7 +17,7 @@ Derlenen web/out içeriğinin tamamı yalnızca v20-preview/ altına yerleştiri
 
 ## Test
 
-Karşılaştırma ekranı aynı kök alan adında /anadolu-zaman-atlasi/ ile derleme sırasında belirlenen önizleme yolunu kullanır. Tarayıcı iki sürümü tam ekran boyutundaki görünmez çerçevede sırayla üçer kez açar. Başlangıç anı çerçevenin yüklenmeye başlamasıdır. Bitiş, sayfa yüklenip #state kaybolduktan iki animasyon karesi sonrasıdır. Bu yaklaşık süre ekran donanımında piksel gösterim zamanını ölçmez. Sekme değişimi ve pencere boyutu değişimi testi durdurur. Sonuçlar gönderilmez. Bağlantı ve önbellek paylaşımı, cihazdaki yük ve arka plan işlemleri sonuçları etkileyebilir. Karşılaştırma sayfası soğuk başlangıç testi değildir.
+Karşılaştırma ekranı aynı kök alan adında /anadolu-zaman-atlasi/ ile derleme sırasında belirlenen önizleme yolunu kullanır. Tarayıcı iki sürümü tam ekran boyutundaki görünmez çerçevede sırayla üçer kez açar. Başlangıç anı çerçevenin yüklenmeye başlamasıdır. Bitiş, sayfa yüklenip #state kaybolduktan iki animasyon karesi sonrasıdır. Bu yaklaşık süre ekran donanımında piksel gösterim zamanını ölçmez. Sekme değişimi ve pencere boyutu değişimi testi durdurur. Sonuçlar gönderilmez. Bağlantı ve önbellek paylaşımı, cihazdaki yük ve arka plan işlemleri sonuçları etkileyebilir. Karşılaştırma sayfası soğuk başlangıç testi değildir. V20.2 sürüm etiketi bulunmazsa ölçüm durur. Fark V19.3 ortancasına göre hesaplanır.
 
 V19.3 ve V20 farklı kapsamlarla çalışan ayrı servis çalışanları kullanır. V20 önbelleğini yenilemek için prepare.mjs içindeki önizleme sürümünü artırın. Next yükseltildiğinde harita rotasındaki unstable_runtimeJS ayarının hâlâ geçerli olduğunu ve çıktıda yalnızca iki atlas modülünün yüklendiğini kontrol edin.
 

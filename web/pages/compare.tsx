@@ -3,7 +3,7 @@ import {useRef,useState} from 'react';
 
 const path=process.env.NEXT_PUBLIC_PATH || '';
 const urls=['/anadolu-zaman-atlasi/',path+'/'];
-const versions=['V19.3','V20'];
+const versions=['V19.3','V20.2'];
 function median(values:number[]){
   const a=[...values].sort((x,y)=>x-y);
   return a.length===3?a[1]+' ms':'—';
@@ -12,10 +12,12 @@ function median(values:number[]){
 export default function Compare(){
   const [en,setEn]=useState(false),[running,setRunning]=useState(false);
   const [round,setRound]=useState(-1),[error,setError]=useState(false);
+  const [size,setSize]=useState('');
+  const [stale,setStale]=useState(false);
   const [samples,setSamples]=useState<number[][]>([[],[]]);
   const holder=useRef<HTMLDivElement>(null);
   const t=(tr:string,eng:string)=>en?eng:tr;
-  const link=(id:number)=>urls[id]+'?lab=1&lang='+(en?'en':'tr')+'&y=1453&style=A';
+  const link=(id:number)=>urls[id]+'?lab=1&lang='+(en?'en':'tr')+'&y=1453&style=A'+(id?'&v=20.2':'');
   const order=[0,1,1,0,0,1];
   function measure(id:number):Promise<number>{
     return new Promise((resolve,reject)=>{
@@ -40,6 +42,10 @@ export default function Compare(){
       frame.onload=()=>{
         const doc=frame.contentDocument;
         if(!doc?.getElementById('scene'))return finish();
+        if(id===1 && !doc.querySelector('meta[name="atlas-version"][content="20.2"]')){
+          setStale(true);
+          return finish();
+        }
         function check(){
           if(ended)return;
           if(doc?.getElementById('state'))requestAnimationFrame(check);
@@ -52,6 +58,8 @@ export default function Compare(){
     });
   }
   async function run(){
+    setSize(window.innerWidth+' × '+window.innerHeight+' px');
+    setStale(false);
     setSamples([[],[]]);setError(false);setRunning(true);
     try{
       for(const [i,id] of order.entries()){
@@ -62,19 +70,23 @@ export default function Compare(){
     }catch{setError(true)}
     finally{setRunning(false);setRound(-1)}
   }
+  const [live,preview]=samples.map(a=>parseInt(median(a),10));
+  const delta=preview-live;
   return <main lang={en?'en':'tr'}>
-    <Head><title>{t('Atlas hız karşılaştırması','Atlas speed comparison')}</title></Head>
+    <Head><title>V19.3 / V20.2 · {t('Atlas hız karşılaştırması','Atlas speed comparison')}</title></Head>
     <header><b>ANATOLIA THROUGH TIME</b><button disabled={running} onClick={()=>setEn(!en)}>{en?'TR':'EN'}</button></header>
     <h1>{t('Harita ne kadar hızlı açılıyor?','How fast does the map open?')}</h1>
-    <p>{t('1453 yılı · A tasarımı · Aynı ekran boyutu','Year 1453 · Style A · Same viewport')}</p>
+    <p>{t('1453 yılı · A tasarımı · Aynı ekran boyutu','Year 1453 · Style A · Same viewport')}{size && ' · '+size}</p>
     <section>{versions.map((v,i)=><article key={v}>
-      <strong>{v} · {i?'Next.js':t('Canlı','Live')}</strong>
+      <strong>{v} · {i?t('Önizleme','Preview'):t('Canlı','Live')}</strong>
       <span>{median(samples[i])}</span>
       <small>{samples[i].length?samples[i].join(' / ')+' ms':t('Üç ölçümün ortancası','Median of three runs')}</small>
       <a href={link(i)}>{t('Haritayı aç','Open map')}<span aria-hidden="true" style={{fontSize:"inherit"}}> →</span></a>
     </article>)}</section>
     <button className="run" disabled={running} onClick={run} aria-live="polite">{running?versions[order[round]]+' · '+(round+1)+' / 6':t('Karşılaştırmayı başlat','Start comparison')}</button>
-    {error&&<p role="alert">{t('Test kesildi. Bağlantıyı kontrol edip sekmeyi açık tutarak tekrar dene.','Test interrupted. Check your connection and retry with this tab open.')}</p>}
+    {Number.isFinite(delta)&&<p role="status"><b>V20.2 · {delta===0?t('Aynı süre','Equal time'):Math.abs(delta)+' ms ('+(100*Math.abs(delta)/live).toFixed(1)+'%) '+(delta<0?t('daha kısa','shorter'):t('daha uzun','longer'))}</b></p>}
+    {stale&&<p role="alert">{t('Eski önizleme algılandı. Atlas sekmelerini kapatıp sayfayı yeniden aç.','Older preview detected. Close atlas tabs and reopen this page.')}</p>}
+    {error&&!stale&&<p role="alert">{t('Test kesildi. Bağlantıyı kontrol edip sekmeyi açık tutarak tekrar dene.','Test interrupted. Check your connection and retry with this tab open.')}</p>}
     <p>{t('İki sürüm sırayla üçer kez açılır. Test sırasında sekme değiştirme ve ekranı döndürme. Tarayıcı önbelleği korunur.','Each version opens three times. Keep this tab active and screen orientation fixed. Browser caches are preserved.')}</p>
     <p>{t('Süre, yükleme başlangıcından gösterge kaybolduktan iki ekran karesi sonrasına kadar ölçülür. Ayrıntılı katmanların tamamlanma süresi ayrıca ölçülmez. Sonuçlar bu cihazda kalır.','Timing runs from navigation until two frames after the loading indicator disappears. Optional layers can still be loading. Results stay on this device.')}</p>
     <div className="viewport" ref={holder}/>
