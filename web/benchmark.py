@@ -15,6 +15,7 @@ parser.add_argument("exports", nargs=2, type=Path)
 parser.add_argument("--runs", type=int, default=6)
 parser.add_argument("--network", action="store_true")
 parser.add_argument("--software", action="store_true",help="Disable hardware GPU compositing in headless Chromium")
+parser.add_argument("--profile", action="store_true")
 args = parser.parse_args()
 
 class Handler(http.SimpleHTTPRequestHandler):
@@ -52,6 +53,23 @@ with sync_playwright() as p:
                 errors=[]
                 page.on("pageerror",lambda e: errors.append(str(e)))
                 page.add_init_script(probe)
+                if args.profile:
+                    page.add_init_script("""
+                    window.trace=[];
+                    for(const [proto,keys] of [
+                      [HTMLCanvasElement.prototype,['getContext']],
+                      [CanvasRenderingContext2D.prototype,['getImageData','drawImage']],
+                      [WebGL2RenderingContext.prototype,['compileShader','linkProgram','getProgramParameter','texStorage2D','texSubImage2D','generateMipmap','drawElements']]
+                    ])for(const key of keys){
+                      const original=proto[key];
+                      proto[key]=function(...args){
+                        const t=performance.now(),ret=original.apply(this,args),dt=performance.now()-t;
+                        if(!window.presented&&(dt>1||['compileShader','linkProgram','texSubImage2D','drawElements'].includes(key)))
+                          trace.push([key,Math.round(t),+dt.toFixed(1),this.canvas?.width||this.width]);
+                        return ret;
+                      }
+                    }
+                    """)
                 if args.network:
                     cdp=page.context.new_cdp_session(page)
                     cdp.send("Network.enable")
@@ -68,6 +86,7 @@ with sync_playwright() as p:
                     Math.round(presented-firstDraw),
                     document.querySelector('#scene').width*document.querySelector('#scene').height];
                 }""")
+                if args.profile: print(page.evaluate("trace"),flush=True)
                 samples[side].append(item)
                 print(width,side,item,flush=True)
                 page.context.close()

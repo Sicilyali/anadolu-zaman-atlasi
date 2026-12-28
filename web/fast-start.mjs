@@ -1,5 +1,32 @@
-import {assembleAtlas,loadWorld as fetchWorld} from '../src/assets.js';
+import {assembleAtlas,loadWorld as directWorld} from '../src/assets.js';
 import {unpack} from './unpack.mjs';
+// The small opening snapshot is cheaper to decode inline. Only pay worker
+// setup and message costs when all periods are actually requested.
+async function fetchWorld(file){
+  if(file || typeof Worker==='undefined')return directWorld(file);
+  try{
+    const response=await fetch('./assets18/world.bin');
+    if(!response.ok)throw Error('world '+response.status);
+    const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const worker=new Worker('./src/geometry.js?v=20.4');
+    let timer;
+    try{
+      return await new Promise((resolve,reject)=>{
+        timer=setTimeout(()=>reject(Error('geometry timeout')),10000);
+        worker.onmessage=e=>resolve(e.data);
+        worker.onerror=worker.onmessageerror=e=>{e.preventDefault();reject(Error('geometry worker'))};
+        worker.postMessage(bytes,[bytes]);
+      });
+    }finally{clearTimeout(timer);worker.terminate()}
+  }catch{return directWorld()}
+}
+// PNG decoding can run during the download and evaluation of Three.js.
+// Keep the original image URLs and fall back to init() on decoding errors.
+const elevationImages=typeof Image==='undefined'?null:[0,2].map(id=>{
+  const img=new Image();
+  img.src='./assets18/'+id+'.png';
+  return img.decode().then(()=>img).catch(()=>null);
+});
 let targets;
 export async function loadWorld(){
   if(!targets)return fetchWorld();
@@ -30,6 +57,8 @@ export const atlasData=Promise.all([
     if(epochs[i]?.[0]!==label)throw Error('Atlas epoch mismatch');
     epochs[i][3]=rows;
   }
-  return assembleAtlas(base,world,pa);
+  const data=assembleAtlas(base,world,pa);
+  if(elevationImages)data.elevationImages=elevationImages;
+  return data;
 });
 atlasData.catch(()=>{});

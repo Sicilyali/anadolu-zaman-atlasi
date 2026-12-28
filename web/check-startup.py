@@ -15,6 +15,19 @@ def capture(browser,path,width):
     page=browser.new_page(viewport=dict(width=width,height=844 if mobile else 768),
         is_mobile=mobile,has_touch=mobile,service_workers="block")
     errors=[]
+    page.add_init_script("""
+    window.geometryResults=0;
+    if(window.Worker){
+      window.Worker=class extends Worker {
+        constructor(url,...args){
+          super(url,...args);
+          if(String(url).includes('geometry.js'))this.addEventListener('message',e=>{
+            if(e.data?.length && e.data[0][9][0] instanceof Int32Array)geometryResults++;
+          });
+        }
+      };
+    }
+    """)
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('response',lambda r: errors.append(r.url) if r.status>=400 else None)
     url=f'http://127.0.0.1:{server.server_port}/?lab=1&lang=tr&style=A&y='
@@ -30,15 +43,19 @@ def capture(browser,path,width):
         page.wait_for_selector('#state',state='detached')
         page.wait_for_function("document.querySelector('#current').textContent==='1453'")
         assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.endsWith('epochs20.bin'))")
+        verify_worker=page.evaluate("""document.querySelector('meta[name="atlas-version"]')?.content==='20.4'""")
+        assert page.evaluate("geometryResults") == 0
         snapshot()
         for pct in [100,0]:
             previous=page.locator('#current').text_content()
             page.eval_on_selector('#slider',"(s,v)=>{s.value=v;s.dispatchEvent(new Event('input'))}",pct)
             page.wait_for_function("v=>document.querySelector('#current').textContent!==v",arg=previous)
             snapshot()
+        if verify_worker: assert page.evaluate("geometryResults") == 1
         page.goto(url+'1878')
         page.wait_for_function("document.querySelector('#current').textContent==='1878'")
         snapshot()
+        if verify_worker: assert page.evaluate("geometryResults") == 1
         return results
     finally:
         page.context.close()

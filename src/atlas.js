@@ -4,7 +4,7 @@ import { research } from "../study.js?v=19.3";
 let lab, second, secondTex;
 const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
-const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await atlasData.catch((e) => {
+const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES, elevationImages } = await atlasData.catch((e) => {
   document.getElementById("state").textContent =
     "Veri yüklenemedi / Reload · " + e.message;
   throw e;
@@ -881,7 +881,7 @@ function raster(w, h) {
 }
 const pick = raster(2, 2).getContext("2d");
 function makeHeight(img) {
-  let c = raster(img.width, img.height).getContext("2d");
+  let c = raster(img.width, img.height).getContext("2d",{willReadFrequently:true});
   c.drawImage(img, 0, 0);
   return c.getImageData(0, 0, img.width, img.height).data;
 }
@@ -966,30 +966,8 @@ function rebuild() {
         i,
         elevation(x + w / 2 + pos.getX(i) / k, y - h / 2 + pos.getY(i)),
       );
-    if (mesh) {
-      mesh.geometry.dispose();
-      mesh.geometry = geo;
-    } else {
-      mesh = new T.Mesh(
-        geo,
-        new T.ShaderMaterial({
-          side: T.DoubleSide,
-          uniforms: {
-            sweep: { value: 0 },
-            cut: { value: -1 },
-            rightMap: { value: null },
-            older: { value: null },
-            newer: { value: null },
-            f: { value: 1 },
-          },
-          vertexShader:
-            "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-          fragmentShader:
-            "uniform sampler2D older,newer,rightMap;uniform float sweep;uniform float cut;uniform float f;varying vec2 v;void main(){float phase=f;if(sweep!=0.){float along=clamp(0.5+sweep*(v.x-0.5)*1.6,0.,1.);phase=smoothstep(0.,1.,f*3.0-2.0*along);}gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):(phase>=1.?texture2D(newer,v):mix(texture2D(older,v),texture2D(newer,v),phase));}",
-        }),
-      );
-      scene.add(mesh);
-    }
+    mesh.geometry.dispose();
+    mesh.geometry = geo;
   }
   paint(false,true);
 }
@@ -1197,11 +1175,13 @@ function paint(blend = true,freshGeometry=false) {
   cancelAnimationFrame(anim);
   releasePrevious();
   blend=!!(blend && atlas && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const reusable=!blend && texture ? [texture.image.width,texture.image.height] : null;
   if(blend){
     oldAtlas=atlas;
     oldTex=texture;
   }else{
-    texture?.dispose();
+    // Preserve matching GPU storage for consecutive unblended paints.
+    if(texture && texture.generateMipmaps===draggingTimeline){texture.dispose();texture=null;}
     if(atlas)atlas.width=0;
   }
   secondTex?.dispose();
@@ -1227,7 +1207,13 @@ function paint(blend = true,freshGeometry=false) {
     }
     mesh.material.uniforms.sweep.value =
       blend && lab?.local() ? Math.sign(prevIdx - idx) : 0;
-    texture = new T.CanvasTexture(atlas);
+    if(texture && reusable && reusable[0]===atlas.width && reusable[1]===atlas.height){
+      texture.image=atlas;
+      texture.needsUpdate=true;
+    }else{
+      if(!blend)texture?.dispose();
+      texture = new T.CanvasTexture(atlas);
+    }
     texture.anisotropy = draggingTimeline?1:2;
     if(draggingTimeline){
       texture.generateMipmaps=false;
@@ -2183,15 +2169,40 @@ window.onkeydown = (e) => {
   if (e.key === "Escape" && chosen) select(null);
 };
 async function init() {
+  if(gl){
+    // Link the real material while the terrain images and research UI initialise.
+    mesh=new T.Mesh(new T.PlaneGeometry(1,1),
+        new T.ShaderMaterial({
+          side: T.DoubleSide,
+          uniforms: {
+            sweep: { value: 0 },
+            cut: { value: -1 },
+            rightMap: { value: null },
+            older: { value: null },
+            newer: { value: null },
+            f: { value: 1 },
+          },
+          vertexShader:
+            "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+          fragmentShader:
+            "uniform sampler2D older,newer,rightMap;uniform float sweep;uniform float cut;uniform float f;varying vec2 v;void main(){float phase=f;if(sweep!=0.){float along=clamp(0.5+sweep*(v.x-0.5)*1.6,0.,1.);phase=smoothstep(0.,1.,f*3.0-2.0*along);}gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):(phase>=1.?texture2D(newer,v):mix(texture2D(older,v),texture2D(newer,v),phase));}",
+        }),
+      );
+    scene.add(mesh);
+    gl.compile(scene,cam);
+  }
   imgs = await Promise.all(
     IMAGES.map(
-      (src) =>
-        new Promise((r) => {
+      async (src,i) => {
+        const decoded=await elevationImages?.[i/2];
+        if(decoded)return decoded;
+        return new Promise((r) => {
           let a = new Image();
           a.onload = () => r(a);
           a.onerror=()=>{el("state").textContent=englishBoot?"Terrain image unavailable. Reload.":"Arazi görseli yüklenemedi. Yenileyin.";};
           a.src = src;
-        }),
+        });
+      },
     ),
   );
   heights = [makeHeight(imgs[0]), makeHeight(imgs[2])];

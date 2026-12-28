@@ -99,3 +99,32 @@ Aynı yazılımsal Chromium ortamında iki ayrı dörder turluk çalışmanın b
 Ağ sınırlı testte son kaynak yanıtı mobilde 104,5 ms, masaüstünde 137 ms erkene geldi. İlk WebGL çiziminden sonraki iki kareye kadar geçen süredeki değişkenlik toplam süreyi etkiliyor. 800 ms ortanca hedefi sağlanmadı. Sekiz harita çıktısı piksel düzeyinde eşleşti. Kaynak verisi ile eşitlik ve kesilen dönem isteğinin tekrar yüklenmesi doğrulandı. Fiziksel cihaz, üretim CDN'i ve eski servis çalışanından geçiş denenmedi.
 
 Ayrı bir 1366 piksel kontrolünde V19.3 ile V20.2 dörder kez açıldı. V19.3 ve V20.2 için sırasıyla son kaynak yanıtı 337 ve 229,5 ms, ilk çizim 1099,5 ve 1367 ms, iki kare sonrası 1532,5 ve 1821 ms ölçüldü. V20.2 dört eşleşmenin birinde daha hızlıydı. Olası gecikme ilk çizimden önceki hazırlıkta görülüyor. Tek bir fonksiyonun veya Next.js'in sorumlu olduğu doğrulanmadı.
+
+## V20.4 deneysel çizim ve geometri optimizasyonu
+
+- İki yükselti PNG dosyasının tarayıcıda çözülmesi erken başlar. Yükselti okuması için ayrılan geçici canvas, sık piksel okuma seçeneğini kullanır. Harita dokusunun çözünürlüğü, 3B ağ sıklığı, filtreleri ve arazi verileri korunur.
+- Gerçek shader programı arazi yüklemesi sırasında derlemeye gönderilir. Geçici düzlem çizilmeden gerçek geometriyle değiştirilir. İlk WebGL çizim ölçümünde geçici görüntü yoktur.
+- Küçük 1453 kesiti doğrudan açılır. Tüm dönemler gerektiğinde sıkıştırması açılan dünya paketi Web Worker'a aktarılır. Worker JSON verisini ayrıştırır, ortak sınır halkalarını Int32Array biçiminde kurar ve tamponları ana iş parçacığına devreder. Worker kullanılamazsa önceki okuyucu çalışır. 1453 ilk açılışına worker maliyeti eklenmez.
+- Geçişsiz çizimde boyut ve mipmap düzeni uyuyorsa aynı grafik belleği kullanılır. İçerik tekrar yüklenir. Aynı boyutta üç yenileme denemesinde her iki genişlikte yeni doku tahsis sayısı 3'ten 0'a düştü. Üç yükleme çağrısı da korundu.
+- Profil çağrıları JavaScript tarafında geçen süreyi kaydeder. GPU'nun kendi yürütme zamanı ayrıştırılmadı. Özellikle texSubImage2D süresine önceki canvas işlemlerinin tamamlanması da girebilir.
+
+V20.3 karşılaştırması için 5aea8d2 sürümünü aynı Node 24 ortamında derleyin. CHROME ortam değişkeni kullanılabilir.
+
+```sh
+node check-data.mjs out
+python check-startup.py /tmp/atlas203/web/out out
+python check-repaint.py /tmp/atlas203/web/out out
+python benchmark.py /tmp/atlas203/web/out out --software --runs 4 --profile
+python benchmark.py /tmp/atlas203/web/out out --software --runs 2 --network
+```
+
+Yerel Chromium, her ölçümde yeni tarayıcı bağlamı. Süreler ilk WebGL çizim çağrısından iki animasyon karesi sonrasına kadar geçen toplam sürenin ortancasıdır. Otomatik testlerde fiziksel cihaz ve GitHub Pages kullanılmadı.
+
+| Profil | Tur | V20.3 ms | V20.4 ms |
+| --- | ---: | ---: | ---: |
+| 390 × 844, profil açık | 4 | 1307,5 | 1172,5 |
+| 1366 × 768, profil açık | 4 | 1187 | 1224 |
+| 390 × 844, DPR 2, 20 Mbps, 60 ms | 2 | 2172 | 2209,5 |
+| 1366 × 768, 20 Mbps, 60 ms | 2 | 2052 | 2299,5 |
+
+V20.4 için texSubImage2D çağrısının ortancası mobilde 301 ms, masaüstünde 306 ms civarındadır. Derleme ve bağlama çağrıları JavaScript tarafında 1 ms altında kalır. Sekiz ekran görüntüsü karşılaştırması eşleşti. Tam dünya geometrisinin worker üzerinden geldiği ve başlangıçta küçük kesitle yetinildiği doğrulandı. 800 ms hedefi karşılanmadı. Örneklem küçük ve koşullar değişken. Masaüstü ve sınırlı ağ sonuçları nedeniyle bu deney yayına önerilmiyor.

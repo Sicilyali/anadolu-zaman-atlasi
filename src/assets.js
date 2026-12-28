@@ -6,7 +6,9 @@ async function read(name){
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
 }
 export async function loadWorld(file="world"){
-  const [rows,rings]=await read(file);
+  return expandWorld(await read(file));
+}
+export function expandWorld([rows,rings]){
   for(let i=0;i<rings.length;i++)rings[i]=Int32Array.from(rings[i]);
   for(const row of rows)row[9]=row[9].map(id=>rings[id]);
   return rows;
