@@ -1,3 +1,5 @@
+import {openingTexture} from './texture.mjs';
+import {painter} from './paint-worker.mjs';
 import {grid,intersects} from './grid.mjs';
 
 // Store two unmodified bytes per cell. Transactions are optional: blocked
@@ -58,8 +60,21 @@ export function terrain(){
   const db=storage(),done=new Set(),pending=new Map();
   const image=document.createElement('canvas');image.width=1840;image.height=1180;
   const ctx=image.getContext('2d'),dem=new Uint8Array(1840*1180);
+  const paint=painter();
+  let navigating=false;
   async function load(t){
-    const a=await cells(db,t), block=ctx.createImageData(t.w,t.h);
+    const a=await cells(db,t);
+    const prepared=navigating&&await paint(t,a);
+    if(prepared){
+      const {image,dem:values}=prepared;
+      for(let y=0;y<t.h;y++)dem.set(values.subarray(y*t.w,(y+1)*t.w),(t.y+y)*1840+t.x);
+      ctx.drawImage(image,t.x,t.y);
+      image.close();
+      done.add(t);
+      performance.mark('atlas-worker-tile');
+      return;
+    }
+    const block=ctx.createImageData(t.w,t.h);
     for(let y=0;y<t.h;y++)for(let x=0;x<t.w;x++){
       const i=y*t.w+x;
       dem[(y+t.y)*1840+t.x+x]=a[2*i];
@@ -78,5 +93,5 @@ export function terrain(){
     }
     return tasks.length?Promise.all(tasks):null;
   }
-  return {image,dem,need};
+  return {image,dem,need,firstLayer:openingTexture(db),activate(){navigating=true}};
 }

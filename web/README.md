@@ -160,3 +160,33 @@ V20.4 karşılaştırması 187dace sürümüne dayanır. Gzip testinde yerel sun
 İlk iki satır dörder, ağ profili 60 ms gecikmeyle ikişer turdur. Her açılış yeni bir tarayıcı bağlamında yapılır. 800 ms altına iki genişlikte de yalnızca birer turda inildi. İstek sayısı HTML dahil 13'ten 17'ye çıktı. Yerel paket denetimi için `node check-budget.mjs out` çalıştırılır. Node ve Python gzip çıktılarının boyutları az da olsa değişebilir. Sıkıştırmasız dosya toplamı mobilde 1.635.000 ve masaüstünde 1.579.359 bayttır.
 
 Önbellek bekleme düzeltmesinden önce 1453, günümüz, MÖ 1650 ve 1878 için sekiz ekran görüntüsü V20.4 ile eşleşti. Düzeltmeden sonra iki genişlikte başlangıç ve uzaklaştırılmış haritalar yeniden karşılaştırıldı ve aynı sonuç alındı. İlk açılışta altı karo dosyası, yenilemede sıfır, ilk uzaklaştırmada mobilde 34 ve masaüstünde 24 yeni dosya istendi. Yerel depoda yalnızca son başarılı karo yazımının sürüm bilgisi, IndexedDB'de hücreler tutulur. İki dönem karşılaştırmasına geçişte tam sınır paketinin istendiği kontrol edildi.
+
+## V20.6 çizim denemesi
+
+Geniş bölge karoları için ilk açılıştaki yol korunur. Gezinme başladıktan sonra yeni gölgelendirme karoları ayrı bir Worker içindeki OffscreenCanvas üzerinde hazırlanır. Ana üç boyutlu sahne ve arayüz ana iş parçacığında kalır. Destek yoksa önceki hücre çizimi kullanılır. Son istek tamamlandıktan üç saniye sonra çalışan kapatılır.
+
+Standart 1453 açılışının tek bir dokusu, ilk çizimden sonra boş zamanda kayıpsız PNG olarak IndexedDB'ye yazılır. Arama, konum, özel kamera ve diğer tarihler kapsam dışıdır. Boyut, piksel oranı, dil, stil, kamera ve veri sürümü uymazsa yeniden çizilir. Eşleşen kayıt işareti varken doku okuması en fazla 200 ms beklenir. Yazma, erişim veya çözme başarısızlığında normal çizim yolu kullanılır. İlk açılışta yeni karoları hazırlamak ve belleğe doku göndermek yine gereklidir.
+
+Karşılaştırma için 70e952f sürümünü ayrı bir dizinde derleyin. Aşağıdaki komutlar web dizininden çalıştırılır.
+
+```sh
+node check-data.mjs out
+node check-budget.mjs out
+python check-tiles.py /tmp/old/web/out out
+python check-repaint.py /tmp/old/web/out out
+(cd out && python ../check-fallback.py)
+python benchmark.py /tmp/old/web/out out --software --gzip --runs 3 --repeat
+```
+
+390 × 844 ve 1366 × 768 boyutlarında tekrar yükleme sırasında doku isabeti ve sıfır karo isteği doğrulandı. Başlangıç ve uzaklaştırma sonrası görüntüler V20.5 ile eşleşti. Aynı ekran boyutundaki üç resize olayında texSubImage2D çağrıları 3'ten 0'a indi. IndexedDB, localStorage, Worker ve OffscreenCanvas kapatılarak ilk çizim ve uzaklaştırma kontrol edildi.
+
+Üçer turda yazılımsal Chromium, yerel gzip sunucusu ve 1453 A tasarımı kullanıldı. Her tur yeni tarayıcı bağlamıyla başladı. İlk çizim ölçümünden 1,8 saniye sonra aynı sekmede yeniden yükleme yapıldı. Süreler ilk WebGL çiziminden iki animasyon karesi sonrasına kadar geçen toplam sürenin ortancasıdır.
+
+| Görünüm | V20.5 ilk ms | V20.6 ilk ms | V20.5 yenileme ms | V20.6 yenileme ms | V20.6 doku isabeti |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 390 × 844 | 665 | 647 | 525 | 468 | 3/3 |
+| 1366 × 768 | 919 | 958 | 1095 | 1004 | 2/3 |
+
+Masaüstünde bir turda doku kaydedilmiş olmasına rağmen yeniden kullanım gerçekleşmedi. Yenileme süreleri bu turu da içerir. İlk açılış gövdeleri HTML dahil sırasıyla 994.555 ve 938.914 bayt. Sıkıştırılmamış statik dosya toplamı 1 MB üzerinde. Masaüstü ilk yükleme için iyileşme doğrulanmadı. Fiziksel cihazlar, servis çalışanı geçişi ve GitHub Pages performansı test edilmedi.
+
+20 Mbps ve 60 ms ağ profiliyle ikişer turda V20.5 ve V20.6 ilk açılışları mobilde 1211,5 ve 1238,5 ms, masaüstünde 1135 ve 1297 ms ölçüldü. Bu profilde mobil piksel oranı 2 idi. Küçük örneklemde sınırlı ağ için hız artışı gösterilemedi.

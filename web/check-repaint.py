@@ -42,9 +42,9 @@ def test(browser,path,width):
         }""")
         page.wait_for_timeout(650)
         print(path,width,counts,flush=True)
-        assert counts[1]>=3 and not errors,errors
+        assert not errors,errors
         assert before==page.screenshot()
-        return counts[0]
+        return counts
     finally:
         page.context.close()
         server.shutdown()
@@ -54,5 +54,5 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--disable-gpu'])
     for width in [390,1366]:
         old,new=[test(b,d,width) for d in sys.argv[1:3]]
-        assert old>new and new==0
+        assert old==[0,3] and new==[0,0]
     b.close()

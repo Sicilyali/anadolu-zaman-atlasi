@@ -909,6 +909,7 @@ function elevation(x, y) {
   return lab?.relief.height(x,y,base,span) ?? base;
 }
 function resize() {
+  if(ready && W===innerWidth && H===innerHeight && dpr===Math.min(2,devicePixelRatio||1))return;
   W = innerWidth;
   H = innerHeight;
   small = W <= 850 || H <= 580;
@@ -1021,6 +1022,8 @@ function layer(side = 0) {
     land = visibleLand(box),
     p = a.width / w,
     q = a.height / h;
+  if(!atlas && !side && !chosen && !draggingTimeline && !lab?.split() && !lab?.compare() &&
+     idx===toIndex(1453) && tiles?.firstLayer?.(a,g,[design,safe,night,space,borders,highlight,x,y,w,h,S,span,tilt,az,dpr,lab?.english()]))return a;
   g.fillStyle = night?"#123544":space==="research"?"#cad6da":design==="B"?"#ccdcdc":design==="C"?"#b0c6be":"#B8D0D5";
   g.fillRect(0, 0, a.width, a.height);
   g.setTransform(p, 0, 0, -q, -x * p, y * q);
@@ -2269,6 +2272,8 @@ async function init() {
       while((pending=requirements(frameBounds())))await pending;
     }catch{tileError();return}
   }
+  await tiles?.firstLayer?.ready();
+  tiles?.activate();
   ready = true;
   el("state").remove();
   await update(lab.initial);

@@ -29,15 +29,18 @@ def run(browser,folder,width,new):
         if new:
             assert len(tiles())==6,tiles()
             assert not any('outer20' in x or '/pa20.' in x for x in requests)
+            page.wait_for_function("performance.getEntriesByName('atlas-texture-stored').length>0")
             requests.clear()
             page.reload()
             page.wait_for_selector('#state',state='detached')
             assert first==capture()
             assert not tiles(),tiles()
+            assert page.evaluate("performance.getEntriesByName('atlas-texture-hit').length===1")
         page.eval_on_selector('#minus','b=>b.click()')
         page.wait_for_timeout(1500)
         second=capture()
         if new:
+            assert page.evaluate("performance.getEntriesByName('atlas-worker-tile').length>0")
             assert tiles() and any('outer20' in x for x in requests)
             print(width,'initial 6, repeat 0, zoom out',len(tiles()),flush=True)
             page.eval_on_selector('#mode',"""s=>{s.selectedIndex=1;s.dispatchEvent(new Event('change'))}""")

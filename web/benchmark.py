@@ -17,6 +17,7 @@ parser.add_argument("--network", action="store_true")
 parser.add_argument("--software", action="store_true",help="Disable hardware GPU compositing in headless Chromium")
 parser.add_argument("--profile", action="store_true")
 parser.add_argument("--gzip",action="store_true",help="Serve compressed JS, CSS and HTML. Count the document too.")
+parser.add_argument("--repeat",action="store_true",help="Measure a reload in the same context after every first draw")
 args = parser.parse_args()
 
 class Handler(http.SimpleHTTPRequestHandler):
@@ -66,6 +67,7 @@ with sync_playwright() as p:
     for width in (390,1366):
         mobile = width == 390
         samples = [[],[]]
+        repeats=[[],[]]
         for i in range(args.runs):
             for side in ((0,1) if i%2 == 0 else (1,0)):
                 page = browser.new_page(viewport=dict(width=width,height=844 if mobile else 768),
@@ -111,8 +113,22 @@ with sync_playwright() as p:
                 if args.profile: print(page.evaluate("trace"),flush=True)
                 samples[side].append(item)
                 print(width,side,item,flush=True)
+                if args.repeat:
+                    # Never include the cache write in first-presentation timing.
+                    page.wait_for_timeout(1800)
+                    print(width,side,"texture stored before reload",page.evaluate("performance.getEntriesByName('atlas-texture-stored').length"),flush=True)
+                    page.reload()
+                    page.wait_for_function("window.presented",timeout=30000)
+                    warm=page.evaluate('''()=>[Math.round(presented),
+                        performance.getEntriesByName('atlas-texture-hit').length]''')
+                    assert not errors,errors
+                    repeats[side].append(warm)
+                    print(width,side,'reload ms, texture hits',warm,flush=True)
                 page.context.close()
         for side,results in enumerate(samples):
             print(width,side,"median draw, present, resource bytes, count, last response, post-draw, canvas pixels",
                   list(map(statistics.median,zip(*results))))
+        if args.repeat:
+            for side,results in enumerate(repeats):
+                print(width,side,'median reload, hits',statistics.median(x[0] for x in results),sum(x[1] for x in results),flush=True)
     browser.close()
