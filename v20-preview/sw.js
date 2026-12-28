@@ -1,9 +1,9 @@
 // Scoped to the atlas only. Bump the generation when unversioned assets change.
 const root=self.registration.scope;
 const prefix="anatolia-atlas:"+root+":";
-const generation=prefix+"20.0";
+const generation=prefix+"20.2";
 const local=u=>u.startsWith(root)?u.slice(root.length):"";
-const asset=u=>local(u).startsWith("_next/static/")||/^(?:assets18\/(?:world1453|world|base|pa)\.bin|assets18\/[0-3]\.(?:jpeg|png)|terrain\/[\w-]+\.(?:webp|png|json)|(?:efes|milet)-base\.webp|(?:study|src\/[\w-]+)\.(?:js|css))(?:\?v=[.\d]+)?$/.test(local(u));
+const asset=u=>local(u).startsWith("_next/static/")||/^(?:assets18\/(?:world1453|world|base20|pa20)\.bin|assets18\/[0-3]\.(?:jpeg|png)|terrain\/[\w-]+\.(?:webp|png|json)|(?:efes|milet)-base\.webp|(?:study|src\/[\w-]+)\.(?:js|css))(?:\?v=[.\d]+)?$/.test(local(u));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith(prefix)&&name!==generation)await caches.delete(name);
   await self.clients.claim();

@@ -437,6 +437,13 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     if(ev.target.dataset.mil)api.place(...(ev.target.dataset.mil==="town"?[27.272,37.528,.06]:[27.33,37.56,.27]),0,0);
   });
   const terrain=relief(api,t,active,ui);
+  // The controls are rebuilt on date change. Delegate without preloading both sites.
+  for(const event of ["focusin","pointerover","pointerdown"]){
+    at("geo8").addEventListener(event,e=>{
+      const id=e.target.closest("[data-terrain]")?.dataset.terrain;
+      if(id==="efes"||id==="milet")terrain.warm(id);
+    });
+  }
   const seas = [
     [ef, "efes", 27.20214843, 38.03169723, 0.230026105, 0.10827344],
     [mi, "milet", 27.10327156, 37.76782508, 0.50811778, 0.315323797],
@@ -568,7 +575,7 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     },
   });
   function ui() {
-    if(active(8)){if(!terrain.enabled())terrain.warm();requestSurvey();seas.forEach(s=>s.load())}
+    if(active(8)){requestSurvey();seas.forEach(s=>s.load())}
     const { enabled: e, y, open } = state();
     story.render(y,active(8),[ef,mi].map((l,i)=>y===2026?t("Modern","Günümüz"):title(i,stage(l,y)?.[0])));
     const topo=terrain.ui();
@@ -727,13 +734,16 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     if (e[8] && api.camera()[2] < 1.4 && !state().compare) {
       g.save();
       g.scale(1, -1);
-      for(const back of backs)back.load();
-
-      for (let [im, x, y, w, h] of backs)
-        if (im) g.drawImage(im(), x, -y, w, h);
+      for(const back of backs){
+        const [im,x,n,w,h]=back;
+        // Test the entire padded texture, not the current viewport.
+        if(x+w<box.x || x>box.x+box.w || n<box.y-box.h || n-h>box.y)continue;
+        if(im)g.drawImage(im(),x,-n,w,h);
+        else back.load();
+      }
       g.restore();
     }
-    if(terrain.enabled())terrain.paint(g,S);
+    if(terrain.enabled())terrain.paint(g,S,box);
     else if (e[8]) for (const sea of seas) sea.render(g, y);
     for (let group of [active(6) ? roman : [], active(7) ? caravans : []])
       for (let {

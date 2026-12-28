@@ -92,25 +92,45 @@ export function relief(api,t,active,refresh){
     return c;
   }
   let bounds;
-  function warm(){
+  function warm(id){
     if(navigator.connection?.saveData || navigator.deviceMemory<=2)return;
     if(!["research","landscape"].includes(document.body.dataset.space))return;
-    if(innerWidth<=850 && document.body.dataset.space!=="landscape")return;
-    for(const id of ["milet","efes"])if(!cache[id])load(id);
+    if(!cache[id])load(id);
+  }
+  function selectSite(id){
+    site=id;
+    // The Miletus preset includes the BHT inset. Start it alongside the grid.
+    if(id==="milet" && lines){
+      load(id);
+      if(!cache[id].failed)loadInk(id,cache[id],"north");
+    }
   }
   async function load(id){
     if(!id||cache[id])return;
-    cache[id]={pending:true};
+    const entry=cache[id]={pending:true};
+    if(lines)loadInk(id,entry,"contour");
     try{
-      const [meta,z,shade,contour,north]=await Promise.all([
+      const [meta,z,shade]=await Promise.all([
         (bounds??=fetch("./terrain/bounds.json").then(r=>r.json())),image(id+".png"),image(id+".webp").then(im=>display(im,"local",site===id||theme()==="night"?theme():"landscape")),
-        image(id+"-lines.png"),id==="milet"?image("north.png"):null
       ]);
       const {data}=pixels(z),height=new Uint16Array(z.width*z.height);
       for(let i=0;i<height.length;i++)height[i]=(data[4*i]<<8)+data[4*i+1];
-      cache[id]={height,W:z.width,H:z.height,box:meta[id].box,shade,contour:feather(ink(contour)),north:north&&feather(ink(north))};
+      Object.assign(entry,{height,W:z.width,H:z.height,box:meta[id].box,shade,pending:false});
     }catch{bounds=null;if(site!==id){delete cache[id];return}cache[id]={failed:true}}
     if(site===id&&enabled()){status();api.paint(false)}
+  }
+  // Optional contours can fail independently of the elevation model.
+  async function loadInk(id,d,key){
+    if(d[key] || d[key+"Busy"] || d[key+"Error"])return;
+    d[key+"Busy"]=true;
+    try{
+      const im=await image(key==="north"?"north.png":id+"-lines.png");
+      d[key]=feather(ink(im));
+    }catch{d[key+"Error"]=true}
+    finally{d[key+"Busy"]=false}
+    if(site===id && cache[id]===d && enabled() && lines && !d.pending){
+      status();api.paint(false);
+    }
   }
   function status(){
     badge.hidden=!enabled();
@@ -120,6 +140,10 @@ export function relief(api,t,active,refresh){
       (site==="milet"?t("Miletus · edited Pléiades terrain, 2 m grid","Milet · düzenlenmiş Pléiades, 2 m hücre"):
       t("Ephesus · modern Copernicus surface, ≈30 m","Efes · güncel Copernicus yüzeyi, ≈30 m"))+
       " · "+factor+"×"+(lines?(site==="milet"?" · 5 m / BHT":" · 20 m"):"");
+    if(lines && d && !d.pending && !d.failed){
+      if(d.contourError || (d.northError && d.northVisible))badge.textContent+=t(" · Contours unavailable"," · Eğriler yüklenemedi");
+      else if(!d.contour || (d.northVisible&&!d.north))badge.textContent+=" …";
+    }
   }
   function ui(){
     if(enabled())load(site);
@@ -135,7 +159,11 @@ export function relief(api,t,active,refresh){
       ' <a target="_blank" rel="noreferrer" href="https://github.com/Sicilyali/anadolu-zaman-atlasi/blob/main/METHODS.md#v15">'+t("Sources","Kaynaklar")+' ↗</a></small></div>';
   }
   root.addEventListener("change",e=>{
-    if(e.target.id==="terrainLines"){lines=e.target.checked;status();api.paint(false)}
+    if(e.target.id==="terrainLines"){lines=e.target.checked;
+      if(lines&&cache[site]){
+        cache[site].contourError=cache[site].northError=false;
+      }
+      status();api.paint(false)}
   });
   root.addEventListener("click",e=>{
     const {ex,dem}=e.target.dataset;
@@ -157,18 +185,25 @@ export function relief(api,t,active,refresh){
     const blend=Math.min(1,u/(W*.04),v/(H*.04),(W-1-u)/(W*.04),(H-1-v)/(H*.04));
     return base+(z*factor/111000-base)*blend;
   }
-  function paint(g,S){
+  function paint(g,S,view){
     const d=cache[site];
     if(!enabled()||!d?.height)return;
     const [l,b,r,n]=d.box;
+    if(r<view.x||l>view.x+view.w||n<view.y-view.h||b>view.y)return;
     g.save();g.scale(1,-1);g.setLineDash([]);
 
     g.drawImage(d.shade(),l,-n,r-l,n-b);
     if(lines){
-      g.drawImage(d.contour,l,-n,r-l,n-b);
-      if(d.north&&api.camera()[2]<.09){
-        const box=[27.27566,-37.53651,.00927,.00583];
-        g.drawImage(d.north,...box);
+      if(d.contour)g.drawImage(d.contour,l,-n,r-l,n-b);
+      else loadInk(site,d,"contour");
+      const box=[27.27566,-37.53651,.00927,.00583];
+      const [x,y,w,h]=box;
+      const visible=site==="milet" && api.camera()[2]<.09 &&
+        x+w>=view.x && x<=view.x+view.w && -y>=view.y-view.h && -y-h<=view.y;
+      if(d.northVisible!==visible){d.northVisible=visible;status()}
+      if(visible){
+        if(d.north)g.drawImage(d.north,...box);
+        else loadInk(site,d,"north");
       }
     }
     g.restore();
@@ -181,6 +216,6 @@ export function relief(api,t,active,refresh){
       " · "+y.toFixed(5)+", "+x.toFixed(5);
     return true;
   }
-  return {height,paint,ui,warm,enabled,inspect,set:id=>{site=id},get site(){return site},
+  return {height,paint,ui,warm,enabled,inspect,set:selectSite,get site(){return site},
     params:()=>enabled()?{terrain:site,lines:+lines,ex:factor}:{}};
 }
