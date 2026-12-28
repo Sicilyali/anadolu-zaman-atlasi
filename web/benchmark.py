@@ -1,7 +1,7 @@
 """python benchmark.py /path/to/old/export out [--network] [--runs 6]
 Compare fresh contexts. Only use trusted, local, static exports.
 """
-import argparse
+import argparse, gzip
 import functools
 import http.server as http
 import os
@@ -16,15 +16,36 @@ parser.add_argument("--runs", type=int, default=6)
 parser.add_argument("--network", action="store_true")
 parser.add_argument("--software", action="store_true",help="Disable hardware GPU compositing in headless Chromium")
 parser.add_argument("--profile", action="store_true")
+parser.add_argument("--gzip",action="store_true",help="Serve compressed JS, CSS and HTML. Count the document too.")
 args = parser.parse_args()
 
 class Handler(http.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if args.gzip:
+            key=self.path.split('?')[0]
+            if key in self.packed:
+                body,mime=self.packed[key]
+                self.send_response(200)
+                self.send_header('Content-Type',mime)
+                self.send_header('Content-Encoding','gzip')
+                self.send_header('Content-Length',str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+        super().do_GET()
     def log_message(self, *args):
         pass
 
 def serve(directory):
     http.ThreadingHTTPServer.request_queue_size = 80
-    server = http.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=directory))
+    class Static(Handler):
+        packed={}
+    if args.gzip:
+        for path in ['index.html','src/map.js','src/early.js','src/three.js','src/v18.css','src/v19.css']:
+            key='/' if path=='index.html' else '/'+path
+            mime={'js':'text/javascript','css':'text/css','html':'text/html; charset=utf-8'}[path.split('.')[-1]]
+            Static.packed[key]=(gzip.compress((directory/path).read_bytes(),9),mime)
+    server = http.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Static, directory=directory))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return f"http://127.0.0.1:{server.server_port}/?lang=tr&lab=1&y=1453&style=A"
 
@@ -78,14 +99,15 @@ with sync_playwright() as p:
                 page.goto(urls[side])
                 page.wait_for_function("window.presented",timeout=30000)
                 assert not errors, errors
-                item=page.evaluate("""()=>{
+                item=page.evaluate("""includeHTML=>{
                   const res=performance.getEntriesByType('resource');
+                  if(includeHTML)res.push(performance.getEntriesByType('navigation')[0]);
                   return [Math.round(firstDraw),Math.round(presented),
                     res.reduce((n,x)=>n+x.encodedBodySize,0),res.length,
                     Math.round(Math.max(...res.map(r=>r.responseEnd))),
                     Math.round(presented-firstDraw),
                     document.querySelector('#scene').width*document.querySelector('#scene').height];
-                }""")
+                }""",args.gzip)
                 if args.profile: print(page.evaluate("trace"),flush=True)
                 samples[side].append(item)
                 print(width,side,item,flush=True)

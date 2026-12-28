@@ -1,10 +1,11 @@
+import {mapScale,footprint} from './footprint.js';
 import {atlasData,partial,loadWorld} from "./start.js?v=19.3";
 import * as T from "./three.js";
 import { research } from "../study.js?v=19.3";
 let lab, second, secondTex;
 const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
-const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES, elevationImages } = await atlasData.catch((e) => {
+const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES, tiles, loadOuter, moreAreas } = await atlasData.catch((e) => {
   document.getElementById("state").textContent =
     "Veri yüklenemedi / Reload · " + e.message;
   throw e;
@@ -15,7 +16,8 @@ const $ = (s) => document.querySelector(s),
   cv = el("labels"),
   ctx = cv.getContext("2d"),
   flat = el("scene"),
-  [[dict, epochs], fine, coarse] = DATA;
+  [[dict, epochs]] = DATA;
+let [,fine,coarse]=DATA;
 const colors = [
   "#117d73",
   "#ad4030",
@@ -47,11 +49,12 @@ function path(pp) {
 // Keep complete paths for point queries. For painting, replace runs
 // entirely outside one clipping plane with chords outside that plane.
 // Retain both end vertices of every potentially visible segment.
-const lands={get 0(){
+function landCache(){return {get 0(){
   const value=path(fine);
-  Object.defineProperty(this,0,{value});
+  Object.defineProperty(this,0,{value,configurable:true});
   return value;
-}};
+}}}
+let lands=landCache();
 function visibleLand(box){
   const source=span>90?coarse:fine;
   if(box.source===source)return box.land;
@@ -360,7 +363,7 @@ async function prepare(i) {
   ];
 }
 
-const natural = PHYSICAL.map(([n, t, size, x, y, r]) => ({
+const physicalRows=rows=>rows.map(([n, t, size, x, y, r]) => ({
   n,
   t,
   size,
@@ -368,6 +371,7 @@ const natural = PHYSICAL.map(([n, t, size, x, y, r]) => ({
   y,
   get p(){const value=path([r]);Object.defineProperty(this,"p",{value});return value},
 }));
+let natural=physicalRows(PHYSICAL);
 PHYSICAL.length=0;
 let atlasRows = [],
   activeWorld = new Map(),
@@ -891,7 +895,7 @@ function elevation(x, y) {
   if (x < -45 || x > 112 || y > 66 || y < -21) return 0;
   let i = Math.round(((x + 45) / 157) * 1839),
     j = Math.round(((66 - y) / 87) * 1179),
-    a = heights[0][4 * (1840 * j + i)] * 0.00365;
+    a = heights[0][(tiles?1:4) * (1840 * j + i)] * 0.00365;
   if (x > 23 && x < 47 && y > 32 && y < 46) {
     i = Math.round(((x - 23) / 24) * 1095);
     j = Math.round(((46 - y) / 14) * 819);
@@ -923,39 +927,36 @@ function resize() {
   CY = small ? H * 0.53 : H * 0.47;
   if (ready) rebuild();
 }
-function scale() {
-  S = Math.min(
-    (W - (small ? 22 : 342)) / (span * k),
-    (H - (small ? 169 : 210)) / (span * 0.345),
-  );
-  S = Math.max(S, 0.7);
-}
-function rebuild() {
-  clearTimeout(refresh);
+function scale(){S=mapScale(W,H,small,span,k)}
+function frameBounds(){
   scale();
-  let rad =
-    Math.hypot(Math.max(CX, W - CX), Math.max(CY, H - CY) / Math.cos(tilt)) / S;
-  let w = Math.min(360, (2.23 * rad) / k),
-    h = Math.min(180, 2.23 * rad);
-  // Keep the mesh grid and texels per degree. Cull offscreen rows in
-  // wide views, allowing room for elevated terrain and camera motion.
-  const fullH=h,fullW=w;
-  const fullColumns=lab?.relief.enabled()?(small?240:360):(small?128:210);
-  const fullRows=Math.ceil(fullColumns*h/(w*k));
-  const extent=(Math.max(CX,W-CX)*Math.abs(Math.sin(az))+
-    Math.max(CY,H-CY)*Math.abs(Math.cos(az))/Math.cos(tilt))/S;
-  const margin=Math.min(1,span/3)*Math.tan(tilt);
-  const trim=small?0:Math.max(0,Math.floor((.5-(1.14*extent+margin)/h)*fullRows));
-  const across=(Math.max(CX,W-CX)*Math.abs(Math.cos(az))+
-    Math.max(CY,H-CY)*Math.abs(Math.sin(az))/Math.cos(tilt))/S;
-  const trimX=Math.max(0,Math.floor((.5-(1.14*across+margin)/(w*k))*fullColumns));
-  const segments=fullColumns-2*trimX;
-  w=fullW*segments/fullColumns;
-  const rows=fullRows-2*trim;
-  h=fullH*rows/fullRows;
-  let x = clamp(lng - w / 2, -180, 180 - w),
-    y = clamp(lat + h / 2, -90 + h, 90);
-  box = { x, y, w, h, fullW };
+  return footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,detailed:lab?.relief.enabled()});
+}
+let generation=0,complete=!tiles,outerJob;
+function requirements(frame){
+  if(!tiles)return null;
+  const pixels=tiles.need(frame);
+  const outside=!complete&&loadOuter(frame);
+  if(outside&&!outerJob){
+    outerJob=outside.then(([f,c,labels])=>{
+      fine=f;coarse=c;natural=physicalRows(labels);lands=landCache();complete=true;
+    }).finally(()=>{outerJob=null});
+  }
+  return pixels||outside?Promise.all([pixels,outerJob]):null;
+}
+function rebuild(){
+  clearTimeout(refresh);
+  const frame=frameBounds(),request=++generation;
+  const wait=requirements(frame);
+  if(wait){
+    wait.then(()=>{if(request===generation)rebuild()}).catch(()=>{
+      if(request===generation)tileError();
+    });
+    return;
+  }
+  el("tileError")?.remove();
+  const {x,y,w,h,fullW,segments,rows}=frame;
+  box = {x,y,w,h,fullW};
   builtSpan=span; builtTilt=tilt;
 
   if (gl) {
@@ -1979,6 +1980,7 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
   move = requestAnimationFrame(step);
 }
 function visible() {
+  if(!box)return false;
   const u=Math.max(CX,W-CX)/S,v=Math.max(CY,H-CY)/(S*Math.cos(tilt));
   const c=Math.abs(Math.cos(az)),s=Math.abs(Math.sin(az));
   const dx=(u*c+v*s)/k,dy=u*s+v*c;
@@ -2168,6 +2170,15 @@ window.onkeydown = (e) => {
     jump(idx + (e.key === "ArrowRight" ? 1 : -1));
   if (e.key === "Escape" && chosen) select(null);
 };
+function tileError(){
+  if(el("tileError"))return;
+  const retry=document.createElement('button');
+  retry.id="tileError";
+  retry.textContent=englishBoot?"Terrain unavailable · Retry":"Arazi yüklenemedi · Tekrar dene";
+  retry.style.cssText="position:fixed;top:25%;left:20%;z-index:10000";
+  retry.onclick=()=>{retry.remove();if(ready)rebuild();else location.reload()};
+  document.body.append(retry);
+}
 async function init() {
   if(gl){
     // Link the real material while the terrain images and research UI initialise.
@@ -2194,8 +2205,8 @@ async function init() {
   imgs = await Promise.all(
     IMAGES.map(
       async (src,i) => {
-        const decoded=await elevationImages?.[i/2];
-        if(decoded)return decoded;
+        if(tiles && i<2)return i?tiles.image:null;
+        if(tiles && i===2)src='./assets18/local.webp';
         return new Promise((r) => {
           let a = new Image();
           a.onload = () => r(a);
@@ -2205,7 +2216,7 @@ async function init() {
       },
     ),
   );
-  heights = [makeHeight(imgs[0]), makeHeight(imgs[2])];
+  heights = [tiles?tiles.dem:makeHeight(imgs[0]), makeHeight(imgs[2])];
   resize();
   readWorld();
   await prepare(toIndex(1453));
@@ -2213,7 +2224,7 @@ async function init() {
   idx = toIndex(1453);
   prevIdx = idx;
   lab = await research({
-    politics,atlasRows,ensureWorld,worldReady:()=>full,images:imgs,dem:heights[1],
+    politics,atlasRows,ensureWorld,moreAreas,worldReady:()=>full,images:imgs,dem:heights[1],
     focusTerrain(x,y,z,angle,pitch){
       cancelAnimationFrame(move);
       cancelAnimationFrame(pendingPaint);
@@ -2251,6 +2262,12 @@ async function init() {
     lng=clamp(x,-180,180);lat=clamp(y,-78,78);span=clamp(z,.002,390);
     az=angle;tilt=gl?clamp(pitch,0,1.04):0;
     if(small)$("aside").classList.add("fold");
+  }
+  if(tiles){
+    try{
+      let pending;
+      while((pending=requirements(frameBounds())))await pending;
+    }catch{tileError();return}
   }
   ready = true;
   el("state").remove();

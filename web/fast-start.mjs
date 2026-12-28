@@ -1,4 +1,4 @@
-import {assembleAtlas,loadWorld as directWorld} from '../src/assets.js';
+import {expandAreas,assembleAtlas,loadWorld as directWorld} from '../src/assets.js';
 import {unpack} from './unpack.mjs';
 // The small opening snapshot is cheaper to decode inline. Only pay worker
 // setup and message costs when all periods are actually requested.
@@ -8,7 +8,7 @@ async function fetchWorld(file){
     const response=await fetch('./assets18/world.bin');
     if(!response.ok)throw Error('world '+response.status);
     const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const worker=new Worker('./src/geometry.js?v=20.4');
+    const worker=new Worker('./src/geometry.js?v=20.5');
     let timer;
     try{
       return await new Promise((resolve,reject)=>{
@@ -20,17 +20,19 @@ async function fetchWorld(file){
     }finally{clearTimeout(timer);worker.terminate()}
   }catch{return directWorld()}
 }
-// PNG decoding can run during the download and evaluation of Three.js.
-// Keep the original image URLs and fall back to init() on decoding errors.
-const elevationImages=typeof Image==='undefined'?null:[0,2].map(id=>{
-  const img=new Image();
-  img.src='./assets18/'+id+'.png';
-  return img.decode().then(()=>img).catch(()=>null);
-});
-let targets;
+import {terrain} from './tiles.mjs';
+import {regional} from './grid.mjs';
+const tiles=typeof document==='undefined'?null:terrain();
+let outside;
+function loadOuter(box){
+  if(regional(box))return null;
+  return outside??=read('outer').catch(err=>{outside=null;throw err});
+}
+let targets,moreAreas;
+
 export async function loadWorld(){
   if(!targets)return fetchWorld();
-  const [world,groups]=await Promise.all([fetchWorld(),read('epochs')]);
+  const [world,groups]=await Promise.all([fetchWorld(),read('epochs'),moreAreas?.()]);
   for(const [i,label] of groups){
     if(targets[i]?.[0]!==label)throw Error('Atlas epoch mismatch');
   }
@@ -47,8 +49,16 @@ async function read(file){
   const raw=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return unpack(raw);
 }
+import {mapScale,footprint} from '../src/footprint.js';
+if(tiles && !q.has('x') && !q.has('story')){
+  const W=innerWidth,H=innerHeight,small=W<=850||H<=580,k=.784,span=21;
+  const frame=footprint({W,H,small,k,span,lng:35,lat:39,tilt:.48,az:0,
+    CX:small?W*.48:W*.5+103,CY:small?H*.53:H*.47,S:mapScale(W,H,small,span,k)});
+  tiles.need(frame)?.catch(()=>{}); // init will retry, using the actual camera.
+}
+const smallPA=partial&&Number(q.get('m'))!==1&&q.get('layers')?.[5]!=='1';
 export const atlasData=Promise.all([
-  read('opening'),partial?fetchWorld('world1453').catch(()=>fetchWorld()):fetchWorld(),read('pa'),
+  read(tiles?'region':'opening'),partial?fetchWorld('world1453').catch(()=>fetchWorld()):fetchWorld(),read(smallPA?'startpa':'pa'),
   partial?null:read('epochs')
 ]).then(([base,world,pa,groups])=>{
   const epochs=base.DATA[0][1];
@@ -58,7 +68,13 @@ export const atlasData=Promise.all([
     epochs[i][3]=rows;
   }
   const data=assembleAtlas(base,world,pa);
-  if(elevationImages)data.elevationImages=elevationImages;
+  if(smallPA){
+    let task;
+    moreAreas=()=>task??=read('pa').then(expandAreas).then(all=>{
+      Object.assign(data.EXTRA[1],all);
+    }).catch(err=>{task=null;throw err});
+  }
+  if(tiles)Object.assign(data,{tiles,loadOuter,moreAreas});
   return data;
 });
 atlasData.catch(()=>{});

@@ -1,4 +1,6 @@
-# Anadolu Zaman Atlası V20.2
+# Anadolu Zaman Atlası V20.5 · Geliştirme dalı
+
+Aşağıdaki bağlantılar yayımlanmış V20.2 önizlemesini açar. V20.5 yalnızca kaynak dalında bulunur.
 
 [Harita](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/?lang=tr&lab=1&y=1453&style=A&v=20.2) · [Hız karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/compare/?v=20.2)
 
@@ -6,9 +8,10 @@ V20, Next.js Pages Router ve TypeScript ile statik olarak derlenir. Harita ekran
 
 ## Derleme
 
-Node 24 ile web dizininde çalıştırın.
+Node 24 ve Python 3.12 ile web dizininde çalıştırın. Python ortamında turbojpeg, JPEG verisini yeniden kodlamadan karo sınırlarında keser. python3 dışında bir yorumlayıcı için PYTHON değişkenini ayarlayın.
 
 ```sh
+python3 -m pip install turbojpeg==0.0.2
 npm ci
 ATLAS_PATH=/anadolu-zaman-atlasi/v20-preview npm run build
 ```
@@ -128,3 +131,32 @@ Yerel Chromium, her ölçümde yeni tarayıcı bağlamı. Süreler ilk WebGL çi
 | 1366 × 768, 20 Mbps, 60 ms | 2 | 2052 | 2299,5 |
 
 V20.4 için texSubImage2D çağrısının ortancası mobilde 301 ms, masaüstünde 306 ms civarındadır. Derleme ve bağlama çağrıları JavaScript tarafında 1 ms altında kalır. Sekiz ekran görüntüsü karşılaştırması eşleşti. Tam dünya geometrisinin worker üzerinden geldiği ve başlangıçta küçük kesitle yetinildiği doğrulandı. 800 ms hedefi karşılanmadı. Örneklem küçük ve koşullar değişken. Masaüstü ve sınırlı ağ sonuçları nedeniyle bu deney yayına önerilmiyor.
+
+## V20.5 bölgesel açılış
+
+Geniş bölgenin 1840 × 1180 hücreli yükselti ve gölgelendirme rasterları aynı ızgarada 35 karo çiftine ayrılır. İlk çerçeve hesabı ile gerçek 3B ağ aynı sınır fonksiyonunu kullanır. Örnekleme sınırında kesinti oluşmaması için üç kaynak hücresi tampon bırakılır. Yükselti değerleri kayıpsız WebP, gölgelendirme JPEG katsayılarını koruyan blok kesimleri olarak taşınır. Derleme sırasında her karonun açılmış pikselleri kaynak dilimiyle sınanır. Anadolu içindeki yerel raster çiftinin tamamı ilk girişte korunur. Yüksek çözünürlüklü Efes ve Milet katmanlarının önceki seçim mekanizması devam eder.
+
+IndexedDB içinde geniş bölge için hücre başına iki bayt saklanır. Anahtar, karo içeriği ve sınırlarının özetini taşır. Depoya erişim engellenirse ağdan okuma kullanılabilir. Kaydırma veya ölçek değişiminde yalnızca yeni çerçevede eksik olan karolar istenir. Geç gelen isteklerin eski kameraya göre çizim başlatması sıra numarasıyla önlenir.
+
+İlk bölgenin dışındaki vektörler için ayrı bir paket vardır. 12–58° D ve 7–71° K içindeki çerçevelerde kullanılan bölgesel dosyada yalnızca koruma alanının tamamen dışında kalan yollar kısaltılır. Bu kapsam aşıldığında tam kıyı ve fizikî coğrafya dizileri yüklenir. Zaman çizelgesi için ilk siyasi kayıt 1453'tür. Diğer yıllar, geçmiş sorgusu, iki tarih karşılaştırması ve değişim yoğunluğu için eksik veri gerektiğinde tamamlanır. Başka bir dönem veya özel kamera bağlantısı farklı boyutta veri isteyebilir.
+
+```sh
+node check-data.mjs out
+python check-startup.py /tmp/base204 out
+python check-tiles.py /tmp/base204 out
+python benchmark.py /tmp/base204 out --software --gzip --runs 4
+python benchmark.py /tmp/base204 out --software --gzip --network --runs 2
+```
+
+V20.4 karşılaştırması 187dace sürümüne dayanır. Gzip testinde yerel sunucu HTML, JS ve CSS dosyalarını gzip seviye 9 ile gönderir. Chromium ölçümüne HTML ve ilk çizimden iki animasyon karesi sonrasına kadar biten kaynak gövdeleri dahildir. HTTP başlıkları, bağlantı kurulumu baytları ve daha sonraki istekler dahil değildir. GitHub Pages sıkıştırması veya fiziksel cihaz performansı ölçülmedi.
+
+| Profil | V20.4 bayt | V20.5 bayt | V20.4 ortanca ms | V20.5 ortanca ms |
+| --- | ---: | ---: | ---: | ---: |
+| 390 × 844 | 2277973 | 993497 | 1094 | 1011 |
+| 1366 × 768 | 2277973 | 937856 | 1573 | 1133 |
+| 390 × 844, DPR 2 ve 20 Mbps | 2277973 | 993497 | 2088,5 | 1629,5 |
+| 1366 × 768, 20 Mbps | 2277973 | 937856 | 2298 | 1649 |
+
+İlk iki satır dörder, ağ profili 60 ms gecikmeyle ikişer turdur. Her açılış yeni bir tarayıcı bağlamında yapılır. 800 ms altına iki genişlikte de yalnızca birer turda inildi. İstek sayısı HTML dahil 13'ten 17'ye çıktı. Yerel paket denetimi için `node check-budget.mjs out` çalıştırılır. Node ve Python gzip çıktılarının boyutları az da olsa değişebilir. Sıkıştırmasız dosya toplamı mobilde 1.635.000 ve masaüstünde 1.579.359 bayttır.
+
+Önbellek bekleme düzeltmesinden önce 1453, günümüz, MÖ 1650 ve 1878 için sekiz ekran görüntüsü V20.4 ile eşleşti. Düzeltmeden sonra iki genişlikte başlangıç ve uzaklaştırılmış haritalar yeniden karşılaştırıldı ve aynı sonuç alındı. İlk açılışta altı karo dosyası, yenilemede sıfır, ilk uzaklaştırmada mobilde 34 ve masaüstünde 24 yeni dosya istendi. Yerel depoda yalnızca son başarılı karo yazımının sürüm bilgisi, IndexedDB'de hücreler tutulur. İki dönem karşılaştırmasına geçişte tam sınır paketinin istendiği kontrol edildi.

@@ -1,0 +1,82 @@
+import {grid,intersects} from './grid.mjs';
+
+// Store two unmodified bytes per cell. Transactions are optional: blocked
+// storage, eviction, private browsing and quota failures use network tiles.
+const hint='atlas-terrain:'+location.pathname;
+function storage(){
+  return new Promise(resolve=>{
+    const timer=setTimeout(()=>resolve(null),3000);
+    try{
+      const req=indexedDB.open(hint,1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('cells');
+      req.onsuccess=()=>{clearTimeout(timer);resolve(req.result)};
+      req.onerror=req.onblocked=()=>resolve(null);
+    }catch{resolve(null)}
+  });
+}
+async function cells(connection,t){
+  const key=TILE_VERSION+'/'+t.id;
+  // Avoid waiting for a new database on cold starts. A slow open must
+  // still populate the cache after the network request has finished.
+  let warm=true;
+  try{warm=localStorage.getItem(hint)===TILE_VERSION}catch{}
+  const cached=warm&&await new Promise(resolve=>{
+    connection.then(db=>{
+    try{
+      const req=db.transaction('cells').objectStore('cells').get(key);
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>resolve(null);
+    }catch{resolve(null)}
+    });
+  });
+  if(cached instanceof Uint8Array && cached.length===2*t.w*t.h)return cached;
+  const images=await Promise.all(['webp','jpeg'].map(async ext=>{
+    const img=new Image();
+    img.src='./assets18/tiles/'+t.id+'.'+ext+'?v='+TILE_VERSION;
+    await img.decode();
+    if(img.naturalWidth!==t.w||img.naturalHeight!==t.h)throw Error('Tile dimensions');
+    return img;
+  }));
+  const c=document.createElement('canvas');c.width=t.w;c.height=t.h;
+  const g=c.getContext('2d',{willReadFrequently:true}),values=new Uint8Array(t.w*t.h*2);
+  images.forEach((img,j)=>{
+    g.drawImage(img,0,0);
+    const a=g.getImageData(0,0,t.w,t.h).data;
+    for(let i=0;i<values.length;i+=2)values[i+j]=a[2*i];
+  });
+  connection.then(db=>{
+    if(!db)return;
+    try{
+      const tx=db.transaction('cells','readwrite');
+      tx.objectStore('cells').put(values,key);
+      tx.oncomplete=()=>{try{localStorage.setItem(hint,TILE_VERSION)}catch{}};
+    }catch{}
+  });
+  return values;
+}
+export function terrain(){
+  const db=storage(),done=new Set(),pending=new Map();
+  const image=document.createElement('canvas');image.width=1840;image.height=1180;
+  const ctx=image.getContext('2d'),dem=new Uint8Array(1840*1180);
+  async function load(t){
+    const a=await cells(db,t), block=ctx.createImageData(t.w,t.h);
+    for(let y=0;y<t.h;y++)for(let x=0;x<t.w;x++){
+      const i=y*t.w+x;
+      dem[(y+t.y)*1840+t.x+x]=a[2*i];
+      block.data.fill(a[2*i+1],4*i,4*i+3);
+      block.data[4*i+3]=255;
+    }
+    ctx.putImageData(block,t.x,t.y);
+    done.add(t);
+  }
+  function need(box){
+    const tasks=[];
+    for(const t of grid){
+      if(done.has(t)||!intersects(t,box))continue;
+      if(!pending.has(t))pending.set(t,load(t).finally(()=>pending.delete(t)));
+      tasks.push(pending.get(t));
+    }
+    return tasks.length?Promise.all(tasks):null;
+  }
+  return {image,dem,need};
+}

@@ -5,15 +5,46 @@ import {unpack} from './unpack.mjs';
 
 export function pack(dir,name){
   const original=JSON.parse(gunzipSync(readFileSync(dir+'/'+name+'.bin')));
+  if(name==='pa'){
+    const [refs,coords]=original,ids=[...new Set(refs[1453].flat())];
+    writePack(dir,'startpa',[{1453:refs[1453].map(poly=>poly.map(i=>ids.indexOf(i)))},ids.map(i=>coords[i])]);
+  }
   if(name!=='base')return writePack(dir,name,original);
-  // Keep the launch year and the four reference epochs read by study.js.
+  // Other years are resolved only after loading the complete world.
   const epochs=original.DATA[0][1], deferred=[];
   for(const [i,e] of epochs.entries()){
-    if(['MÖ 1650','1453','1923','1938','1939'].includes(e[0]))continue;
+    if(e[0]==='1453')continue;
     deferred.push([i,e[0],e[3]]);
     e[3]=[];
   }
   writePack(dir,'opening',original);
+  // Only remove consecutive vertices behind the same outside plane.
+  // Preserve both endpoints of every segment that can enter the guard.
+  function trim(r){
+    const out=[];
+    const side=i=>(r[i]<10?1:r[i]>60?2:0)|(r[i+1]<5?4:r[i+1]>73?8:0);
+    let common=side(0);
+    for(let i=0;i<r.length;i+=2){
+      if(i && i+2<r.length && (common&side(i)&side(i+2))){
+        common&=side(i);
+        continue;
+      }
+      out.push(r[i],r[i+1]);
+      common=side(i);
+    }
+    return out;
+  }
+  const [head,fine,coarse]=original.DATA, physical=original.PHYSICAL;
+  writePack(dir,'outer',[fine,coarse,physical]);
+  function overlaps(r){
+    let sides=15;
+    for(let i=0;i<r.length&&sides;i+=2)
+      sides&=(r[i]<10?1:r[i]>60?2:0)|(r[i+1]<5?4:r[i+1]>73?8:0);
+    return !sides;
+  }
+  const region=fine.filter(poly=>poly.some(overlaps)).map(poly=>poly.map(trim));
+  const labels=physical.filter(([, , ,x,y,r])=>(x>=10&&x<=60&&y>=5&&y<=73)||r.some(overlaps)).map(([n,t,size,x,y,r])=>[n,t,size,x,y,r.map(trim)]);
+  writePack(dir,'region',{...original,DATA:[head,region,[]],PHYSICAL:labels});
   writePack(dir,'epochs',deferred);
   for(const [i,,rows] of deferred)epochs[i][3]=rows;
   deepStrictEqual(original,JSON.parse(gunzipSync(readFileSync(dir+'/base.bin'))));

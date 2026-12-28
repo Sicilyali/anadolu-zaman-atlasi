@@ -227,9 +227,13 @@ export async function research(api) {
     [26, 1938],
     [27, 1939],
   ])
-    extra[a] = ep[i][3]
+    Object.defineProperty(extra,a,{get(){
+      const value=ep[i][3]
       .filter((r) => ["hit", "tur", "hat"].includes(r.id))
       .map((r) => ({ ...r, n: r.n + " *", f: a, h: a }));
+      Object.defineProperty(extra,a,{value});
+      return value;
+    },configurable:true});
   let modern,
     world = (a) =>
       a === 2026
@@ -952,7 +956,12 @@ export async function research(api) {
     stop();
     api.jump(i);
   }
-  $("mode").onchange = (e) => {
+  async function areaReady(){
+    try{await api.moreAreas?.();return true}
+    catch{$("studyInfo").textContent=t("Comparison unavailable. Try again.","Karşılaştırma yüklenemedi. Tekrar deneyin.");return false}
+  }
+  $("mode").onchange = async (e) => {
+    if(e.target.selectedIndex===1 && !await areaReady()){$("mode").selectedIndex=m;return}
     stop();
     m = e.target.selectedIndex;
     if(m!==2){
@@ -976,7 +985,9 @@ export async function research(api) {
     tr = !tr;
     ui();
   };
-  $("layers").onchange = () => {
+  $("layers").onchange = async () => {
+    const turnoverInput=$("layers").querySelectorAll("input")[5];
+    if(turnoverInput?.checked && !await areaReady()){turnoverInput.checked=false;return}
     $("geoPick").textContent = "";
     enabled = Array.from(
       $("layers").querySelectorAll("input"),
