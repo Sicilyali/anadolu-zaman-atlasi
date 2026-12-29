@@ -112,6 +112,8 @@ with sync_playwright() as p:
                     Math.round(presented-firstDraw),
                     document.querySelector('#scene').width*document.querySelector('#scene').height];
                 }""",args.gzip)
+                if page.evaluate("""document.querySelector('meta[name="atlas-version"]')?.content==='20.9'"""):
+                    assert page.evaluate("performance.getEntriesByName('atlas-surface-hit').length===1")
                 if args.profile:
                     events=page.evaluate("trace")
                     uploads[side].append(sum(e[2] for e in events if e[0]=='texSubImage2D'))

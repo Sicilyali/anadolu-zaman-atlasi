@@ -43,7 +43,7 @@ def capture(browser,path,width):
         page.wait_for_selector('#state',state='detached')
         page.wait_for_function("document.querySelector('#current').textContent==='1453'")
         assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.endsWith('epochs20.bin'))")
-        verify_worker=page.evaluate("""document.querySelector('meta[name="atlas-version"]')?.content==='20.8'""")
+        verify_worker=page.evaluate("""document.querySelector('meta[name="atlas-version"]')?.content==='20.9'""")
         assert page.evaluate("geometryResults") == 0
         snapshot()
         for pct in [100,0]:

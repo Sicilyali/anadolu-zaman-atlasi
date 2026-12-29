@@ -21,13 +21,13 @@ export function openingTexture(connection){
       }catch{}finally{resolve()}
     };
   })).catch(()=>{});
-  function firstLayer(canvas,ctx,state){
+  function firstLayer(canvas,ctx,state,prepared=false){
     if(used)return false;
     used=true;
     const key=JSON.stringify(state);
     if(candidate){
       const {bitmap}=candidate;
-      const hit=key===candidate.key&&canvas.width===bitmap.width&&canvas.height===bitmap.height;
+      const hit=!prepared&&key===candidate.key&&canvas.width===bitmap.width&&canvas.height===bitmap.height;
       if(hit)ctx.drawImage(bitmap,0,0);
       bitmap.close();
       candidate=null;
@@ -58,6 +58,7 @@ export function openingTexture(connection){
   }
   // Cold starts never wait for a database. Bound a matching warm lookup
   // so inaccessible storage cannot delay a normal render indefinitely.
+  try{firstLayer.warm=localStorage.getItem(slot+location.pathname)===prefix}catch{}
   firstLayer.ready=async()=>{
     try{if(localStorage.getItem(slot+location.pathname)!==prefix)return}catch{return}
     let timer;

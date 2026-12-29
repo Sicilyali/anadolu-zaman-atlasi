@@ -1,3 +1,4 @@
+import {path,worldPath,landPath,textureSize,ground,geography,shoreline} from './surface.js';
 import {mapScale,footprint} from './footprint.js';
 import {atlasData,partial,loadWorld} from "./start.js?v=19.3";
 import * as T from "./three.js";
@@ -64,16 +65,6 @@ const colors = [
 ];
 const last = 642,
   k = 0.784;
-function path(pp) {
-  let p = new Path2D();
-  for (let poly of pp)
-    for (let r of poly) {
-      p.moveTo(r[0], r[1]);
-      for (let i = 2; i < r.length; i += 2) p.lineTo(r[i], r[i + 1]);
-      p.closePath();
-    }
-  return p;
-}
 // Keep complete paths for point queries. For painting, replace runs
 // entirely outside one clipping plane with chords outside that plane.
 // Retain both end vertices of every potentially visible segment.
@@ -86,23 +77,7 @@ let lands=landCache();
 function visibleLand(box){
   const source=span>90?coarse:fine;
   if(box.source===source)return box.land;
-  const pad=24/S,l=box.x-pad,r=box.x+box.w+pad,b=box.y-box.h-pad,t=box.y+pad;
-  const code=(x,y)=>(x<l?1:x>r?2:0)|(y<b?4:y>t?8:0);
-  const result=new Path2D();
-  for(const poly of source)for(const ring of poly){
-    if(!ring.length)continue;
-    let common=code(ring[0],ring[1]);
-    result.moveTo(ring[0],ring[1]);
-    for(let i=2;i<ring.length;i+=2){
-      const next=code(ring[i],ring[i+1]);
-      if(common&next){common&=next;continue}
-      if(common)result.lineTo(ring[i-2],ring[i-1]);
-      result.lineTo(ring[i],ring[i+1]);
-      common=next;
-    }
-    if(common)result.lineTo(ring[ring.length-2],ring[ring.length-1]);
-    result.closePath();
-  }
+  const result=landPath(box,source,S);
   box.source=source;
   return box.land=result;
 }
@@ -562,18 +537,7 @@ function readWorld(data=GLOBAL) {
 }
 function geometry(r) {
   if (rowPaths.has(r)) return rowPaths.get(r);
-  let p = new Path2D();
-  for (let a of r.rings) {
-    let x = 0,
-      y = 0;
-    for (let i = 0; i < a.length; i += 2) {
-      x += a[i];
-      y += a[i + 1];
-      if (i) p.lineTo(x * 0.001, y * 0.001);
-      else p.moveTo(x * 0.001, y * 0.001);
-    }
-    p.closePath();
-  }
+  const p=worldPath(r.rings);
   if (rowPaths.size > 950) rowPaths.delete(rowPaths.keys().next().value);
   rowPaths.set(r, p);
   return p;
@@ -1043,6 +1007,44 @@ for(let i=0;i<grain.data.length;i+=4){
  grain.data.set([98,65,27,seed%28],i);
 }
 fibre.putImageData(grain,0,0);
+function inFrame(rows,{x,y,w,h}){
+  return rows.slice().reverse().filter(r=>r.x1>=x&&r.x0<=x+w&&r.y1>=y-h&&r.y0<=y);
+}
+// Rasterize the normal 1453 view on the same canvas as later frames.
+// Start land while we wait for the terrain tiles. Let the graphics queue
+// process the upload and mip chain during research UI and mesh setup.
+let staged=null;
+function startSurface(){
+  if(!gl?.stage||!tiles?.initialView||tiles.firstLayer?.warm)return null;
+  const frame=frameBounds();
+  if(!tiles.matches?.(frame))return null;
+  const style={box:frame,S,span,design:"A",space:"explore",soil:"#E9E3D5",
+    borders:true,highlight:true,tint:pastel};
+  const a=raster(...textureSize(frame,S,small,dpr,gl.capabilities.maxTextureSize));
+  const tex=new T.CanvasTexture(a);
+  tex.anisotropy=2;
+  performance.mark("atlas-surface-start");
+  gl.reserve(tex);
+  const g=a.getContext("2d",{alpha:false}),land=visibleLand(frame);
+  ground(g,land,style);
+  return {a,g,frame,style,land,tex};
+}
+function finishSurface(surface){
+  const {g,frame,style,land,tex}=surface;
+  const rows=epochs[toIndex(1453)][3];
+  geography(g,style,inFrame(rows,frame),imgs,rows[0],changes[1453],book);
+  shoreline(g,land,style.S);
+  performance.mark("atlas-upload-start");
+  gl.stage(tex);
+  performance.mark("atlas-upload-end");
+  staged=surface;
+}
+function discardStage(){
+  if(!staged)return;
+  staged.tex.dispose();
+  staged.a.width=0;
+  staged=null;
+}
 function layer(side = 0) {
   const design=document.body.dataset.design, safe=document.body.classList.contains("safe19");
 
@@ -1053,152 +1055,34 @@ function layer(side = 0) {
   const tint=night?colors:choices?colors.map((_,i)=>choices[i%choices.length]):pastel;
   const soil=night?"#46575a":space==="research"?"#e5e5df":space==="networks"?"#e5e3dc":"#E9E3D5";
 
-  let { x, y, w, h } = box,
-    dim = draggingTimeline
-      ? (small?768:1024)
-      : Math.min(
-          gl ? gl.capabilities.maxTextureSize : 4096,
-          Math.min(
-            small?2560:3328,
-            Math.max(small?1440:1800, Math.round(box.fullW * k * S * Math.max(dpr, 1.45))),
-          ),
-        );
-  let a = raster(Math.ceil(dim*w/box.fullW), Math.ceil((dim*h)/(k*box.fullW))),
-    g = a.getContext("2d",{alpha:false}),
-    land = visibleLand(box),
-    p = a.width / w,
-    q = a.height / h;
-  if(!atlas && !side && !chosen && !draggingTimeline && !lab?.split() && !lab?.compare() &&
-     idx===toIndex(1453) && tiles?.firstLayer?.(a,g,[design,safe,night,space,borders,highlight,x,y,w,h,S,span,tilt,az,dpr,lab?.english()]))return a;
-  g.fillStyle = night?"#123544":space==="research"?"#cad6da":design==="B"?"#ccdcdc":design==="C"?"#b0c6be":"#B8D0D5";
-  g.fillRect(0, 0, a.width, a.height);
-  g.setTransform(p, 0, 0, -q, -x * p, y * q);
-  g.lineJoin = "round";
-  let gap = span > 90 ? 15 : span > 32 ? 5 : 2;
-  g.beginPath();
-  for (let i = -180; i <= 180; i += gap) {
-    g.moveTo(i, -90);
-    g.lineTo(i, 90);
+  const {x,y,w,h}=box;
+  const style={box,S,span,design,safe,night,space,soil,tint,borders,highlight,draggingTimeline,
+    compare:lab?.compare(),heat:lab?.heat()};
+  const [width,height]=textureSize(box,S,small,dpr,gl?gl.capabilities.maxTextureSize:4096,draggingTimeline);
+  const primary=!atlas&&!side&&!chosen&&!draggingTimeline&&!lab?.split()&&!lab?.compare()&&idx===toIndex(1453);
+  const key=[design,safe,night,space,borders,highlight,x,y,w,h,S,span,tilt,az,dpr,lab?.english()];
+  if(staged){
+    const {a,g,frame}=staged;
+    if(primary&&lab?.plainSurface()&&design==="A"&&!safe&&!night&&borders&&highlight&&
+       !el("territory").value&&S===staged.style.S&&frame.source===fine&&width===a.width&&
+       height===a.height&&frame.x===x&&frame.y===y&&frame.w===w&&frame.h===h){
+      box.source=fine;box.land=staged.land;
+      tiles.firstLayer?.(a,g,key,true);
+      performance.mark("atlas-surface-hit");
+      return a;
+    }
+    discardStage();
   }
-  for (let i = -90; i <= 90; i += gap) {
-    g.moveTo(-180, i);
-    g.lineTo(180, i);
-  }
-  g.strokeStyle = "#aedfea18";
-  g.lineWidth = 0.52 / S;
-  g.stroke();
-  if(!draggingTimeline)for (let l of [13, 6, 2]) {
-    g.strokeStyle = "#8ed7da18";
-    g.lineWidth = l / S;
-    g.stroke(land);
-  }
-  g.fillStyle = soil;
-  g.fill(land, "evenodd");
-  g.save();
-  g.clip(land, "evenodd");
-  let list = epochs[idx][3]
-    .slice()
-    .reverse()
-    .filter((r) => r.x1 >= x && r.x0 <= x + w && r.y1 >= y - h && r.y0 <= y);
+  const a=raster(width,height),g=a.getContext("2d",{alpha:false}),land=visibleLand(box);
+  if(primary&&tiles?.firstLayer?.(a,g,key))return a;
+  ground(g,land,style);
+  let list = inFrame(epochs[idx][3],box);
   if (lab?.compare())
     list = list.filter((r) => !r.alternate && r.id !== "dynasty");
-  if (borders)
-    for (let r of list) {
-      g.fillStyle = lab?.compare()
-        ? ["#485960", "#45545a", "#56666a"][r.c % 3]
-        : chosen && chosen !== r
-          ? soil
-          : chosen===r&&!night?"#B66A4C":tint[r.c];
-      g.fill(r.p, "evenodd");
-    }
-  g.save();
-  g.resetTransform();
-  // Keep the scientific layers and clipping, defer cosmetic relief until release.
-  if(!draggingTimeline)for (let [im, a, b, c, d] of [
-    [imgs[1], -45, 66, 157, 87],
-    [imgs[3], 23, 46, 24, 14],
-  ]) {
-    let xx = (a - x) * p,
-      yy = (y - b) * q;
-    g.save();
-    g.beginPath();
-    g.rect(xx, yy, c * p, d * q);
-    g.clip();
-    if (im === imgs[3]) {
-      g.setTransform(p, 0, 0, -q, -x * p, y * q);
-      g.fillStyle = soil;
-      g.fillRect(a, b - d, c, d);
-      if (borders)
-        for (let r of list) {
-          g.fillStyle = lab?.compare()
-            ? ["#485960", "#45545a", "#56666a"][r.c % 3]
-            : chosen && chosen !== r
-              ? soil
-              : chosen===r&&!night?"#B66A4C":tint[r.c];
-          g.fill(r.p, "evenodd");
-        }
-      g.resetTransform();
-    }
-    g.globalAlpha=night?1:design==="B"?.72:space==="networks"?.19:space==="research"?.26:.53;
-    g.globalCompositeOperation = "multiply";
-    g.drawImage(im, xx, yy, c * p, d * q);
-    g.globalCompositeOperation = "overlay";
-    g.globalAlpha = night?.28:.09;
-    g.drawImage(im, xx, yy, c * p, d * q);
-    g.restore();
-  }
-  g.restore();
-  if(design==="C"&&!night){
-    g.save();g.resetTransform();g.fillStyle=g.createPattern(paper,"repeat");
-    g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
-  }
-  if (borders) {
-    for (let r of list) {
-      if (r.alternate) continue;
-      g.strokeStyle = night?"#ffe7aea5":"#776D60";
-      g.lineWidth = (design==="B"?.6:.9) / S;
-      g.stroke(r.p);
-    }
-    if (!lab?.compare() && ott(idx)) {
-      let o = epochs[idx][3][0];
-      g.fillStyle = chosen && chosen !== o ? soil : chosen===o&&!night?"#B66A4C":tint[o.c];
-      g.globalAlpha = 0.42;
-      g.fill(o.p, "evenodd");
-      g.globalAlpha = 1;
-      g.strokeStyle = night?"#ffdea5":"#776D60";
-      g.lineWidth = 1.05 / S;
-      g.stroke(o.p);
-    }
-    if (!lab?.compare() && !lab?.heat() && highlight && ott(idx)) {
-      for (let [id, n, action] of changes[yearOf(idx)] || []) {
-        let path = book[id].p;
-        g.fillStyle = action === "gain" ? "#1ba792d9" : "#e57236c7";
-        g.fill(path, "evenodd");
-        g.lineWidth = 1.2 / S;
-        g.strokeStyle = action === "gain" ? "#adffec" : "#ffd69d";
-        g.stroke(path);
-      }
-    }
-    if (!lab?.compare() && ott(idx) && book[el("territory").value]) {
-      let r = book[el("territory").value];
-      g.strokeStyle = "#071d2f";
-      g.lineWidth = 4 / S;
-      g.stroke(r.p);
-      g.strokeStyle = "#ffed9c";
-      g.lineWidth = 2.25 / S;
-      g.stroke(r.p);
-    }
-    if (chosen) {
-      g.strokeStyle = "#ffe39c";
-      g.lineWidth = 2.1 / S;
-      g.stroke(chosen.p);
-    }
-  }
+  geography(g,style,list,imgs,ott(idx)?epochs[idx][3][0]:null,changes[yearOf(idx)]||[],
+    book,book[el('territory').value],chosen,paper);
   lab?.overlay(g, side, S, land);
-  g.restore();
-  g.strokeStyle = "#cee1d7aa";
-  g.lineWidth = 0.6 / S;
-  g.stroke(land);
+  shoreline(g,land,S);
   lab?.landscape(g, S, box);
   return a;
 }
@@ -1237,6 +1121,8 @@ function paint(blend = true,freshGeometry=false) {
   secondTex?.dispose();
   if(second)second.width=0;
   atlas = layer();
+  const prepared=staged?.tex;
+  staged=null;
   second = lab?.split() ? layer(1) : null;
   secondTex = gl && second ? new T.CanvasTexture(second) : null;
   if (gl) {
@@ -1262,7 +1148,7 @@ function paint(blend = true,freshGeometry=false) {
       texture.needsUpdate=true;
     }else{
       if(!blend)texture?.dispose();
-      texture = new T.CanvasTexture(atlas);
+      texture = prepared || new T.CanvasTexture(atlas);
     }
     texture.anisotropy = draggingTimeline?1:2;
     if(draggingTimeline){
@@ -2241,7 +2127,7 @@ function tileError(){
   document.body.append(retry);
 }
 async function init() {
-  imgs = await Promise.all(
+  const images = Promise.all(
     IMAGES.map(
       async (src,i) => {
         if(tiles && i<2)return i?tiles.image:null;
@@ -2259,13 +2145,24 @@ async function init() {
       },
     ),
   );
-  heights = [tiles?tiles.dem:makeHeight(imgs[0]), tiles?.localDEM || makeHeight(imgs[2])];
   resize();
+  const opening=startSurface();
   readWorld();
   await prepare(toIndex(1453));
   incorporate(toIndex(1453));
   idx = toIndex(1453);
   prevIdx = idx;
+  imgs=await images;
+  heights = [tiles?tiles.dem:makeHeight(imgs[0]), tiles?.localDEM || makeHeight(imgs[2])];
+  if(opening){
+    try{
+      await tiles.need(opening.frame);
+      if(tiles.matches?.(frameBounds()))finishSurface(opening);
+    }catch{performance.mark("atlas-stage-fallback")} // requirements() retries failed tiles.
+    finally{
+      if(!staged){opening.tex.dispose();opening.a.width=0}
+    }
+  }
   lab = await research({
     politics,atlasRows,ensureWorld,moreAreas,worldReady:()=>full,images:imgs,dem:heights[1],
     focusTerrain(x,y,z,angle,pitch){

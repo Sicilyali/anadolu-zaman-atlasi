@@ -8,7 +8,7 @@ async function fetchWorld(file){
     const response=await fetch('./assets18/world.bin');
     if(!response.ok)throw Error('world '+response.status);
     const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const worker=new Worker('./src/geometry.js?v=20.8');
+    const worker=new Worker('./src/geometry.js?v=20.9');
     let timer;
     try{
       return await new Promise((resolve,reject)=>{
@@ -55,18 +55,22 @@ async function read(file){
   return unpack(raw);
 }
 import {mapScale,footprint} from '../src/footprint.js';
+const region=read(tiles?'region':'opening');
 if(tiles && !q.has('x') && !q.has('story')){
   const W=innerWidth,H=innerHeight,small=W<=850||H<=580,k=.784,span=21;
   const frame=footprint({W,H,small,k,span,lng:35,lat:39,tilt:.48,az:0,
     CX:small?W*.48:W*.5+103,CY:small?H*.53:H*.47,S:mapScale(W,H,small,span,k)});
   const allowed=[...q.keys()].every(k=>['lab','lang','y','style','v'].includes(k));
   localTerrain(tiles,partial&&allowed&&regional(frame)&&mapScale(W,H,small,span,k)>=15?frame:null,small);
-  tiles.need(frame)?.catch(()=>{}); // init will retry, using the actual camera.
+  const relief=tiles.need(frame);
+  if(partial&&allowed&&regional(frame)&&(!q.has('style')||q.get('style')==='A'))
+    tiles.initialView=true;
+  relief?.catch(()=>{}); // init will retry, using the actual camera.
 }
 if(tiles&&!tiles.local)localTerrain(tiles);
 const smallPA=partial&&Number(q.get('m'))!==1&&q.get('layers')?.[5]!=='1';
 export const atlasData=Promise.all([
-  read(tiles?'region':'opening'),partial?fetchWorld('world1453').catch(()=>fetchWorld()):fetchWorld(),read(smallPA?'startpa':'pa'),
+  region,partial?fetchWorld('world1453').catch(()=>fetchWorld()):fetchWorld(),read(smallPA?'startpa':'pa'),
   partial?null:read('epochs'),partial?null:moreZones()
 ]).then(([base,world,pa,groups,zones])=>{
   if(zones)Object.assign(base.EXTRA[0][4],zones);
@@ -87,3 +91,13 @@ export const atlasData=Promise.all([
   return data;
 });
 atlasData.catch(()=>{});
+// Let the driver initialize during the downloads. Reuse the same canvas and
+// attributes in Three.js. A parser that has not reached #scene simply skips it.
+if(tiles?.initialView){
+  const canvas=document.getElementById('scene');
+  if(canvas)try{
+    const r=Math.min(2,devicePixelRatio||1);
+    canvas.width=Math.floor(innerWidth*r);canvas.height=Math.floor(innerHeight*r);
+    canvas.getContext('webgl2',{alpha:true,antialias:false})?.flush();
+  }catch{/* Normal WebGL or 2D fallback during renderer creation. */}
+}

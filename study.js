@@ -1242,6 +1242,7 @@ export async function research(api) {
     english: () => !tr,
     heat: () => open && enabled[5],
     initial: current,
+    plainSurface:()=>space==="explore"&&m===2&&!pt&&!enabled.slice(4).some(Boolean)&&!geo.terrain.enabled(),
     sync,
     overlay,
     landscape: geo.paint,

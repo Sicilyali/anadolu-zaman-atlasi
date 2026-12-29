@@ -14,5 +14,5 @@ export function regional(b){
   return b.x>=12 && b.x+b.w<=58 && b.y<=71 && b.y-b.h>=7;
 }
 
-// Lossless archives for the two most common tile intersections.
+// Contiguous source rectangles for the two most common tile intersections.
 export const strips={north:['3-0','3-1','3-2'],east:['2-1','3-1','4-1']};

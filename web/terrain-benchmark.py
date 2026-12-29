@@ -1,5 +1,5 @@
 """Local Chromium check of retained WebGL texture storage, regional transfers and visual parity."""
-import sys, os, threading, functools
+import argparse, os, threading, functools
 import http.server as http
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -63,9 +63,24 @@ def run(browser,directory,width,output):
     server.server_close()
 
 if __name__=='__main__':
-    out=Path(sys.argv[2])
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root')
+    parser.add_argument('output',type=Path)
+    parser.add_argument('--software',action='store_true')
+    parser.add_argument('--reference',type=Path,help='Previous screenshot directory from the same Chromium build and flags')
+    args=parser.parse_args()
+    out=args.output
+    if args.reference and out.resolve()==args.reference.resolve():
+        parser.error('Use separate screenshot directories')
     out.mkdir(exist_ok=True,parents=True)
+    flags=['--enable-unsafe-swiftshader']+(['--disable-gpu'] if args.software else [])
     with sync_playwright() as p:
-        b=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader'])
-        for width in [390,1366]:run(b,sys.argv[1],width,out)
+        b=p.chromium.launch(executable_path=os.getenv('CHROME'),args=flags)
+        for width in [390,1366]:
+            run(b,args.root,width,out)
+            if args.reference:
+                for tag in ['initial','year','region','efes','milet']:
+                    name=f'{width}-{tag}-map.png'
+                    assert (out/name).read_bytes()==(args.reference/name).read_bytes(),name
+                print(width,'all five map captures matched',flush=True)
         b.close()

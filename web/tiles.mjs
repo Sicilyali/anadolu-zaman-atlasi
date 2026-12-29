@@ -16,7 +16,7 @@ function storage(){
     }catch{resolve(null)}
   });
 }
-async function cells(connection,t,archive,paint){
+async function cells(connection,t){
   const key=TILE_VERSION+'/'+t.id;
   // Avoid waiting for a new database on cold starts. A slow open must
   // still populate the cache after the network request has finished.
@@ -32,16 +32,6 @@ async function cells(connection,t,archive,paint){
     });
   });
   if(cached instanceof Uint8Array && cached.length===2*t.w*t.h)return cached;
-  if(archive){
-    const encoded=(await archive)?.[t.id];
-    if(encoded){
-      const result=await paint(t,null,encoded);
-      if(result){
-        store(connection,key,result.cells);
-        return result;
-      }
-    }
-  }
   const images=await Promise.all(['webp','jpeg'].map(async ext=>{
     const img=new Image();
     img.src='./assets18/tiles/'+t.id+'.'+ext+'?v='+TILE_VERSION;
@@ -69,37 +59,19 @@ function store(connection,key,values){
     }catch{}
   });
 }
-async function strip(name){
-  try{
-    const res=await fetch('./assets18/tiles/'+name+'.bin?v='+TILE_VERSION);
-    if(!res.ok)return null;
-    const buf=await res.arrayBuffer(),view=new DataView(buf);
-    let pos=0;
-    const result={};
-    for(const id of strips[name])result[id]=['webp','jpeg'].map(ext=>{
-      const n=view.getUint32(pos,true);
-      pos+=4;
-      const b=new Blob([new Uint8Array(buf,pos,n)],{type:'image/'+ext});
-      pos+=n;
-      return b;
-    });
-    return pos===buf.byteLength?result:null;
-  }catch{return null}
-}
 export function terrain(){
   const db=storage(),done=new Set(),pending=new Map();
   const image=document.createElement('canvas');image.width=1840;image.height=1180;
   const ctx=image.getContext('2d'),dem=new Uint8Array(1840*1180);
   const paint=painter();
-  let navigating=false;
-  async function load(t,archive){
-    const a=await cells(db,t,archive,paint);
-    const prepared=a.image?a:await paint(t,a);
+  let navigating=false,saveOpening;
+  async function load(t){
+    const a=await cells(db,t);
+    const prepared=navigating&&await paint(t,a);
     if(prepared){
       const {image,dem:values}=prepared;
       for(let y=0;y<t.h;y++)dem.set(values.subarray(y*t.w,(y+1)*t.w),(t.y+y)*1840+t.x);
-      ctx.drawImage(image,t.x,t.y);
-      image.close();
+      ctx.putImageData(image,t.x,t.y);
       done.add(t);
       performance.mark(navigating?'atlas-worker-tile':'atlas-opening-tile');
       return;
@@ -114,23 +86,77 @@ export function terrain(){
     ctx.putImageData(block,t.x,t.y);
     done.add(t);
   }
+  // Native image decoding runs during transfer. The two full-size strips
+  // use exactly the pixels of the three constituent cells, including seams.
+  async function strip(name,visible){
+    const x=Math.min(...visible.map(t=>t.x)),y=Math.min(...visible.map(t=>t.y));
+    const w=Math.max(...visible.map(t=>t.x+t.w))-x,h=Math.max(...visible.map(t=>t.y+t.h))-y;
+    const [height,light]=await Promise.all(['webp','jpeg'].map(async ext=>{
+      const img=new Image();
+      img.fetchPriority='high';
+      await new Promise((resolve,reject)=>{
+        img.onload=resolve;img.onerror=reject;
+        img.src='./assets18/tiles/'+name+'.'+ext+'?v='+TILE_VERSION;
+      });
+      if(img.naturalWidth!==w||img.naturalHeight!==h)throw Error('Strip dimensions');
+      return img;
+    }));
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d',{willReadFrequently:true});
+    g.drawImage(height,0,0);
+    const pixels=g.getImageData(0,0,w,h).data;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++)
+      dem[(y+j)*1840+x+i]=pixels[4*(j*w+i)];
+    ctx.drawImage(light,x,y);
+    for(const t of visible)done.add(t);
+    performance.mark('atlas-native-strip');
+    // Keep the existing cell representation so an adjacent camera or reload
+    // can reuse each cell independently. Never read back the main canvas.
+    const cache=()=>{
+      try{
+        g.drawImage(light,0,0);
+        const shade=g.getImageData(0,0,w,h).data;
+        for(const t of visible){
+          const values=new Uint8Array(t.w*t.h*2);
+          for(let j=0;j<t.h;j++)for(let i=0;i<t.w;i++){
+            const off=4*((t.y-y+j)*w+t.x-x+i),k=2*(j*t.w+i);
+            values[k]=pixels[off];values[k+1]=shade[off];
+          }
+          store(db,TILE_VERSION+'/'+t.id,values);
+        }
+      }catch{}finally{c.width=0}
+    };
+    if(navigating)cache();else saveOpening=cache;
+  }
   function need(box){
     const tasks=[];
     const visible=grid.filter(t=>!done.has(t)&&intersects(t,box));
-    let archive;
-    if(!navigating&&visible.length&&!pending.size&&typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
-      paint(); // Start the worker while bytes are in flight.
+    if(!navigating&&visible.length&&!pending.size){
       const ids=visible.map(t=>t.id).join();
       const group=Object.keys(strips).find(k=>strips[k].join()===ids);
       let warm=false;
       try{warm=localStorage.getItem(hint)===TILE_VERSION}catch{}
-      if(group&&!warm)archive=strip(group);
+      if(group&&!warm){
+        const job=strip(group,visible).catch(()=>Promise.all(visible.map(load)))
+          .finally(()=>{for(const t of visible)pending.delete(t)});
+        for(const t of visible)pending.set(t,job);
+      }
     }
     for(const t of visible){
-      if(!pending.has(t))pending.set(t,load(t,archive).finally(()=>pending.delete(t)));
+      if(!pending.has(t))pending.set(t,load(t).finally(()=>pending.delete(t)));
       tasks.push(pending.get(t));
     }
     return tasks.length?Promise.all(tasks):null;
   }
-  return {image,dem,need,firstLayer:openingTexture(db),activate(){navigating=true}};
+  return {image,dem,need,firstLayer:openingTexture(db),activate(){
+    navigating=true;
+    if(saveOpening){
+      const cache=saveOpening;
+      saveOpening=null;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(window.requestIdleCallback)requestIdleCallback(cache,{timeout:1000});
+        else setTimeout(cache,50);
+      }));
+    }
+  }};
 }

@@ -29,8 +29,10 @@ export function unpackSamples(plane,labels){
 }
 async function image(name){
   const img=new Image();
-  img.src='./assets18/'+name;
-  await img.decode();
+  await new Promise((resolve,reject)=>{
+    img.onload=resolve;img.onerror=reject;
+    img.src='./assets18/'+name;
+  });
   return img;
 }
 export function localTerrain(tiles,frame,small){

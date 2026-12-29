@@ -1,6 +1,6 @@
-# Anadolu Zaman Atlası V20.8 · Geliştirme dalı
+# Anadolu Zaman Atlası V20.9 · Geliştirme dalı
 
-Aşağıdaki bağlantılar yayımlanmış V20.2 önizlemesini açar. V20.8 yalnızca kaynak dalında bulunur.
+Aşağıdaki bağlantılar yayımlanmış V20.2 önizlemesini açar. V20.9 yalnızca kaynak dalında bulunur.
 
 [Harita](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/?lang=tr&lab=1&y=1453&style=A&v=20.2) · [Hız karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/compare/?v=20.2)
 
@@ -20,7 +20,7 @@ Derlenen web/out içeriğinin tamamı yalnızca v20-preview/ altına yerleştiri
 
 ## Test
 
-Karşılaştırma ekranı aynı kök alan adında /anadolu-zaman-atlasi/ ile derleme sırasında belirlenen önizleme yolunu kullanır. Tarayıcı iki sürümü tam ekran boyutundaki görünmez çerçevede sırayla üçer kez açar. Başlangıç anı çerçevenin yüklenmeye başlamasıdır. Bitiş, sayfa yüklenip #state kaybolduktan iki animasyon karesi sonrasıdır. Bu yaklaşık süre ekran donanımında piksel gösterim zamanını ölçmez. Sekme değişimi ve pencere boyutu değişimi testi durdurur. Sonuçlar gönderilmez. Bağlantı ve önbellek paylaşımı, cihazdaki yük ve arka plan işlemleri sonuçları etkileyebilir. Karşılaştırma sayfası soğuk başlangıç testi değildir. V20.8 sürüm etiketi bulunmazsa ölçüm durur. Fark V19.3 ortancasına göre hesaplanır.
+Karşılaştırma ekranı aynı kök alan adında /anadolu-zaman-atlasi/ ile derleme sırasında belirlenen önizleme yolunu kullanır. Tarayıcı iki sürümü tam ekran boyutundaki görünmez çerçevede sırayla üçer kez açar. Başlangıç anı çerçevenin yüklenmeye başlamasıdır. Bitiş, sayfa yüklenip #state kaybolduktan iki animasyon karesi sonrasıdır. Bu yaklaşık süre ekran donanımında piksel gösterim zamanını ölçmez. Sekme değişimi ve pencere boyutu değişimi testi durdurur. Sonuçlar gönderilmez. Bağlantı ve önbellek paylaşımı, cihazdaki yük ve arka plan işlemleri sonuçları etkileyebilir. Karşılaştırma sayfası soğuk başlangıç testi değildir. V20.9 sürüm etiketi bulunmazsa ölçüm durur. Fark V19.3 ortancasına göre hesaplanır.
 
 V19.3 ve V20 farklı kapsamlarla çalışan ayrı servis çalışanları kullanır. V20 önbelleğini yenilemek için prepare.mjs içindeki önizleme sürümünü artırın. Next yükseltildiğinde harita rotasındaki unstable_runtimeJS ayarının hâlâ geçerli olduğunu ve çıktıda yalnızca iki atlas modülünün yüklendiğini kontrol edin.
 
@@ -278,3 +278,74 @@ Her denemede son yanıtı ilk çizimden çıkarıp ortancayı aldığımızda V2
 - 1280 × 750 boyutunda ilk görünüm paketlerine erişim engellendiğinde özgün dosyalarla aynı harita oluştu. Bölge seçimi sonrasında eksik geometriler yüklendi. Ayrıca 947 × 712 boyutunda başlangıç kamerası bölgesel kapsamı aştı ve tam yükseklik dosyası kullanıldı. Bu durum küçük paket hedefinin bütün pencerelere genellenemeyeceğini gösterir.
 - 450 ölçek aralığında her iki olası satır sayısı ve üç farklı genişlikle 2.700 düzlem sınandı. Tekrarlı 20.599.888 yerel raster örneği kaynakla aynıydı. Worker, OffscreenCanvas, IndexedDB ve localStorage kapatıldığında yedek yol da çalıştı.
 - Başlangıç, dönem değiştirme, bölge, Efes ve Milet görünümlerinde iki genişlikte toplam on harita görüntüsünün RGB pikselleri V20.7 ile eşleşti. Bütün tarayıcılar, ekranlar ve tarih kombinasyonları sınanmadı.
+
+## V20.9 · Harita dokusu ve ilk 3B kare
+
+Karşılaştırma için [V20.8 kaynak sürümü](https://github.com/Sicilyali/anadolu-zaman-atlasi/commit/aa2db00d8cd6679248cd0810c4922938827316d7) kullanıldı. Değişiklikler geliştirme dalında. GitHub Pages ve V20.2 önizlemesi bu testin dışında.
+
+### Çizim sırası
+
+- Varsayılan 1453 görünümünde WebGL2 bağlamı indirmeler sürerken açılır. Uygun kamera ve ölçekte üç bitişik karonun yüksekliği ve gölgelendirmesi iki tam çözünürlüklü görüntüden okunur. Derleme, kayıpsız WebP ve JPEG kesitlerinin çözülen örneklerini kaynak raster ile karşılaştırır. Tekil karolar, birleşik dosya yüklenemezse veya görünüm bunlarla örtüşmezse kullanılabilir.
+- Çizim alanı önceden ayrılır. Arazi verileri beklenirken kara ve deniz çizilir. Siyasi coğrafya ve kıyı eklendiğinde doku grafik belleğine aktarılır ve mipmap seviyeleri hazırlanır. Arayüz ve ağ geometrisi hazırlanırken grafik sürücüsü aktarımı işleyebilir. İlk çizimde aynı doku tekrar yüklenmez. Kamera, katman, yerleşim veya stil değişmişse hazırlanan doku bırakılır ve güncel görünüm çizilir.
+- Tek haritada yalnızca etkin dokuyu okuyan bir gölgelendirici çalışır. İki tarih, kaynak karşılaştırması ve animasyonlar önceki çok dokulu hesaplamayı kullanır. Ağ yoğunluğu, cihaz piksel oranı, doku çözünürlüğü, filtreleme ve bilimsel veri dosyaları korunur. Gezinme sırasında işçi, çözülmüş pikselleri ek bir ara tuvale kopyalamadan aktarır.
+- Piksel eşitliğini bozan deneysel arka plan çizimi kullanılmadı. Görüntü karşılaştırmaları harita ve etiket tuvalleriyle sınırlıdır.
+
+### Aynı koşullarda soğuk açılış
+
+Yerel HTTP sunucusu, Chromium 158, SwiftShader, 20 Mbps indirme, 60 ms ağ gecikmesi, gzip, varsayılan 1453 ve A tasarımı kullanıldı. Mobil görünümde piksel oranı 2, masaüstünde 1. Her tur yeni bir tarayıcı bağlamında açıldı. Sürümlerin sırası her tur ters çevrildi. Service worker kapalıydı. Tarayıcı işlemi her turda yeniden başlatılmadı.
+
+İlk çizim süresi, sayfa başlangıcından ilk WebGL `drawElements` çağrısının dönüşüne kadar geçen süredir. **800 ms için kullanılan gösterge** bundan iki `requestAnimationFrame` sonra alınan ekrana geliş tahminidir. Fiziksel ekranda sunum anı ve tüm araştırma verilerinin yüklenme süresi ayrıca ölçülmedi. Doku sütunu `texSubImage2D` çağrısında ana iş parçacığında geçen süreyi içerir. Bekleyen 2B çizimler de bu çağrıda tamamlanabildiğinden saf GPU süresi çıkarılamaz.
+
+İlk seri, ayrıntılı zaman kaydı açıkken altışar ölçümün ortancalarını gösterir. Boyutlar HTML dahil sıkıştırılmış yanıt gövdeleridir. Her iki sürümde 12 istek ölçüldü.
+
+| Görünüm | Sürüm | Bayt | Son yanıt, ms | Doku, ms | İlk çizim, ms | Ekran tahmini, ms | 800 ms altı |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 390 × 844 | V20.8 | 678.235 | 410,5 | 200,3 | 707,5 | 807 | 1/6 |
+| 390 × 844 | V20.9 | 678.937 | 411,5 | 109,2 | 686 | 735,5 | 6/6 |
+| 1366 × 768 | V20.8 | 644.414 | 389 | 252,95 | 746 | 854 | 2/6 |
+| 1366 × 768 | V20.9 | 644.281 | 387,5 | 146,55 | 669 | 723 | 6/6 |
+
+İlk seride V20.9 ekrana geliş tahminleri mobilde 729, 737, 774, 701, 735 ve 736 ms, masaüstünde 727, 738, 719, 778, 718 ve 706 ms oldu. V20.8 için sırasıyla 932, 781, 802, 839, 812, 800 ms ve 816, 993, 930, 779, 744, 892 ms ölçüldü. Tam 800 ms süren ölçüm hedefin dışında sayıldı. Eski sürümün önceki bölümdeki ölçümleri farklı bir oturumda alındı. Bu karşılaştırmada iki sürüm de yeniden ölçüldü.
+
+İkinci seride ayrıntılı WebGL çağrı kaydı kapatıldı. Ekrana geliş göstergesi ve ağ koşulları aynı tutuldu.
+
+| Görünüm | Sürüm | İlk çizim ortancası, ms | Ekran ortancası, ms | Ekran tahminleri, ms | 800 ms altı |
+| --- | --- | ---: | ---: | --- | ---: |
+| 390 × 844 | V20.8 | 737,5 | 847,5 | 1065, 925, 802, 866, 829, 817 | 0/6 |
+| 390 × 844 | V20.9 | 668,5 | 721 | 707, 724, 743, 680, 718, 795 | 6/6 |
+| 1366 × 768 | V20.8 | 745 | 871,5 | 925, 884, 783, 862, 796, 881 | 2/6 |
+| 1366 × 768 | V20.9 | 680 | 737,5 | 749, 830, 706, 746, 729, 703 | 5/6 |
+
+**İki serinin tüm ölçümleri birlikte** değerlendirildiğinde ekrana geliş ortancası mobilde 823 ms’den 732 ms’ye, masaüstünde 871,5 ms’den 728 ms’ye indi. V20.9 mobilde 12/12, masaüstünde 11/12 kez 800 ms altında kaldı. Masaüstündeki en uzun açılışta son yanıt 418 ms, ilk 3B çizim 770 ms ve ekrana geliş tahmini 830 ms sürdü. Tek bir örnek bu değişkenliğin nedenini belirlemeye yetmez. Son yanıt süreleri ile aktarılan baytlar iki sürümde birbirine yakın. En belirgin fark doku yükleme çağrısında ve ilk çizimden sonraki beklemede ölçüldü.
+
+**Sınırlar.** Mobil testte ekran boyutu, dokunma ve piksel oranı taklit edildi. Telefonun işlemcisi ve grafik sürücüsü taklit edilmedi. Fiziksel telefon, donanım GPU’su, Safari, Firefox, GitHub Pages, gerçek internet ve TLS bağlantı süresi test edilmedi. Buradaki sayılar belirli bir cihazda açılış garantisi vermez. İlk etkileşimler için isteğe bağlı ek veriler hâlâ indirilebilir.
+
+### Görüntü ve veri kontrolleri
+
+- Harita ve etiketler 360, 390, 768, 1366 ve 1920 piksel genişlikte varsayılan görünümde, ayrıca İngilizce B ve C tasarımları ile bölünmüş karşılaştırmada V20.8 ile birebir eşleşti. Hazırlanan varsayılan doku ilk çizim öncesi bir kez yüklendi.
+- Mobil ve masaüstünde açılış, yıl geçişi, bölge, Efes ve Milet için toplam on harita görüntüsü eşleşti. Ayrıca 1453, bugün, MÖ 1650 ve 1878 durumları iki genişlikte kontrol edildi.
+- Birleşik karolardan biri engellendiğinde altı tekil dosyadan elde edilen görünüm iki genişlikte de eşleşti. Normal açılışta iki arazi dosyası, aynı bağlamdaki tekrarda sıfır yeni arazi karosu istendi. Uzaklaştırma ile önbellek ve işçi desteği olmayan tarayıcı senaryoları geçti.
+- 2.700 ağ geometrisinde yerel yükselti örnekleri ile etiketler için 20.599.888 karşılaştırma kaynak raster ile eşleşti. 1453 ve 1878 tam veri kontrolleri geçti. Bu kontroller mevcut verinin korunmasını sınar. Tarihsel rekonstrüksiyonun doğruluğu için bağımsız bilimsel doğrulama sağlamaz.
+
+### Tekrarlama
+
+V20.8 statik çıktısını aynı derleme ayarlarıyla /tmp/base208 dizinine alın. Aynı Chromium derlemesi ile web dizininde aşağıdaki komutları kullanın. Performans testleri sırasında başka tarayıcı testleri çalıştırmayın.
+
+```sh
+ATLAS_PATH=/anadolu-zaman-atlasi/v20-preview npm run build
+node check-data.mjs out
+node check-budget.mjs out
+node check-bands.mjs out
+python check-tiles.py /tmp/base208 out
+python check-views.py /tmp/base208 out
+python check-startup.py /tmp/base208 out
+(cd out && python ../check-fallback.py)
+python terrain-benchmark.py /tmp/base208 /tmp/img208 --software
+python terrain-benchmark.py out /tmp/img209 --software --reference /tmp/img208
+for width in 390 1366; do
+  python benchmark.py /tmp/base208 out --network --software --gzip --profile --runs 6 --width "$width"
+done
+for width in 390 1366; do
+  python benchmark.py /tmp/base208 out --network --software --gzip --runs 6 --width "$width"
+done
+```

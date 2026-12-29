@@ -27,9 +27,9 @@ def run(browser,folder,width,new):
         page.wait_for_selector('#state',state='detached')
         first=capture()
         if new:
-            assert len(tiles())==1 and '.bin?' in tiles()[0],tiles()
+            assert len(tiles())==2 and all(any(e in u for u in tiles()) for e in ['.webp?', '.jpeg?']),tiles()
             assert not any('local.webp' in x or 'zones20' in x for x in requests),requests
-            assert page.evaluate("performance.getEntriesByName('atlas-opening-tile').length===3")
+            assert page.evaluate("performance.getEntriesByName('atlas-native-strip').length===1")
             assert page.evaluate("performance.getEntriesByName('atlas-height-band').length===1")
             assert not any('outer20' in x or '/pa20.' in x for x in requests)
             page.wait_for_function("performance.getEntriesByName('atlas-texture-stored').length>0")
@@ -38,6 +38,7 @@ def run(browser,folder,width,new):
             page.wait_for_selector('#state',state='detached')
             assert first==capture()
             assert not tiles(),tiles()
+            assert page.evaluate("performance.getEntriesByName('atlas-surface-hit').length===0")
             assert page.evaluate("performance.getEntriesByName('atlas-texture-hit').length===1")
         page.eval_on_selector('#minus','b=>b.click()')
         page.wait_for_timeout(1500)
@@ -45,7 +46,7 @@ def run(browser,folder,width,new):
         if new:
             assert page.evaluate("performance.getEntriesByName('atlas-worker-tile').length>0")
             assert tiles() and any('outer20' in x for x in requests)
-            print(width,'initial 1, repeat 0, zoom out',len(tiles()),flush=True)
+            print(width,'initial 2, repeat 0, zoom out',len(tiles()),flush=True)
             page.eval_on_selector('#mode',"""s=>{s.selectedIndex=1;s.dispatchEvent(new Event('change'))}""")
             page.wait_for_function("document.querySelector('#other').hidden===false")
             assert any('/pa20.' in x for x in requests)
