@@ -1,10 +1,40 @@
+import {path,worldPath,landPath,textureSize,ground,geography,shoreline} from './surface.js';
+import {mapScale,footprint} from './footprint.js';
 import {atlasData,partial,loadWorld} from "./start.js?v=19.3";
 import * as T from "./three.js";
 import { research } from "../study.js?v=19.3";
 let lab, second, secondTex;
 const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
-const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES } = await atlasData.catch((e) => {
+// Prepare the renderer while the geometry module is still resolving.
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,1000);
+let gl,mesh;
+try{
+  gl=new T.WebGLRenderer({canvas:document.getElementById('scene'),antialias:false,alpha:true});
+}catch{/* resize() uses the original flat renderer */}
+  if(gl){
+    // Link the real material while the terrain images and research UI initialise.
+    mesh=new T.Mesh(new T.PlaneGeometry(1,1),
+        new T.ShaderMaterial({
+          side: T.DoubleSide,
+          uniforms: {
+            sweep: { value: 0 },
+            cut: { value: -1 },
+            rightMap: { value: null },
+            older: { value: null },
+            newer: { value: null },
+            f: { value: 1 },
+          },
+          vertexShader:
+            "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+          fragmentShader:
+            "uniform sampler2D older,newer,rightMap;uniform float sweep;uniform float cut;uniform float f;varying vec2 v;void main(){float phase=f;if(sweep!=0.){float along=clamp(0.5+sweep*(v.x-0.5)*1.6,0.,1.);phase=smoothstep(0.,1.,f*3.0-2.0*along);}gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):(phase>=1.?texture2D(newer,v):mix(texture2D(older,v),texture2D(newer,v),phase));}",
+        }),
+      );
+    scene.add(mesh);
+    gl.compile(scene,cam);
+  }
+const { DATA, PHYSICAL, GLOBAL, CITYTEXT, EXTRA, IMAGES, tiles, loadOuter, moreAreas, moreZones } = await atlasData.catch((e) => {
   document.getElementById("state").textContent =
     "Veri yüklenemedi / Reload · " + e.message;
   throw e;
@@ -15,7 +45,8 @@ const $ = (s) => document.querySelector(s),
   cv = el("labels"),
   ctx = cv.getContext("2d"),
   flat = el("scene"),
-  [[dict, epochs], fine, coarse] = DATA;
+  [[dict, epochs]] = DATA;
+let [,fine,coarse]=DATA;
 const colors = [
   "#117d73",
   "#ad4030",
@@ -34,44 +65,19 @@ const colors = [
 ];
 const last = 642,
   k = 0.784;
-function path(pp) {
-  let p = new Path2D();
-  for (let poly of pp)
-    for (let r of poly) {
-      p.moveTo(r[0], r[1]);
-      for (let i = 2; i < r.length; i += 2) p.lineTo(r[i], r[i + 1]);
-      p.closePath();
-    }
-  return p;
-}
 // Keep complete paths for point queries. For painting, replace runs
 // entirely outside one clipping plane with chords outside that plane.
 // Retain both end vertices of every potentially visible segment.
-const lands={get 0(){
+function landCache(){return {get 0(){
   const value=path(fine);
-  Object.defineProperty(this,0,{value});
+  Object.defineProperty(this,0,{value,configurable:true});
   return value;
-}};
+}}}
+let lands=landCache();
 function visibleLand(box){
   const source=span>90?coarse:fine;
   if(box.source===source)return box.land;
-  const pad=24/S,l=box.x-pad,r=box.x+box.w+pad,b=box.y-box.h-pad,t=box.y+pad;
-  const code=(x,y)=>(x<l?1:x>r?2:0)|(y<b?4:y>t?8:0);
-  const result=new Path2D();
-  for(const poly of source)for(const ring of poly){
-    if(!ring.length)continue;
-    let common=code(ring[0],ring[1]);
-    result.moveTo(ring[0],ring[1]);
-    for(let i=2;i<ring.length;i+=2){
-      const next=code(ring[i],ring[i+1]);
-      if(common&next){common&=next;continue}
-      if(common)result.lineTo(ring[i-2],ring[i-1]);
-      result.lineTo(ring[i],ring[i+1]);
-      common=next;
-    }
-    if(common)result.lineTo(ring[ring.length-2],ring[ring.length-1]);
-    result.closePath();
-  }
+  const result=landPath(box,source,S);
   box.source=source;
   return box.land=result;
 }
@@ -106,7 +112,8 @@ const originals = epochs.slice(),
   book = {},
   years = Object.keys(changes).map(Number),
   cache = new Map();
-for (let [key, g] of Object.entries(zones)) {
+function indexZones(rows){
+for (let [key, g] of Object.entries(rows)) {
   let x0 = 180,
     x1 = -180,
     y0 = 90,
@@ -121,6 +128,18 @@ for (let [key, g] of Object.entries(zones)) {
       y1 = Math.max(y1, b);
     }
   book[key] = { get p(){const value=path(g);Object.defineProperty(this,"p",{value});return value}, x0, x1, y0, y1 };
+}
+}
+indexZones(zones);
+let zonesReady=!moreZones;
+async function restoreZones(){
+  if(zonesReady)return;
+  const rows=await moreZones();
+  if(!zonesReady){
+    Object.assign(zones,rows);
+    indexZones(rows);
+    zonesReady=true;
+  }
 }
 const stories = {
   1299: [
@@ -360,7 +379,7 @@ async function prepare(i) {
   ];
 }
 
-const natural = PHYSICAL.map(([n, t, size, x, y, r]) => ({
+const physicalRows=rows=>rows.map(([n, t, size, x, y, r]) => ({
   n,
   t,
   size,
@@ -368,6 +387,7 @@ const natural = PHYSICAL.map(([n, t, size, x, y, r]) => ({
   y,
   get p(){const value=path([r]);Object.defineProperty(this,"p",{value});return value},
 }));
+let natural=physicalRows(PHYSICAL);
 PHYSICAL.length=0;
 let atlasRows = [],
   activeWorld = new Map(),
@@ -477,7 +497,7 @@ function ensureWorld(){
     document.getElementById(note.id)?.remove();
     note.textContent=englishBoot?"Loading other years…":"Diğer dönemler yükleniyor…";
     document.body.append(note);
-    pendingWorld=loadWorld().then(data=>{
+    pendingWorld=Promise.all([loadWorld(),restoreZones(),tiles?.ensureDEM()]).then(([data])=>{
       readWorld(data);full=true;note.remove();
       return true;
     }).catch(()=>{
@@ -517,18 +537,7 @@ function readWorld(data=GLOBAL) {
 }
 function geometry(r) {
   if (rowPaths.has(r)) return rowPaths.get(r);
-  let p = new Path2D();
-  for (let a of r.rings) {
-    let x = 0,
-      y = 0;
-    for (let i = 0; i < a.length; i += 2) {
-      x += a[i];
-      y += a[i + 1];
-      if (i) p.lineTo(x * 0.001, y * 0.001);
-      else p.moveTo(x * 0.001, y * 0.001);
-    }
-    p.closePath();
-  }
+  const p=worldPath(r.rings);
   if (rowPaths.size > 950) rowPaths.delete(rowPaths.keys().next().value);
   rowPaths.set(r, p);
   return p;
@@ -829,11 +838,7 @@ function identify(x, y, near) {
   paint();
 }
 
-let scene = new T.Scene(),
-  cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000),
-  gl,
-  mesh,
-  ready = false,
+let ready = false,
   idx = 0,
   chosen = null,
   stars = true,
@@ -864,9 +869,7 @@ let scene = new T.Scene(),
   oldAtlas,
   texture,
   oldTex;
-try {
-  gl = new T.WebGLRenderer({ canvas: flat, antialias: false, alpha: true });
-} catch {
+if(!gl){
   tilt = 0;
   el("view").disabled = true;
 }
@@ -881,20 +884,30 @@ function raster(w, h) {
 }
 const pick = raster(2, 2).getContext("2d");
 function makeHeight(img) {
-  let c = raster(img.width, img.height).getContext("2d");
+  let c = raster(img.width, img.height).getContext("2d",{willReadFrequently:true});
   c.drawImage(img, 0, 0);
   return c.getImageData(0, 0, img.width, img.height).data;
 }
+let waitingForHeight=false;
 function elevation(x, y) {
   if (x > 26.99 && x < 27.65 && y > 37.44 && y < 38.04 && lab?.water(x, y))
     return 0;
   if (x < -45 || x > 112 || y > 66 || y < -21) return 0;
   let i = Math.round(((x + 45) / 157) * 1839),
     j = Math.round(((66 - y) / 87) * 1179),
-    a = heights[0][4 * (1840 * j + i)] * 0.00365;
+    a = heights[0][(tiles?1:4) * (1840 * j + i)] * 0.00365;
   if (x > 23 && x < 47 && y > 32 && y < 46) {
     i = Math.round(((x - 23) / 24) * 1095);
     j = Math.round(((46 - y) / 14) * 819);
+    if(tiles&&!tiles.fullDEM&&!heights[1][4*(1096*j+i)+3]){
+      // A new marker outside the opening sample set must wait for the DEM.
+      if(!waitingForHeight){
+        waitingForHeight=true;
+        performance.mark('atlas-height-miss');
+        tiles.ensureDEM().then(()=>draw()).catch(tileError).finally(()=>{waitingForHeight=false});
+      }
+      return NaN;
+    }
     a = lerp(
       a,
       heights[1][4 * (1096 * j + i)] * 0.0023,
@@ -905,6 +918,7 @@ function elevation(x, y) {
   return lab?.relief.height(x,y,base,span) ?? base;
 }
 function resize() {
+  if(ready && W===innerWidth && H===innerHeight && dpr===Math.min(2,devicePixelRatio||1))return;
   W = innerWidth;
   H = innerHeight;
   small = W <= 850 || H <= 580;
@@ -923,39 +937,37 @@ function resize() {
   CY = small ? H * 0.53 : H * 0.47;
   if (ready) rebuild();
 }
-function scale() {
-  S = Math.min(
-    (W - (small ? 22 : 342)) / (span * k),
-    (H - (small ? 169 : 210)) / (span * 0.345),
-  );
-  S = Math.max(S, 0.7);
-}
-function rebuild() {
-  clearTimeout(refresh);
+function scale(){S=mapScale(W,H,small,span,k)}
+function frameBounds(){
   scale();
-  let rad =
-    Math.hypot(Math.max(CX, W - CX), Math.max(CY, H - CY) / Math.cos(tilt)) / S;
-  let w = Math.min(360, (2.23 * rad) / k),
-    h = Math.min(180, 2.23 * rad);
-  // Keep the mesh grid and texels per degree. Cull offscreen rows in
-  // wide views, allowing room for elevated terrain and camera motion.
-  const fullH=h,fullW=w;
-  const fullColumns=lab?.relief.enabled()?(small?240:360):(small?128:210);
-  const fullRows=Math.ceil(fullColumns*h/(w*k));
-  const extent=(Math.max(CX,W-CX)*Math.abs(Math.sin(az))+
-    Math.max(CY,H-CY)*Math.abs(Math.cos(az))/Math.cos(tilt))/S;
-  const margin=Math.min(1,span/3)*Math.tan(tilt);
-  const trim=small?0:Math.max(0,Math.floor((.5-(1.14*extent+margin)/h)*fullRows));
-  const across=(Math.max(CX,W-CX)*Math.abs(Math.cos(az))+
-    Math.max(CY,H-CY)*Math.abs(Math.sin(az))/Math.cos(tilt))/S;
-  const trimX=Math.max(0,Math.floor((.5-(1.14*across+margin)/(w*k))*fullColumns));
-  const segments=fullColumns-2*trimX;
-  w=fullW*segments/fullColumns;
-  const rows=fullRows-2*trim;
-  h=fullH*rows/fullRows;
-  let x = clamp(lng - w / 2, -180, 180 - w),
-    y = clamp(lat + h / 2, -90 + h, 90);
-  box = { x, y, w, h, fullW };
+  return footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,detailed:lab?.relief.enabled()});
+}
+let generation=0,complete=!tiles,outerJob;
+function requirements(frame){
+  if(!tiles)return null;
+  const pixels=tiles.need(frame);
+  const local=!tiles.fullDEM&&!tiles.matches?.(frame)?tiles.ensureDEM():null;
+  const outside=!complete&&loadOuter(frame);
+  if(outside&&!outerJob){
+    outerJob=outside.then(([f,c,labels])=>{
+      fine=f;coarse=c;natural=physicalRows(labels);lands=landCache();complete=true;
+    }).finally(()=>{outerJob=null});
+  }
+  return pixels||outside||local?Promise.all([pixels,outerJob,local]):null;
+}
+function rebuild(){
+  clearTimeout(refresh);
+  const frame=frameBounds(),request=++generation;
+  const wait=requirements(frame);
+  if(wait){
+    wait.then(()=>{if(request===generation)rebuild()}).catch(()=>{
+      if(request===generation)tileError();
+    });
+    return;
+  }
+  el("tileError")?.remove();
+  const {x,y,w,h,fullW,segments,rows}=frame;
+  box = {x,y,w,h,fullW};
   builtSpan=span; builtTilt=tilt;
 
   if (gl) {
@@ -966,30 +978,8 @@ function rebuild() {
         i,
         elevation(x + w / 2 + pos.getX(i) / k, y - h / 2 + pos.getY(i)),
       );
-    if (mesh) {
-      mesh.geometry.dispose();
-      mesh.geometry = geo;
-    } else {
-      mesh = new T.Mesh(
-        geo,
-        new T.ShaderMaterial({
-          side: T.DoubleSide,
-          uniforms: {
-            sweep: { value: 0 },
-            cut: { value: -1 },
-            rightMap: { value: null },
-            older: { value: null },
-            newer: { value: null },
-            f: { value: 1 },
-          },
-          vertexShader:
-            "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-          fragmentShader:
-            "uniform sampler2D older,newer,rightMap;uniform float sweep;uniform float cut;uniform float f;varying vec2 v;void main(){float phase=f;if(sweep!=0.){float along=clamp(0.5+sweep*(v.x-0.5)*1.6,0.,1.);phase=smoothstep(0.,1.,f*3.0-2.0*along);}gl_FragColor=cut>=0. && gl_FragCoord.x>cut?texture2D(rightMap,v):(phase>=1.?texture2D(newer,v):mix(texture2D(older,v),texture2D(newer,v),phase));}",
-        }),
-      );
-      scene.add(mesh);
-    }
+    mesh.geometry.dispose();
+    mesh.geometry = geo;
   }
   paint(false,true);
 }
@@ -1017,6 +1007,44 @@ for(let i=0;i<grain.data.length;i+=4){
  grain.data.set([98,65,27,seed%28],i);
 }
 fibre.putImageData(grain,0,0);
+function inFrame(rows,{x,y,w,h}){
+  return rows.slice().reverse().filter(r=>r.x1>=x&&r.x0<=x+w&&r.y1>=y-h&&r.y0<=y);
+}
+// Rasterize the normal 1453 view on the same canvas as later frames.
+// Start land while we wait for the terrain tiles. Let the graphics queue
+// process the upload and mip chain during research UI and mesh setup.
+let staged=null;
+function startSurface(){
+  if(!gl?.stage||!tiles?.initialView||tiles.firstLayer?.warm)return null;
+  const frame=frameBounds();
+  if(!tiles.matches?.(frame))return null;
+  const style={box:frame,S,span,design:"A",space:"explore",soil:"#E9E3D5",
+    borders:true,highlight:true,tint:pastel};
+  const a=raster(...textureSize(frame,S,small,dpr,gl.capabilities.maxTextureSize));
+  const tex=new T.CanvasTexture(a);
+  tex.anisotropy=2;
+  performance.mark("atlas-surface-start");
+  gl.reserve(tex);
+  const g=a.getContext("2d",{alpha:false}),land=visibleLand(frame);
+  ground(g,land,style);
+  return {a,g,frame,style,land,tex};
+}
+function finishSurface(surface){
+  const {g,frame,style,land,tex}=surface;
+  const rows=epochs[toIndex(1453)][3];
+  geography(g,style,inFrame(rows,frame),imgs,rows[0],changes[1453],book);
+  shoreline(g,land,style.S);
+  performance.mark("atlas-upload-start");
+  gl.stage(tex);
+  performance.mark("atlas-upload-end");
+  staged=surface;
+}
+function discardStage(){
+  if(!staged)return;
+  staged.tex.dispose();
+  staged.a.width=0;
+  staged=null;
+}
 function layer(side = 0) {
   const design=document.body.dataset.design, safe=document.body.classList.contains("safe19");
 
@@ -1027,150 +1055,34 @@ function layer(side = 0) {
   const tint=night?colors:choices?colors.map((_,i)=>choices[i%choices.length]):pastel;
   const soil=night?"#46575a":space==="research"?"#e5e5df":space==="networks"?"#e5e3dc":"#E9E3D5";
 
-  let { x, y, w, h } = box,
-    dim = draggingTimeline
-      ? (small?768:1024)
-      : Math.min(
-          gl ? gl.capabilities.maxTextureSize : 4096,
-          Math.min(
-            small?2560:3328,
-            Math.max(small?1440:1800, Math.round(box.fullW * k * S * Math.max(dpr, 1.45))),
-          ),
-        );
-  let a = raster(Math.ceil(dim*w/box.fullW), Math.ceil((dim*h)/(k*box.fullW))),
-    g = a.getContext("2d"),
-    land = visibleLand(box),
-    p = a.width / w,
-    q = a.height / h;
-  g.fillStyle = night?"#123544":space==="research"?"#cad6da":design==="B"?"#ccdcdc":design==="C"?"#b0c6be":"#B8D0D5";
-  g.fillRect(0, 0, a.width, a.height);
-  g.setTransform(p, 0, 0, -q, -x * p, y * q);
-  g.lineJoin = "round";
-  let gap = span > 90 ? 15 : span > 32 ? 5 : 2;
-  g.beginPath();
-  for (let i = -180; i <= 180; i += gap) {
-    g.moveTo(i, -90);
-    g.lineTo(i, 90);
+  const {x,y,w,h}=box;
+  const style={box,S,span,design,safe,night,space,soil,tint,borders,highlight,draggingTimeline,
+    compare:lab?.compare(),heat:lab?.heat()};
+  const [width,height]=textureSize(box,S,small,dpr,gl?gl.capabilities.maxTextureSize:4096,draggingTimeline);
+  const primary=!atlas&&!side&&!chosen&&!draggingTimeline&&!lab?.split()&&!lab?.compare()&&idx===toIndex(1453);
+  const key=[design,safe,night,space,borders,highlight,x,y,w,h,S,span,tilt,az,dpr,lab?.english()];
+  if(staged){
+    const {a,g,frame}=staged;
+    if(primary&&lab?.plainSurface()&&design==="A"&&!safe&&!night&&borders&&highlight&&
+       !el("territory").value&&S===staged.style.S&&frame.source===fine&&width===a.width&&
+       height===a.height&&frame.x===x&&frame.y===y&&frame.w===w&&frame.h===h){
+      box.source=fine;box.land=staged.land;
+      tiles.firstLayer?.(a,g,key,true);
+      performance.mark("atlas-surface-hit");
+      return a;
+    }
+    discardStage();
   }
-  for (let i = -90; i <= 90; i += gap) {
-    g.moveTo(-180, i);
-    g.lineTo(180, i);
-  }
-  g.strokeStyle = "#aedfea18";
-  g.lineWidth = 0.52 / S;
-  g.stroke();
-  if(!draggingTimeline)for (let l of [13, 6, 2]) {
-    g.strokeStyle = "#8ed7da18";
-    g.lineWidth = l / S;
-    g.stroke(land);
-  }
-  g.fillStyle = soil;
-  g.fill(land, "evenodd");
-  g.save();
-  g.clip(land, "evenodd");
-  let list = epochs[idx][3]
-    .slice()
-    .reverse()
-    .filter((r) => r.x1 >= x && r.x0 <= x + w && r.y1 >= y - h && r.y0 <= y);
+  const a=raster(width,height),g=a.getContext("2d",{alpha:false}),land=visibleLand(box);
+  if(primary&&tiles?.firstLayer?.(a,g,key))return a;
+  ground(g,land,style);
+  let list = inFrame(epochs[idx][3],box);
   if (lab?.compare())
     list = list.filter((r) => !r.alternate && r.id !== "dynasty");
-  if (borders)
-    for (let r of list) {
-      g.fillStyle = lab?.compare()
-        ? ["#485960", "#45545a", "#56666a"][r.c % 3]
-        : chosen && chosen !== r
-          ? soil
-          : chosen===r&&!night?"#B66A4C":tint[r.c];
-      g.fill(r.p, "evenodd");
-    }
-  g.save();
-  g.resetTransform();
-  // Keep the scientific layers and clipping, defer cosmetic relief until release.
-  if(!draggingTimeline)for (let [im, a, b, c, d] of [
-    [imgs[1], -45, 66, 157, 87],
-    [imgs[3], 23, 46, 24, 14],
-  ]) {
-    let xx = (a - x) * p,
-      yy = (y - b) * q;
-    g.save();
-    g.beginPath();
-    g.rect(xx, yy, c * p, d * q);
-    g.clip();
-    if (im === imgs[3]) {
-      g.setTransform(p, 0, 0, -q, -x * p, y * q);
-      g.fillStyle = soil;
-      g.fillRect(a, b - d, c, d);
-      if (borders)
-        for (let r of list) {
-          g.fillStyle = lab?.compare()
-            ? ["#485960", "#45545a", "#56666a"][r.c % 3]
-            : chosen && chosen !== r
-              ? soil
-              : chosen===r&&!night?"#B66A4C":tint[r.c];
-          g.fill(r.p, "evenodd");
-        }
-      g.resetTransform();
-    }
-    g.globalAlpha=night?1:design==="B"?.72:space==="networks"?.19:space==="research"?.26:.53;
-    g.globalCompositeOperation = "multiply";
-    g.drawImage(im, xx, yy, c * p, d * q);
-    g.globalCompositeOperation = "overlay";
-    g.globalAlpha = night?.28:.09;
-    g.drawImage(im, xx, yy, c * p, d * q);
-    g.restore();
-  }
-  g.restore();
-  if(design==="C"&&!night){
-    g.save();g.resetTransform();g.fillStyle=g.createPattern(paper,"repeat");
-    g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
-  }
-  if (borders) {
-    for (let r of list) {
-      if (r.alternate) continue;
-      g.strokeStyle = night?"#ffe7aea5":"#776D60";
-      g.lineWidth = (design==="B"?.6:.9) / S;
-      g.stroke(r.p);
-    }
-    if (!lab?.compare() && ott(idx)) {
-      let o = epochs[idx][3][0];
-      g.fillStyle = chosen && chosen !== o ? soil : chosen===o&&!night?"#B66A4C":tint[o.c];
-      g.globalAlpha = 0.42;
-      g.fill(o.p, "evenodd");
-      g.globalAlpha = 1;
-      g.strokeStyle = night?"#ffdea5":"#776D60";
-      g.lineWidth = 1.05 / S;
-      g.stroke(o.p);
-    }
-    if (!lab?.compare() && !lab?.heat() && highlight && ott(idx)) {
-      for (let [id, n, action] of changes[yearOf(idx)] || []) {
-        let path = book[id].p;
-        g.fillStyle = action === "gain" ? "#1ba792d9" : "#e57236c7";
-        g.fill(path, "evenodd");
-        g.lineWidth = 1.2 / S;
-        g.strokeStyle = action === "gain" ? "#adffec" : "#ffd69d";
-        g.stroke(path);
-      }
-    }
-    if (!lab?.compare() && ott(idx) && el("territory").value) {
-      let r = book[el("territory").value];
-      g.strokeStyle = "#071d2f";
-      g.lineWidth = 4 / S;
-      g.stroke(r.p);
-      g.strokeStyle = "#ffed9c";
-      g.lineWidth = 2.25 / S;
-      g.stroke(r.p);
-    }
-    if (chosen) {
-      g.strokeStyle = "#ffe39c";
-      g.lineWidth = 2.1 / S;
-      g.stroke(chosen.p);
-    }
-  }
+  geography(g,style,list,imgs,ott(idx)?epochs[idx][3][0]:null,changes[yearOf(idx)]||[],
+    book,book[el('territory').value],chosen,paper);
   lab?.overlay(g, side, S, land);
-  g.restore();
-  g.strokeStyle = "#cee1d7aa";
-  g.lineWidth = 0.6 / S;
-  g.stroke(land);
+  shoreline(g,land,S);
   lab?.landscape(g, S, box);
   return a;
 }
@@ -1197,16 +1109,20 @@ function paint(blend = true,freshGeometry=false) {
   cancelAnimationFrame(anim);
   releasePrevious();
   blend=!!(blend && atlas && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const reusable=!blend && texture ? [texture.image.width,texture.image.height] : null;
   if(blend){
     oldAtlas=atlas;
     oldTex=texture;
   }else{
-    texture?.dispose();
+    // Preserve matching GPU storage for consecutive unblended paints.
+    if(texture && texture.generateMipmaps===draggingTimeline){texture.dispose();texture=null;}
     if(atlas)atlas.width=0;
   }
   secondTex?.dispose();
   if(second)second.width=0;
   atlas = layer();
+  const prepared=staged?.tex;
+  staged=null;
   second = lab?.split() ? layer(1) : null;
   secondTex = gl && second ? new T.CanvasTexture(second) : null;
   if (gl) {
@@ -1227,7 +1143,13 @@ function paint(blend = true,freshGeometry=false) {
     }
     mesh.material.uniforms.sweep.value =
       blend && lab?.local() ? Math.sign(prevIdx - idx) : 0;
-    texture = new T.CanvasTexture(atlas);
+    if(texture && reusable && reusable[0]===atlas.width && reusable[1]===atlas.height){
+      texture.image=atlas;
+      texture.needsUpdate=true;
+    }else{
+      if(!blend)texture?.dispose();
+      texture = prepared || new T.CanvasTexture(atlas);
+    }
     texture.anisotropy = draggingTimeline?1:2;
     if(draggingTimeline){
       texture.generateMipmaps=false;
@@ -1394,7 +1316,7 @@ function labels(i, alpha, live) {
     for (let r of list) {
       if (!r.city) continue;
       let [u, v] = project(r.x, r.y);
-      if (u < 0 || u > W || v < 0 || v > H) continue;
+      if (!Number.isFinite(v) || u < 0 || u > W || v < 0 || v > H) continue;
       if (
         (!small && u < W * 0.02 + 272) ||
         (u > W * 0.98 - 48 && v < 430) ||
@@ -1785,7 +1707,10 @@ function zoneOptions() {
     o.textContent = histories[k].name;
     el("territory").append(o);
   }
-  el("territory").onchange = () => {
+  el("territory").onchange = async () => {
+    if(!zonesReady){
+      try{await restoreZones()}catch{tileError();return}
+    }
     regionHistory();
     let k = el("territory").value;
     if (k) fit([book[k]]);
@@ -1968,6 +1893,7 @@ on("borders", () => {
 on("back", () => select(null));
 on("clear", () => (el("probe").hidden = true));
 function place(x, y, z, angle = 0, pitch = 0.35) {
+  if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   cancelAnimationFrame(move);
   clearTimeout(refresh);
   let start = performance.now(),
@@ -1993,6 +1919,7 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
   move = requestAnimationFrame(step);
 }
 function visible() {
+  if(!box)return false;
   const u=Math.max(CX,W-CX)/S,v=Math.max(CY,H-CY)/(S*Math.cos(tilt));
   const c=Math.abs(Math.cos(az)),s=Math.abs(Math.sin(az));
   const dx=(u*c+v*s)/k,dy=u*s+v*c;
@@ -2028,6 +1955,7 @@ on("comp", () => place(lng, lat, span, 0, tilt));
 on("plus", () => place(lng, lat, span / 1.55, az, tilt));
 on("minus", () => place(lng, lat, span * 1.55, az, tilt));
 function changed() {
+  if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   lng = clamp(lng, -180, 180);
   lat = clamp(lat, -78, 78);
   scale();
@@ -2068,6 +1996,7 @@ let pointers = new Map(),
     );
 cv.onpointerdown = (e) => {
   if(!ready)return;
+  if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   clearTimeout(refresh);
   cancelAnimationFrame(move);
   cv.setPointerCapture(e.pointerId);
@@ -2097,9 +2026,12 @@ cv.onpointermove = (e) => {
   changed();
 };
 cv.onpointercancel = (e) => {pointers.delete(e.pointerId);settleCamera()};
-cv.onpointerup = (e) => {
+cv.onpointerup = async (e) => {
   pointers.delete(e.pointerId);settleCamera();
   if (moved >= 5 || e.button !== 0 || !ready) return;
+  if(tiles&&!tiles.fullDEM){
+    try{await tiles.ensureDEM()}catch{tileError();return}
+  }
   let x = e.clientX,
     y = e.clientY,
     [u, v] = where(x, y);
@@ -2145,6 +2077,9 @@ cv.onpointerup = (e) => {
     borders &&
     pick.isPointInPath(lands[0], u, v, "evenodd")
   ) {
+    if(!zonesReady){
+      try{await restoreZones()}catch{tileError();return}
+    }
     let k = Object.keys(histories).find((k) =>
       pick.isPointInPath(book[k].p, u, v, "evenodd"),
     );
@@ -2182,27 +2117,54 @@ window.onkeydown = (e) => {
     jump(idx + (e.key === "ArrowRight" ? 1 : -1));
   if (e.key === "Escape" && chosen) select(null);
 };
+function tileError(){
+  if(el("tileError"))return;
+  const retry=document.createElement('button');
+  retry.id="tileError";
+  retry.textContent=englishBoot?"Terrain unavailable · Retry":"Arazi yüklenemedi · Tekrar dene";
+  retry.style.cssText="position:fixed;top:25%;left:20%;z-index:10000";
+  retry.onclick=()=>{retry.remove();if(ready)rebuild();else location.reload()};
+  document.body.append(retry);
+}
 async function init() {
-  imgs = await Promise.all(
+  const images = Promise.all(
     IMAGES.map(
-      (src) =>
-        new Promise((r) => {
+      async (src,i) => {
+        if(tiles && i<2)return i?tiles.image:null;
+        if(tiles && i>=2){
+          const decoded=await tiles.local?.[i-2];
+          if(decoded||i===2&&tiles.localDEM)return decoded;
+        }
+        if(tiles && i===2)src='./assets18/local.webp';
+        return new Promise((r) => {
           let a = new Image();
           a.onload = () => r(a);
           a.onerror=()=>{el("state").textContent=englishBoot?"Terrain image unavailable. Reload.":"Arazi görseli yüklenemedi. Yenileyin.";};
           a.src = src;
-        }),
+        });
+      },
     ),
   );
-  heights = [makeHeight(imgs[0]), makeHeight(imgs[2])];
   resize();
+  const opening=startSurface();
   readWorld();
   await prepare(toIndex(1453));
   incorporate(toIndex(1453));
   idx = toIndex(1453);
   prevIdx = idx;
+  imgs=await images;
+  heights = [tiles?tiles.dem:makeHeight(imgs[0]), tiles?.localDEM || makeHeight(imgs[2])];
+  if(opening){
+    try{
+      await tiles.need(opening.frame);
+      if(tiles.matches?.(frameBounds()))finishSurface(opening);
+    }catch{performance.mark("atlas-stage-fallback")} // requirements() retries failed tiles.
+    finally{
+      if(!staged){opening.tex.dispose();opening.a.width=0}
+    }
+  }
   lab = await research({
-    politics,atlasRows,ensureWorld,worldReady:()=>full,images:imgs,dem:heights[1],
+    politics,atlasRows,ensureWorld,moreAreas,worldReady:()=>full,images:imgs,dem:heights[1],
     focusTerrain(x,y,z,angle,pitch){
       cancelAnimationFrame(move);
       cancelAnimationFrame(pendingPaint);
@@ -2241,6 +2203,14 @@ async function init() {
     az=angle;tilt=gl?clamp(pitch,0,1.04):0;
     if(small)$("aside").classList.add("fold");
   }
+  if(tiles){
+    try{
+      let pending;
+      while((pending=requirements(frameBounds())))await pending;
+    }catch{tileError();return}
+  }
+  await tiles?.firstLayer?.ready();
+  tiles?.activate();
   ready = true;
   el("state").remove();
   await update(lab.initial);

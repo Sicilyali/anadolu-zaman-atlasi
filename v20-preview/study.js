@@ -1,3 +1,4 @@
+import {sites,roads} from "./src/markers.js";
 import {snapshot} from "./src/lesson.js?v=19";
 import {pilot} from "./src/pilot.js?v=19";
 import {workspace,captions} from "./src/workspace.js?v=19";
@@ -27,35 +28,7 @@ export async function research(api) {
       '<a target="_blank" rel="noreferrer" href="' + u + '">' + n + " ↗</a>",
     C = link("Cliopatria", "https://doi.org/10.1038/s41597-025-04516-9"),
     P = link("Padişahlar Atlası", "https://doi.org/10.5281/zenodo.24258905"),
-    ne = link("Natural Earth", "https://naturalearthdata.com"),
-    un = (n) => "https://whc.unesco.org/en/list/" + n + "/",
-    td = (n) => "https://islamansiklopedisi.org.tr/" + n;
-  const sites = [
-    [
-      "İzmir · Smyrna / Bayraklı",
-      27.17,
-      38.46,
-      0,
-      "https://izmir.ktb.gov.tr/EN-240340/smyrna-tepekule--bayrakli.html",
-    ],
-    ["Efes · Ephesus", 27.34, 37.94, 0, un(1018)],
-    [
-      "Milet · Miletus",
-      27.28,
-      37.53,
-      0,
-      "https://www.britannica.com/place/Miletus",
-    ],
-    ["Sardes · Sardis", 28.04, 38.49, 0, un(1731)],
-    ["Hattuşa · Hattusa", 34.62, 40.02, 2, un(377)],
-    ["Ani", 43.57, 40.51, 2, un(1518)],
-    ["Gordion", 31.99, 39.65, 2, un(1669)],
-    ["İstanbul · Constantinople · Byzantion", 28.98, 41.01, 1, un(356)],
-    ["Bursa · Prusa", 29.06, 40.18, 1, un(1452)],
-    ["İznik · Nicaea", 29.72, 40.43, 1, td("iznik")],
-    ["Malazgirt · Manzikert 1071", 42.54, 39.15, 3, td("malazgirt-muharebesi")],
-    ["Ankara · Çubuk 1402", 33, 40.2, 3, td("ankara-savasi")],
-  ];
+    ne = link("Natural Earth", "https://naturalearthdata.com");
   const films = [
     [-1650, -1300],
     [200, 395, 600],
@@ -227,9 +200,13 @@ export async function research(api) {
     [26, 1938],
     [27, 1939],
   ])
-    extra[a] = ep[i][3]
+    Object.defineProperty(extra,a,{get(){
+      const value=ep[i][3]
       .filter((r) => ["hit", "tur", "hat"].includes(r.id))
       .map((r) => ({ ...r, n: r.n + " *", f: a, h: a }));
+      Object.defineProperty(extra,a,{value});
+      return value;
+    },configurable:true});
   let modern,
     world = (a) =>
       a === 2026
@@ -413,25 +390,6 @@ export async function research(api) {
     );
     toggle(open);
   }
-  const roads = [
-    ["Perge ?", 30.85, 36.96, 6],
-    ["Antiocheia", 31.19, 38.31, 6],
-    ["Lystra", 32.35, 37.58, 6],
-    ["Konya", 32.49, 37.87, 7],
-    ["Sultanhanı", 33.55, 38.25, 7],
-    ["Aksaray", 34.03, 38.37, 7],
-    ["Kayseri", 35.49, 38.72, 7],
-    ["Sivas", 37.016, 39.75, 7],
-    ["Göksun", 36.49, 38.02, 7],
-    ["Maraş", 36.925, 37.58, 7],
-    ["Halep", 37.16, 36.2, 7],
-    ["Malatya", 38.31, 38.35, 7],
-    ["Erzurum", 41.27, 39.9, 7],
-    ["Sinop", 35.15, 42.02, 7],
-    ["Antalya", 30.705, 36.89, 7],
-    ["Burdur", 30.285, 37.72, 7],
-    ["Isparta", 30.55, 37.765, 7],
-  ];
   function context() {
     geo.ui();
     local.render(space,api.worldReady()?pt:null,y,geo.seas,enabled[8]);
@@ -952,7 +910,12 @@ export async function research(api) {
     stop();
     api.jump(i);
   }
-  $("mode").onchange = (e) => {
+  async function areaReady(){
+    try{await api.moreAreas?.();return true}
+    catch{$("studyInfo").textContent=t("Comparison unavailable. Try again.","Karşılaştırma yüklenemedi. Tekrar deneyin.");return false}
+  }
+  $("mode").onchange = async (e) => {
+    if(e.target.selectedIndex===1 && !await areaReady()){$("mode").selectedIndex=m;return}
     stop();
     m = e.target.selectedIndex;
     if(m!==2){
@@ -976,7 +939,9 @@ export async function research(api) {
     tr = !tr;
     ui();
   };
-  $("layers").onchange = () => {
+  $("layers").onchange = async () => {
+    const turnoverInput=$("layers").querySelectorAll("input")[5];
+    if(turnoverInput?.checked && !await areaReady()){turnoverInput.checked=false;return}
     $("geoPick").textContent = "";
     enabled = Array.from(
       $("layers").querySelectorAll("input"),
@@ -1277,6 +1242,7 @@ export async function research(api) {
     english: () => !tr,
     heat: () => open && enabled[5],
     initial: current,
+    plainSurface:()=>space==="explore"&&m===2&&!pt&&!enabled.slice(4).some(Boolean)&&!geo.terrain.enabled(),
     sync,
     overlay,
     landscape: geo.paint,
