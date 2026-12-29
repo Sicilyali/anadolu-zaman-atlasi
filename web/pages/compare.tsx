@@ -1,55 +1,77 @@
 import Head from 'next/head';
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 
 const path=process.env.NEXT_PUBLIC_PATH || '';
-const urls=['/anadolu-zaman-atlasi/',path+'/'];
+// The old preview worker can serve its saved index for any query string.
+// This path contains the identical HTML and bypasses that navigation cache.
+const urls=['/anadolu-zaman-atlasi/',path+'/atlas-20.9.html'];
 const versions=['V19.3','V20.9'];
-function median(values:number[]){
-  const a=[...values].sort((x,y)=>x-y);
-  return a.length===3?a[1]+' ms':'—';
+const order=[0,1,1,0,0,1];
+const target=800;
+type Sample={ms:number,webgl:boolean};
+type Failure='stale'|'interrupted'|'timeout'|'missing';
+function median(xs:Sample[]){
+  return xs.length===3?xs.map(x=>x.ms).sort((a,b)=>a-b)[1]:null;
 }
 
 export default function Compare(){
-  const [en,setEn]=useState(false),[running,setRunning]=useState(false);
-  const [round,setRound]=useState(-1),[error,setError]=useState(false);
-  const [size,setSize]=useState('');
-  const [stale,setStale]=useState(false);
-  const [samples,setSamples]=useState<number[][]>([[],[]]);
+  const [en,setEn]=useState(false);
+  const [round,setRound]=useState(-1),[error,setError]=useState<Failure|null>(null);
+  const [size,setSize]=useState(''),[copied,setCopied]=useState(false);
+  const [samples,setSamples]=useState<Sample[][]>([[],[]]);
   const holder=useRef<HTMLDivElement>(null);
+  const cancel=useRef<null|(()=>void)>(null);
+  const running=round>=0;
+  useEffect(()=>()=>cancel.current?.(),[]);
   const t=(tr:string,eng:string)=>en?eng:tr;
   const link=(id:number)=>urls[id]+'?lab=1&lang='+(en?'en':'tr')+'&y=1453&style=A'+(id?'&v=20.9':'');
-  const order=[0,1,1,0,0,1];
-  function measure(id:number):Promise<number>{
+  const fmt=(n?:number|null)=>n==null?'—':n+' ms';
+  const count=(xs:Sample[])=>xs.filter(x=>x.ms<target).length;
+  const [live,preview]=samples.map(median);
+  const complete=live!==null&&preview!==null&&!running&&!error;
+  const delta=live!==null&&preview!==null?preview-live:0;
+  const valid3d=samples.every(xs=>xs.every(x=>x.webgl));
+  const change=delta===0?t('Aynı süre','Equal time'):
+    Math.abs(delta)+' ms ('+(100*Math.abs(delta)/(live||1)).toLocaleString(en?'en':'tr',{maximumFractionDigits:1})+'%) '+
+    (delta<0?t('daha kısa','shorter'):t('daha uzun','longer'));
+  function measure(id:number):Promise<Sample>{
     return new Promise((resolve,reject)=>{
       const frame=document.createElement('iframe');
       frame.title=versions[id];
       frame.tabIndex=-1;
       const start=performance.now();
-      const timer=setTimeout(()=>finish(),45000);
-      let ended=false;
-      const invalid=()=>finish();
-      function finish(ms?:number){
+      const timer=setTimeout(()=>finish('timeout'),45000);
+      let ended=false,raf=0;
+      const invalid=()=>finish('interrupted');
+      function finish(value:Sample|Failure){
         if(ended)return;
         ended=true;
         clearTimeout(timer);
+        cancelAnimationFrame(raf);
+        cancel.current=null;
         document.removeEventListener('visibilitychange',invalid);
         window.removeEventListener('resize',invalid);
+        frame.onload=null;
         frame.remove();
-        if(ms)resolve(ms);else reject(new Error('Interrupted'));
+        if(typeof value==='string')reject(value);else resolve(value);
       }
+      cancel.current=invalid;
       document.addEventListener('visibilitychange',invalid);
       window.addEventListener('resize',invalid);
       frame.onload=()=>{
         const doc=frame.contentDocument;
-        if(!doc?.getElementById('scene'))return finish();
-        if(id===1 && !doc.querySelector('meta[name="atlas-version"][content="20.9"]')){
-          setStale(true);
-          return finish();
-        }
+        const canvas=doc?.querySelector<HTMLCanvasElement>('#scene');
+        if(!doc||!canvas)return finish('missing');
+        if(id===1?!doc.querySelector('meta[name="atlas-version"][content="20.9"]'):
+          !doc.querySelector('script[src$="atlas.js?v=19.3"]'))return finish('stale');
         function check(){
           if(ended)return;
-          if(doc?.getElementById('state'))requestAnimationFrame(check);
-          else requestAnimationFrame(()=>requestAnimationFrame(()=>finish(Math.round(performance.now()-start))));
+          if(doc?.getElementById('state'))raf=requestAnimationFrame(check);
+          else raf=requestAnimationFrame(()=>{raf=requestAnimationFrame(()=>{
+            const ms=Math.round(performance.now()-start);
+            const gl=canvas?.getContext('webgl2');
+            finish({ms,webgl:!!gl&&!gl.isContextLost()});
+          })});
         }
         check();
       };
@@ -58,49 +80,86 @@ export default function Compare(){
     });
   }
   async function run(){
+    if(running||cancel.current)return;
     setSize(window.innerWidth+' × '+window.innerHeight+' px');
-    setStale(false);
-    setSamples([[],[]]);setError(false);setRunning(true);
+    setCopied(false);setManual(false);setSamples([[],[]]);setError(null);
     try{
       for(const [i,id] of order.entries()){
         setRound(i);
-        const ms=await measure(id);
-        setSamples(old=>old.map((list,n)=>n===id?[...list,ms]:list));
+        const sample=await measure(id);
+        setSamples(old=>old.map((list,n)=>n===id?[...list,sample]:list));
       }
-    }catch{setError(true)}
-    finally{setRunning(false);setRound(-1)}
+    }catch(e){setError(typeof e==='string'?e as Failure:'missing')}
+    finally{setRound(-1)}
   }
-  const [live,preview]=samples.map(a=>parseInt(median(a),10));
-  const delta=preview-live;
+  const label=t('1453 · A tasarımı','1453 · Style A');
+  const summary=[label+' · '+size,...samples.map((xs,i)=>versions[i]+' · '+
+    xs.map(x=>x.ms).join(' / ')+' ms · '+t('Ortanca','Median')+' '+fmt(median(xs))+
+    ' · < 800 ms '+count(xs)+'/3 · '+(xs.every(x=>x.webgl)?'WebGL2':t('3B doğrulanamadı','3D unverified')))].join('\n');
+  const [manual,setManual]=useState(false);
+  async function copy(){
+    try{await navigator.clipboard.writeText(summary);setCopied(true)}
+    catch{setManual(true)}
+  }
   return <main lang={en?'en':'tr'}>
     <Head><title>V19.3 / V20.9 · {t('Atlas hız karşılaştırması','Atlas speed comparison')}</title></Head>
-    <header><b>ANATOLIA THROUGH TIME</b><button disabled={running} onClick={()=>setEn(!en)}>{en?'TR':'EN'}</button></header>
+    <header><b><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <path d="M3 8l9-4 8 4 9-4v20l-9 4-8-4-9 4zM12 4v20m8-16v20"/>
+      <path d="M3 20l4-5 5 3 8-6 4 4 5-3"/>
+    </svg>ANATOLIA THROUGH TIME</b><button disabled={running} onClick={()=>setEn(!en)}>{en?'TR':'EN'}</button></header>
     <h1>{t('Harita ne kadar hızlı açılıyor?','How fast does the map open?')}</h1>
-    <p>{t('1453 yılı · A tasarımı · Aynı ekran boyutu','Year 1453 · Style A · Same viewport')}{size && ' · '+size}</p>
-    <section>{versions.map((v,i)=><article key={v}>
-      <strong>{v} · {i?t('Önizleme','Preview'):t('Canlı','Live')}</strong>
-      <span>{median(samples[i])}</span>
-      <small>{samples[i].length?samples[i].join(' / ')+' ms':t('Üç ölçümün ortancası','Median of three runs')}</small>
-      <a href={link(i)}>{t('Haritayı aç','Open map')}<span aria-hidden="true" style={{fontSize:"inherit"}}> →</span></a>
+    <p className="intro">{label} · {size||t('Aynı ekran boyutu','Same viewport')} · {t('Hedef','Target')} &lt; 800 ms</p>
+    <section>{versions.map((v,i)=><article key={v} data-active={running&&order[round]===i}>
+      <h2>{v} <em>{i?t('Önizleme','Preview'):t('Canlı','Live')}</em></h2>
+      <p className="metric">{t('Ortanca','Median')}</p>
+      <strong>{fmt(median(samples[i]))}</strong>
+      <ol>{[0,1,2].map(j=><li key={j}>
+        <span>{j===0?t('İlk tur','First run'):t(j+'. tekrar','Repeat '+j)}</span>
+        <b>{fmt(samples[i][j]?.ms)}</b>
+      </li>)}</ol>
+      <small>{t('800 ms altı','Under 800 ms')} <b>{samples[i].length===3?count(samples[i])+'/3':'—'}</b></small>
+      <a href={link(i)}>{t('Haritayı aç','Open map')} <span aria-hidden="true">→</span></a>
     </article>)}</section>
-    <button className="run" disabled={running} onClick={run} aria-live="polite">{running?versions[order[round]]+' · '+(round+1)+' / 6':t('Karşılaştırmayı başlat','Start comparison')}</button>
-    {Number.isFinite(delta)&&<p role="status"><b>V20.9 · {delta===0?t('Aynı süre','Equal time'):Math.abs(delta)+' ms ('+(100*Math.abs(delta)/live).toFixed(1)+'%) '+(delta<0?t('daha kısa','shorter'):t('daha uzun','longer'))}</b></p>}
-    {stale&&<p role="alert">{t('Eski önizleme algılandı. Atlas sekmelerini kapatıp sayfayı yeniden aç.','Older preview detected. Close atlas tabs and reopen this page.')}</p>}
-    {error&&!stale&&<p role="alert">{t('Test kesildi. Bağlantıyı kontrol edip sekmeyi açık tutarak tekrar dene.','Test interrupted. Check your connection and retry with this tab open.')}</p>}
-    <p>{t('İki sürüm sırayla üçer kez açılır. Test sırasında sekme değiştirme ve ekranı döndürme. Tarayıcı önbelleği korunur.','Each version opens three times. Keep this tab active and screen orientation fixed. Browser caches are preserved.')}</p>
-    <p>{t('Süre, yükleme başlangıcından gösterge kaybolduktan iki ekran karesi sonrasına kadar ölçülür. Ayrıntılı katmanların tamamlanma süresi ayrıca ölçülmez. Sonuçlar bu cihazda kalır.','Timing runs from navigation until two frames after the loading indicator disappears. Optional layers can still be loading. Results stay on this device.')}</p>
-    <div className="viewport" ref={holder}/>
+    {running&&<div className="track"><div style={{width:(100*round/6)+'%'}}/></div>}
+    <div className="actions"><button className="run" disabled={running} onClick={run} aria-live="polite">{running?versions[order[round]]+' · '+t('Ölçülüyor','Measuring')+' '+(round+1)+' / 6':complete?t('Tekrar ölç','Run again'):t('Karşılaştırmayı başlat','Start comparison')}</button>
+      {running&&<button onClick={()=>cancel.current?.()}>{t('Durdur','Stop')}</button>}
+      {complete&&<button onClick={copy}>{copied?t('Kopyalandı','Copied'):t('Sonuçları kopyala','Copy results')}</button>}</div>
+    {complete&&<p className="note" role="status">{valid3d?<b>V20.9 · {change}</b>:t('Bazı turlarda 3B çizim doğrulanamadı. Sonuçları 3B hız karşılaştırması olarak kullanmayın.','Some runs did not confirm 3D rendering. Do not use these results as a 3D comparison.')}</p>}
+    {complete&&manual&&<textarea readOnly rows={4} onFocus={e=>e.currentTarget.select()} aria-label={t('Sonuçlar','Results')} value={summary}/>}
+    {error&&<p className="note" role="alert">{error==='stale'?t('Sürüm eşleşmedi. Atlas sekmelerini kapatıp yeniden deneyin.','Version mismatch. Close atlas tabs and try again.'):error==='interrupted'?t('Test durdu. Sekmeyi açık tutup ekran boyutunu değiştirmeden yeniden deneyin.','Test stopped. Keep the tab active and its size unchanged, then retry.'):t('Harita yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.','The map failed to load. Check your connection and retry.')}</p>}
+    <p>{t('İki sürüm sırayla üçer kez açılır. Sekmeyi açık tutun ve ekranı döndürmeyin. İlk turda da tarayıcı önbelleği kullanılabilir.','Each version opens three times. Keep this tab active and orientation fixed. Even the first run can use cached data.')}</p>
+    <details><summary>{t('Süre nasıl ölçülüyor?','How is timing measured?')}</summary>
+      <p>{t('Süre, sayfa açılmaya başladığında başlar. Sayfa yüklendikten ve yükleme göstergesi kaybolduktan iki ekran karesi sonra durur. Üç sürenin ortadaki değeri karşılaştırılır. Ek katmanlar daha sonra yüklenebilir.','Timing starts at navigation and stops two frames after the page loads and the loading indicator disappears. Medians are compared. Optional layers may load later.')}</p>
+      <p>{t('Test mevcut internet bağlantınızı kullanır. 20 Mbps hız sınırı uygulanmaz. Sonuçlar bu cihazda kalır.','The test uses your current connection without a 20 Mbps limit. Results stay on this device.')}</p>
+    </details>
+    <div className="viewport" aria-hidden="true" ref={holder}/>
     <style jsx global>{`
-      *{box-sizing:border-box} body{margin:0;background:#f5f3ea;color:#253d38;font:16px system-ui}
-      main{width:min(750px,94%);margin:4vh auto;padding:12px}header,section{display:flex;gap:12px;align-items:center;justify-content:space-between}
-      header{letter-spacing:2px;font-size:11px;border-bottom:1px solid #c6d0c9;padding-bottom:16px}
-      h1{font:normal clamp(32px,5vw,50px)/1.1 Georgia;margin:32px 0 10px}
-      p{font-size:14px;line-height:1.55;color:#52665f}section{margin:24px 0;align-items:stretch}
-      article{display:flex;flex:1;flex-direction:column;gap:12px;min-width:0;background:#fffef9;border:1px solid #cfd6cc;border-top:4px solid #587570;border-radius:10px;padding:clamp(10px,3vw,24px)}
-      article+article{border-top-color:#b66a4c}strong,small,a{font-size:clamp(12px,2vw,15px)}span{font:clamp(20px,4vw,36px) Georgia}small{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-      a{margin-top:auto;color:#854830;padding:12px 0 3px}button{border-radius:8px;padding:12px 16px;border:1px solid #bac8be;background:transparent;color:inherit;cursor:pointer}
-      .run{background:#234b42;color:white;width:100%;font:bold 15px system-ui;padding:16px}button:disabled{cursor:wait}
+      *{box-sizing:border-box}
+      body{margin:0;background:#f5f3eb;color:#233e39;font:16px system-ui,sans-serif}
+      main{width:min(720px,93%);margin:clamp(12px,4vh,48px) auto;padding:0 0 20px}
+      header,header b,section,.actions,li,small,h2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      header{letter-spacing:1.8px;font-size:11px;border-bottom:1px solid #c6d0c9;padding-bottom:12px}svg{width:25px;height:25px}
+      h1{font:normal clamp(32px,5vw,48px)/1.05 Georgia,serif;letter-spacing:-.03em;margin:24px 0 10px}
+      p,summary,textarea{font-size:14px;line-height:1.55;color:#50625c}
+      .intro{margin:0;font-size:clamp(12px,2.7vw,15px)}
+      section{margin:20px 0 14px;align-items:stretch;gap:clamp(8px,2vw,18px)}
+      article{--accent:#2b6359;flex:1;min-width:0;background:#fffef9;border:1px solid #d4d9cf;border-top:4px solid var(--accent);border-radius:10px;padding:clamp(11px,3vw,24px);font-variant-numeric:tabular-nums}
+      article+article{--accent:#9c4b2b}article[data-active=true]{box-shadow:0 0 0 2px var(--accent)}
+      h2{flex-wrap:wrap;margin:0;color:var(--accent);font-size:clamp(15px,3vw,19px);gap:4px}
+      em{font:500 clamp(11px,2.8vw,14px) system-ui}
+      .metric{margin:17px 0 0;font-size:13px}
+      strong{font:clamp(23px,5.5vw,40px)/1.3 Georgia,serif;white-space:nowrap}
+      ol{list-style:none;margin:12px 0 0;padding:8px 0;border-block:1px solid #dfdfd5}
+      li,small{padding:4px 0;font-size:clamp(12px,2.9vw,14px);color:#526660;gap:3px;flex-wrap:wrap}
+      li b,small b{color:#253d38}small{margin:6px 0 0}
+      a{display:block;color:var(--accent);padding:14px 0 4px;font-size:14px;text-underline-offset:3px}
+      button,summary{cursor:pointer;font-family:inherit}button{border-radius:8px;padding:10px 14px;border:1px solid #bac8be;background:transparent;color:inherit;font-weight:600;min-height:42px}
+      .run{background:#234b42;color:white;flex:1;font-size:15px;padding:16px 8px}button:disabled{cursor:wait}
+      .track{background:#d8dfd7;height:4px;margin:18px 0 10px}.track div{height:100%;background:#397465}
+      .note{padding:11px 14px;background:#e3eade;border-radius:6px;color:#214339}.note[role=alert]{background:#f2e5d5;color:#743915}
+      summary{font-weight:600;color:#234b42}textarea{width:100%}
       .viewport{position:fixed;inset:0;pointer-events:none;opacity:.001;overflow:hidden}.viewport iframe{width:100%;height:100%;border:0}
+      @media(max-width:460px){.actions button{font-size:13px;padding:14px 9px}header{font-size:10px;letter-spacing:1.2px}h1{margin-top:18px}p,summary{font-size:13px}}
     `}</style>
-  </main>
+  </main>;
 }

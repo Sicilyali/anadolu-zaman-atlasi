@@ -1,8 +1,8 @@
 # Anadolu Zaman Atlası V20.9 · Geliştirme dalı
 
-Aşağıdaki bağlantılar yayımlanmış V20.2 önizlemesini açar. V20.9 yalnızca kaynak dalında bulunur.
+V20.9, GitHub Pages üzerinde yalnızca /v20-preview/ altında denenebilir. Ana sayfada V19.3 çalışır.
 
-[Harita](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/?lang=tr&lab=1&y=1453&style=A&v=20.2) · [Hız karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/compare/?v=20.2)
+[Harita](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/atlas-20.9.html?lang=tr&lab=1&y=1453&style=A&v=20.9) · [Hız karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/compare/?v=20.9)
 
 V20, Next.js Pages Router ve TypeScript ile statik olarak derlenir. Harita ekranı derleme sırasında kök dizindeki index.html içinden iki stil bloğunu ve arayüzü alır. Harita üzerindeki etkileşimler mevcut Three.js modüllerinde kalır. Harita rotasında Next.js istemci çalışma zamanı kapalıdır. Karşılaştırma sayfası React kullanır.
 
@@ -16,11 +16,13 @@ npm ci
 ATLAS_PATH=/anadolu-zaman-atlasi/v20-preview npm run build
 ```
 
-Derlenen web/out içeriğinin tamamı yalnızca v20-preview/ altına yerleştirilir. Kök dizindeki .nojekyll korunmalıdır. Kaynak verilerin, stillerin ve çalışan modüllerin kopyası her derlemede prepare.mjs tarafından yerel public dizinine taşınır. Yeni modül ve katman eklerken kopya listesini kontrol edin. Uygulama statik çıktıyı hedefler. Kök index.html doğrudan açılırsa önceki sürüm çalışır.
+Derlenen web/out içeriğinin tamamı yalnızca v20-preview/ altına yerleştirilir. Kök dizindeki .nojekyll korunmalıdır. Derlemenin sonunda atlas-20.9.html, index.html ile aynı içeriğe sahip olur. Önceki önizlemenin servis çalışanı sorgu parametrelerini yok sayarak kayıtlı index.html dosyasını açabildiği için paylaşılan bağlantılar bu sürüme özgü yolu kullanır. Three.js dosyasının ön yükleme ve içe aktarma adreslerinde de aynı sürüm bulunur. Kaynak verilerin, stillerin ve çalışan modüllerin kopyası her derlemede prepare.mjs tarafından yerel public dizinine taşınır. Yeni modül ve katman eklerken kopya listesini kontrol edin. Uygulama statik çıktıyı hedefler. Kök index.html doğrudan açılırsa önceki sürüm çalışır.
 
 ## Test
 
-Karşılaştırma ekranı aynı kök alan adında /anadolu-zaman-atlasi/ ile derleme sırasında belirlenen önizleme yolunu kullanır. Tarayıcı iki sürümü tam ekran boyutundaki görünmez çerçevede sırayla üçer kez açar. Başlangıç anı çerçevenin yüklenmeye başlamasıdır. Bitiş, sayfa yüklenip #state kaybolduktan iki animasyon karesi sonrasıdır. Bu yaklaşık süre ekran donanımında piksel gösterim zamanını ölçmez. Sekme değişimi ve pencere boyutu değişimi testi durdurur. Sonuçlar gönderilmez. Bağlantı ve önbellek paylaşımı, cihazdaki yük ve arka plan işlemleri sonuçları etkileyebilir. Karşılaştırma sayfası soğuk başlangıç testi değildir. V20.9 sürüm etiketi bulunmazsa ölçüm durur. Fark V19.3 ortancasına göre hesaplanır.
+Karşılaştırma ekranı aynı kök alan adında /anadolu-zaman-atlasi/ ile derleme sırasında belirlenen önizleme yolunu kullanır. Tarayıcı iki sürümü tam ekran boyutundaki görünmez çerçevede sırayla üçer kez açar. Başlangıç anı çerçevenin yüklenmeye başlamasıdır. Bitiş, sayfa yüklenip #state kaybolduktan iki animasyon karesi sonrasıdır. Bu yaklaşık süre ekran donanımında piksel gösterim zamanını ölçmez. Sekme değişimi ve pencere boyutu değişimi testi durdurur. Sonuçlar gönderilmez. Bağlantı ve önbellek paylaşımı, cihazdaki yük ve arka plan işlemleri sonuçları etkileyebilir. Karşılaştırma sayfası soğuk başlangıç testi değildir. V19.3 modül adresi veya V20.9 sürüm etiketi bulunmazsa ölçüm durur. Fark V19.3 ortancasına göre hesaplanır. İlk tur ve iki tekrar ayrı görünür. Tam 800 ms hedefe dahil edilmez. En az bir turda WebGL2 doğrulanamazsa yüzdelik 3B karşılaştırma gösterilmez. Test, cihazdaki bağlantıyı kullanır ve 20 Mbps sınırı uygulamaz. Sonuçları kopyala ile yalnızca ekran boyutu, senaryo, süreler ve çizim durumu kopyalanır.
+
+V19.3 kökünü ve derlenmiş önizlemeyi yerel sunucuda sınamak için web dizininde `python check-compare.py /path/to/v19.3-root out` komutunu kullanın. Test iki boyutta altı turu, sürüm sırasını, ortancayı, eşik sayacını, kopyalama için metin seçeneğini ve durdurmayı denetler. Beş genişlikte taşmayı kontrol eder.
 
 V19.3 ve V20 farklı kapsamlarla çalışan ayrı servis çalışanları kullanır. V20 önbelleğini yenilemek için prepare.mjs içindeki önizleme sürümünü artırın. Next yükseltildiğinde harita rotasındaki unstable_runtimeJS ayarının hâlâ geçerli olduğunu ve çıktıda yalnızca iki atlas modülünün yüklendiğini kontrol edin.
 
@@ -281,7 +283,7 @@ Her denemede son yanıtı ilk çizimden çıkarıp ortancayı aldığımızda V2
 
 ## V20.9 · Harita dokusu ve ilk 3B kare
 
-Karşılaştırma için [V20.8 kaynak sürümü](https://github.com/Sicilyali/anadolu-zaman-atlasi/commit/aa2db00d8cd6679248cd0810c4922938827316d7) kullanıldı. Değişiklikler geliştirme dalında. GitHub Pages ve V20.2 önizlemesi bu testin dışında.
+Karşılaştırma için [V20.8 kaynak sürümü](https://github.com/Sicilyali/anadolu-zaman-atlasi/commit/aa2db00d8cd6679248cd0810c4922938827316d7) kullanıldı. Bu bölümdeki performans ölçümleri V20.9 önizlemesi GitHub Pages’e aktarılmadan önce yerel ortamda yapıldı.
 
 ### Çizim sırası
 

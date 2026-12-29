@@ -19,7 +19,7 @@ export default function Atlas({css,controls}:ReturnType<typeof getStaticProps>['
       <meta name="atlas-version" content="20.9"/>
       <meta name="viewport" content="width=device-width,initial-scale=1"/>
       <title>Anadolu Zaman Atlası · V20.9 | Anatolia Through Time</title>
-      {['src/early.js?v=20.9','src/three.js','src/map.js?v=20.9'].map(x=><link key={x} rel="modulepreload" href={'./'+x}/>)}
+      {['src/early.js?v=20.9','src/three.js?v=20.9','src/map.js?v=20.9'].map(x=><link key={x} rel="modulepreload" href={'./'+x}/>)}
       {['3.jpeg'].map(x=><link key={x} rel="preload" as="image" href={'./assets18/'+x}/>)}
       {['region20'].map(x=><link key={x} rel="preload" as="fetch" crossOrigin="anonymous" href={'./assets18/'+x+'.bin'}/>)}
       <style dangerouslySetInnerHTML={{__html:css}}/>
