@@ -1,10 +1,16 @@
 # Anadolu Zaman Atlası
 
-**[V19 · Atlası aç](https://sicilyali.github.io/anadolu-zaman-atlasi/?lang=tr&lab=1)** · [Pilotun kapsamı, kaynaklar ve yerel çalıştırma](V19.md). A (Akademik) varsayılandır. Harita tarzı menüsünden B (Topoğrafik) veya C (Dokulu) seçilebilir.
+**[V20.10 · Atlası aç](https://sicilyali.github.io/anadolu-zaman-atlasi/?lang=tr&lab=1)** · [Pilotun kapsamı, kaynaklar ve yerel çalıştırma](V19.md). A (Akademik) varsayılandır. Harita tarzı menüsünden B (Topoğrafik) veya C (Dokulu) seçilebilir.
 
-[V19 · Efes ve Milet deltalarını karşılaştır](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr&layers=000000001&deltas=1&cores=1&y=395&x=27.33&v=37.75&z=1.28&tilt=0.18)
+[V20.10 · Efes ve Milet deltalarını karşılaştır](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr&layers=000000001&deltas=1&cores=1&y=395&x=27.33&v=37.75&z=1.28&tilt=0.18)
 
 Hitit döneminden günümüze uzanan etkileşimli 3B tarih atlası. Osmanlı dönemi için 1299–1922 arasındaki her yıl seçilebilir. Aynı görünümde diğer devletler kendi tarih aralıklarına göre çizilir.
+
+## V20.10
+
+[Canlı harita](https://sicilyali.github.io/anadolu-zaman-atlasi/atlas-20.10.html?lab=1&lang=tr&y=1453&style=A) · [Önizleme](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/) · [V19.3 ve V20.10 açılış testi](https://sicilyali.github.io/anadolu-zaman-atlasi/compare/) · [Kaynak kodu ve testler](https://github.com/Sicilyali/anadolu-zaman-atlasi/tree/v20-next/web)
+
+Bu dal GitHub Pages için derlenmiş dosyaları içerir. Geliştirme ve yeniden derleme için v20-next dalını kullanın. Haritayı sağ fare tuşuyla veya Shift tuşunu basılı tutup sürükleyerek döndürebilirsiniz. İki parmakla ya da fare tekerleğiyle ölçeği değiştirebilirsiniz. Karşılaştırmada kullanılan V19.3 kopyası v20-preview/v19.3/ altında korunur.
 
 ## Kullanım
 

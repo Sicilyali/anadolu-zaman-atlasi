@@ -1,0 +1,1 @@
+function n([r,e]){for(let o=0;o<e.length;o++)e[o]=Int32Array.from(e[o]);for(let o of r)o[9]=o[9].map(t=>e[t]);return r}self.onmessage=({data:r})=>{let e=JSON.parse(new TextDecoder().decode(r)),o=n(e);self.postMessage(o,e[1].map(t=>t.buffer))};

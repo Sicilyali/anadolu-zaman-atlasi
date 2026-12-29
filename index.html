@@ -1,15 +1,4 @@
-<!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Anatolia Through Time · Anadolu Zaman Atlası</title>
-<link rel="preload" as="image" href="./assets18/0.png">
-<link rel="preload" as="image" href="./assets18/1.jpeg">
-<link rel="preload" as="image" href="./assets18/2.png">
-<link rel="preload" as="image" href="./assets18/3.jpeg">
-<link rel="preload" as="fetch" crossorigin href="./assets18/base.bin">
-<link rel="preload" as="fetch" crossorigin href="./assets18/pa.bin">
-
-<link rel="modulepreload" href="./src/three.js">
-<script type="module" async src="./src/start.js?v=19.3"></script>
-<link rel="modulepreload" href="./study.js?v=19.3">
-<style>
+<!DOCTYPE html><html lang="tr"><head><meta charSet="utf-8" data-next-head=""/><meta name="viewport" content="width=device-width,initial-scale=1" data-next-head=""/><meta name="atlas-version" content="20.10" data-next-head=""/><title data-next-head="">Anadolu Zaman Atlası · V20.10 | Anatolia Through Time</title><link rel="modulepreload" href="./src/early.js?v=20.10" data-next-head=""/><link rel="modulepreload" href="./src/three.js?v=20.10" data-next-head=""/><link rel="modulepreload" href="./src/map.js?v=20.10" data-next-head=""/><link rel="preload" as="image" href="./assets18/3.jpeg" data-next-head=""/><link rel="preload" as="fetch" crossorigin="anonymous" href="./assets18/region20.bin" data-next-head=""/><meta name="robots" content="noindex,nofollow"/><style data-next-head="">
 #worldProgress{position:fixed;left:50%;top:15%;transform:translateX(-50%);padding:10px 14px;background:#283735;color:white;border-radius:12px;z-index:90;pointer-events:none}
 *{box-sizing:border-box}body{margin:0;background:#091d29;color:#fbf3df;font:14px system-ui;overflow:hidden;--gold:#f4cb80;--edge:#edcd913b;--ink:#0b202bf5}button{font:inherit;color:inherit;background:transparent;cursor:pointer;border:0;touch-action:manipulation}button:hover,button:focus-visible,button.on{color:var(--gold);background:#f7da9a12}#scene,#labels{position:absolute;width:100%;height:100%;touch-action:none}#labels{cursor:grab}#labels:active{cursor:grabbing}header,footer,aside,nav,#probe,dialog{background:var(--ink);border:1px solid var(--edge);box-shadow:0 10px 32px #00101d33;border-radius:14px}header,footer,aside,nav,#probe,#comp,#scale,#hint{position:absolute}header{display:flex;align-items:center;gap:12px;top:0;width:100%;padding:12px 3%;border-radius:0;border-width:0 0 1px}header strong{font:26px Georgia;letter-spacing:1px}small{font:bold 10px system-ui;color:var(--gold);letter-spacing:2px}header small{border-left:1px solid var(--edge);padding-left:16px;margin-right:auto}header button{padding:9px;font-size:13px}aside{left:2%;top:90px;padding:20px;width:245px;max-height:calc(100% - 275px);overflow:auto;scrollbar-width:thin}h1,h2{margin:6px 0;font:26px Georgia}h1{color:var(--gold);font-size:44px}p{font-size:13px;line-height:1.56;color:#ccd6d5}#legend{padding-top:10px;border-top:1px solid var(--edge)}#legend button{display:flex;align-items:center;text-align:left;width:100%;font-size:12px;padding:6px 0;gap:9px}i{display:inline-block;flex:none;width:10px;height:10px;border-radius:2px}nav{right:2%;top:175px;display:grid;overflow:hidden}nav button{width:43px;height:42px;font-size:22px;border-bottom:1px solid var(--edge)}#comp{top:90px;right:calc(2% - 9px);width:62px;height:62px;border:1px solid var(--edge);border-radius:100%;background:var(--ink);color:var(--gold);font:bold 13px Georgia}#comp svg{display:block;margin:auto}footer{bottom:20px;left:2%;right:2%;padding:15px 20px;display:flex;align-items:center;gap:10px}#play{background:var(--gold);border-radius:50%;color:#112a33;width:44px;height:44px;flex:none;font-size:18px}#years{display:flex;flex:1;overflow:auto;scrollbar-width:none}#years button{flex:1;min-width:74px;position:relative;padding:29px 0 4px;font:16px Georgia;color:#c0cccd}#years button:before{content:'';position:absolute;background:#506268;height:1px;left:0;right:0;top:12px}#years button:after{content:'';position:absolute;top:9px;left:calc(50% - 3px);width:7px;height:7px;background:#8ca3ac;transform:rotate(45deg)}#years button.on{background:transparent;color:var(--gold)}#years button.on:after{background:var(--gold);outline:1px solid var(--gold);outline-offset:4px}#hint,#scale{bottom:122px;font-size:12px;color:#deeaeb;text-shadow:0 1px 4px black}#hint{left:50%;transform:translateX(-50%);white-space:nowrap}#scale{right:3%;text-align:center;border:solid;border-width:0 1px 2px;padding-bottom:3px}#probe{bottom:155px;left:50%;transform:translateX(-50%);padding:10px 16px;max-width:92%;width:max-content;font-size:13px}#probe button{color:var(--gold);margin-left:12px}dialog{color:inherit;width:min(540px,92%);padding:25px;max-height:82%}dialog::backdrop{background:#020e19aa}a{color:var(--gold)}#close,#hide{float:right;font-size:19px}#show{display:none}#hide{display:none}#view{font-size:14px}#state{position:fixed;top:48%;left:40%}
 @media(max-width:850px),(max-height:580px){header{padding:6px 10px;gap:3px}header strong{font-size:20px;margin-right:auto}header small,#hint,header svg{display:none}header button{font-size:12px;padding:7px}aside{top:58px;left:10px;width:calc(100% - 80px);max-height:58%;padding:12px}aside.fold p,aside.fold #legend,aside.fold small,aside.fold #hide{display:none}aside.fold h1,aside.fold h2{display:inline;font-size:17px;margin-right:7px}aside.fold #show{display:block;float:right;color:var(--gold)}#hide{display:block}footer{bottom:8px;padding:7px;gap:3px}#play{width:34px;height:34px;font-size:14px}#years button{min-width:65px;font-size:14px}#scale{bottom:89px;font-size:10px}#probe{bottom:115px}#comp{top:57px;right:7px;width:46px;height:46px;font-size:11px}#comp svg{height:24px}nav{right:9px;top:115px}nav button{height:34px;width:36px}#years{scroll-snap-type:x proximity}#years button{scroll-snap-align:center}}
@@ -48,7 +37,8 @@ aside{width:254px;max-height:calc(100% - 225px);padding:17px}h1{font-size:36px}a
 #siteinfo{color:#e6c38a;font-size:12px}#siteinfo:not(:empty){padding:7px 0}#seek{position:relative}
 #tools{display:block;background:#ecca8e;color:#112d35;font-weight:bold;padding:7px 12px;border-radius:6px;margin:0 0 8px}#lab{font-size:13px;line-height:1.48;overflow-wrap:anywhere}#lab .row{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}#lab button,#lab select,#lab input:not([type=checkbox]){font:inherit;color:#f8e4be;background:#183742;padding:7px;border:1px solid #44606a;border-radius:6px;max-width:100%}#lab select,#lab input:not([type=checkbox]){width:100%}#lab #split{padding:0;accent-color:#f8d89b}#lab label{display:block;margin:5px 0}#lab summary{cursor:pointer;color:#f8cc83;padding:9px 0;font-weight:bold}#lab details,#lab section{border-top:1px solid #35515b;margin-top:10px}#lab a{color:#f9cd89}#lab small{letter-spacing:0;font:12px/1.4 system-ui;color:#c3d6df}#lab #pair,#swatch,#range{font-size:12px;margin:5px 0}#lab button:hover{background:#386073}#lab h2{font:26px Georgia}#divider{position:absolute;pointer-events:none;top:68px;bottom:115px;border-left:2px solid #ffdf9a;box-shadow:0 0 6px #111}#divider:after{content:'‹　›';position:absolute;top:45%;left:-20px;background:#102330;color:#ffdf9a;padding:6px;border-radius:12px;white-space:nowrap}aside.lab{width:301px}#badge{position:absolute;pointer-events:none;bottom:121px;left:50%;transform:translateX(-50%);max-width:500px;padding:12px;border-radius:10px;background:#092231ef;color:#ffe1a4}
 @media(max-width:850px),(max-height:580px){aside.lab{width:calc(100% - 85px)}aside.fold #lab,aside.fold #base #key,aside.fold #base #detail{display:none}aside.fold.lab{width:max-content;max-width:80%}#tools{font-size:12px;padding:5px 8px}#badge{width:80%;bottom:114px}aside.fold #tools{margin-right:44px}}
-#geoNote{font-size:12px;line-height:1.45}#geoNote .row button,#geo8 .row button{padding:5px;font-size:12px}#geoNote:not(:empty){border-bottom:1px solid #547780;padding-bottom:8px}#geoPick{overflow-wrap:anywhere}#hydro{margin:10px 0 6px;border-top:1px solid #44606a;padding-top:8px}.hydroRow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}.hydroRow strong{color:#c1d8d7;width:39px}#lab .hydroRow button{padding:4px 6px;font-size:11px;border-radius:5px}#lab .hydroRow button:first-of-type{color:#87effa}#geoPick:not(:empty){border-left:2px solid #edba6c;padding:6px 9px;margin:8px 0;background:#173846;font-size:12px}</style><style>
+#geoNote{font-size:12px;line-height:1.45}#geoNote .row button,#geo8 .row button{padding:5px;font-size:12px}#geoNote:not(:empty){border-bottom:1px solid #547780;padding-bottom:8px}#geoPick{overflow-wrap:anywhere}#hydro{margin:10px 0 6px;border-top:1px solid #44606a;padding-top:8px}.hydroRow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}.hydroRow strong{color:#c1d8d7;width:39px}#lab .hydroRow button{padding:4px 6px;font-size:11px;border-radius:5px}#lab .hydroRow button:first-of-type{color:#87effa}#geoPick:not(:empty){border-left:2px solid #edba6c;padding:6px 9px;margin:8px 0;background:#173846;font-size:12px}
+
 #sheet{display:none}
 #guide[hidden]{display:none}#guide{position:absolute;z-index:3;top:86px;left:50%;transform:translateX(-35%);width:min(420px,44vw);padding:10px 14px;border-radius:13px;border:1px solid #47828c;background:#081f2ef2;color:#e0f2fc;font:13px/1.45 system-ui;box-shadow:0 5px 20px #00152333}
 #phase{color:#87e9df}#chapter p{margin:6px 0}#chapter button{padding:4px 10px;height:auto}#chapter small{display:block;margin-bottom:6px}#chapter input{vertical-align:middle;width:42%}
@@ -59,10 +49,107 @@ aside.fold>:not(#sheet),aside #hide,aside #show{display:none!important}
 #sheet{display:block;position:sticky;top:0;z-index:4;width:100%;height:37px;background:#102b39;color:#9fe6df;border:none;touch-action:none}
 #guide{top:91px;left:8px;transform:none;width:calc(100% - 74px);max-height:35dvh;overflow:auto;font-size:12px;padding:7px 10px}
 }
-</style><link rel="stylesheet" href="./src/v18.css?v=19"><link rel="stylesheet" href="./src/v19.css?v=19">
 
-<canvas id=scene></canvas><canvas id=labels></canvas><div id=state>Arazi yükleniyor…</div>
-<div id=divider hidden></div><header><svg width="38" height="34" viewBox="0 0 38 34" fill="none" stroke="#f4cb80" stroke-width="1.45"><path d="M1 23L19 3 37 23 19 31Z M6 18L19 25 32 18M10 13L19 18 28 13M19 3V18"/></svg><strong>Anadolu</strong><small>ZAMAN ATLASI</small><div id=navtime><select id=jump aria-label="Dönüm noktasına git"><option value="">Dönüm noktaları</option></select><div id=yearbox><button id=minusYear title="Önceki yıl">−</button><input id=stampyear type=number min=1299 max=1922 aria-label="Osmanlı yılı, 1299 ile 1922 arasında"><button id=plusYear title="Sonraki yıl">+</button></div></div>
+body{--paper:#faf9f5;--text:#283735;--edge:#cfcbbf;--soft:#ebe9df;--brand:#835037;--ink:var(--paper);--gold:var(--brand);background:#b8d0d5;color:var(--text)}
+body.night{--paper:#102631;--text:#e8efec;--edge:#43545a;--soft:#203c47;--brand:#f5ca93;background:#123544}
+body header,body footer,body aside,body #guide,body #sheet,body #probe,body #badge,body #navtime input,body #jump,body #comp,body nav button,body #delta17,body dialog{background:var(--paper)!important;color:var(--text)!important;border-color:var(--edge)!important;box-shadow:0 3px 16px #122f371a}
+body aside :is(h1,h2,h3,small,p,summary,div,section,label,span:not([style]),strong),body header :is(small,strong),body #guide *,body footer :is(button,span),body #hint,body #scale,body #phase{color:var(--text)!important;text-shadow:none}
+body #hint,body #scale{background:var(--paper);padding:3px 6px;border-radius:5px}
+body :is(aside,header,footer,dialog) :is(button,select,input:not([type=range])),body #tools,body #yearbox,body #sheet{background:var(--soft)!important;color:var(--text)!important;border:1px solid var(--edge)!important;border-radius:6px}
+body header button.on,body #spaces [aria-pressed=true],body #play,body #tools:hover{background:var(--text)!important;color:var(--paper)!important}
+body header svg{stroke:var(--brand)}
+body aside a,body #lab a,body #guide a,body #current{color:var(--brand)!important}
+body #delta17 svg{background:#18323e;border-radius:7px;margin-top:8px}
+body:not(.night) #delta17 b[style*="ffae"]{color:#934000!important}
+body:not(.night) #delta17 b[style*="cdad"]{color:#673398!important}
+#spaces{display:flex;gap:3px;background:var(--paper);position:sticky;top:-1px;z-index:5;padding:7px 0}
+body #spaces button{flex:1;padding:6px 2px;font:600 11px system-ui;min-height:34px}
+body #spaces #night{font-size:17px;flex:0 0 26px}
+body aside{overflow-wrap:anywhere;scroll-padding-top:85px}
+body aside.lab{width:334px}
+body #lab select{max-width:100%}
+body #sub{margin:4px 0 10px;font-size:13px}
+body #lab .row{flex-wrap:wrap}
+body #lab .row button{min-height:32px}
+body #tools{display:none}
+body[data-space=explore] #geo8,body[data-space=explore] #geoNote,body[data-space=networks] #geo8 button:not([data-focus="2"],[data-focus="3"]),body[data-space=landscape] #geo8 :is([data-focus="2"],[data-focus="3"]),body:is([data-space=networks],[data-space=landscape]) #mode,body:is([data-space=networks],[data-space=landscape]) #pair,body:is([data-space=networks],[data-space=landscape]) #swatch{display:none}
+body[data-space=explore] #tools{display:block}
+body #years button{background:none!important;border:none!important}
+body #yearbox{width:60px}
+body #delta17 small{display:block}
+body #delta17 select{padding:4px}
+body #delta17 hr{border:none;border-top:1px solid var(--edge)}
+body #guide input{accent-color:var(--brand)}
+body #guide button{background:var(--soft);color:var(--text)}
+@media(max-width:850px),(max-height:580px){
+ body aside,body aside.lab,body aside.fold,body aside.fold.lab{width:auto;bottom:76px;max-height:39dvh;border-radius:16px 16px 8px 8px}
+ body aside.tall:not(.fold){max-height:calc(100dvh - 160px);height:72dvh}
+ body aside.fold #spaces{display:flex!important}
+ body #sheet{height:32px;z-index:7;border:0!important;background:var(--paper)!important;box-shadow:none;font-weight:600}
+ body #spaces{top:32px;padding:2px 0 6px}
+ body #spaces button{min-height:36px}
+ body #spaces #night{flex-basis:32px}
+ body #guide{max-height:27dvh;overflow:auto}
+ body #scale{bottom:158px}
+ body #navtime{background:var(--paper);padding:2px;border-radius:7px;width:max-content;max-width:calc(100% - 66px)}
+ body #jump{min-width:0;width:clamp(112px,43vw,225px)}
+ body header button{white-space:nowrap}
+ body header strong{font-size:14px}
+}
+@media(max-width:410px){body header button{font-size:10px;padding:5px 2px}body header{gap:2px;padding-inline:5px}body #spaces button{font-size:11px}}
+body #yearbox{width:auto;flex:none}
+body #yearbox #stampyear{width:58px;opacity:1;-webkit-text-fill-color:var(--text);color:var(--text)!important}
+body #yearbox button{padding:0 2px}
+body #lab svg[viewBox="0 0 248 242"]{background:#18323e;border-radius:7px}
+body #tools[hidden]{display:none!important}
+
+body #guide[hidden]{display:none}
+body #state{color:#fff;background:#172d34}
+body #navtime #jump{color:var(--text)!important}
+body #guide{pointer-events:none}
+body #guide #chapter:not(:empty),body #guide a{pointer-events:auto}
+@media(max-width:410px){body #yearbox button{width:21px}body #navtime{gap:3px}body #navtime #jump{width:41vw}}
+
+#past19:empty{display:none}
+#past19{font:13px/1.45 system-ui;margin:8px 0 12px}
+body #past19 h3{font:600 17px Georgia;margin:12px 0 7px}
+body #past19 article{padding:9px;border-left:3px solid var(--brand);background:var(--soft);margin:6px 0;border-radius:4px}
+body #past19 small{display:block;font:12px/1.45 system-ui;margin:5px 0}
+body #past19 article small{display:inline}
+body #lab #past19 button,body #lab #past19 select,body #design19 select,body #design19 button{min-height:32px;padding:5px 8px;font-size:12px}
+body #lab .question{width:100%;text-align:left;margin-bottom:9px;font-weight:bold!important}
+body #design19{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+body #design19 select{flex:1;min-width:0}
+body[data-space=stories] #lab>:not(#sub,#past19,#design19,#quick19),body[data-space=explore] #geoPick:empty,body[data-space=explore] #lab>#modeRow19{display:none}
+body #guide #chapter{font-size:13px;line-height:1.4}
+body #chapter button{margin:2px;padding:5px 7px;min-height:30px}
+body #chapter a{text-decoration:underline}
+body #chapter small{font-size:11px}
+body #chapter details{margin:4px 0}
+body #chapter summary{cursor:pointer;font-weight:600}
+body #spaces button{font-size:12px}
+body #lab #search{width:100%;margin:6px 0;box-sizing:border-box}
+body #lab #quick19{margin:4px 0}
+body #lab #quick19 button{font-size:12px}
+body #design19 button[aria-pressed=true]{background:var(--text)!important;color:var(--paper)!important}
+body #guide:has(#chapter:not([hidden])){pointer-events:auto;max-height:46dvh;overflow:auto}
+@media(max-width:850px){body #guide:has(#chapter:not([hidden])){max-height:32dvh;top:88px}body #guide #chapter{font-size:12px}body #chapter p{margin:4px 0}}
+body #past19{scroll-margin-top:8px}
+body #guide #chapter small{letter-spacing:normal;text-transform:none}
+body #past19 select#then19{width:112px}
+body #past19 .row{display:flex;gap:6px}
+body #lab #past19 summary{cursor:pointer}
+body #lab #quick19 button{flex:1;padding:4px;min-width:52px}
+body #lab #quick19 #share{flex:2}
+body #lab #quick19{gap:4px}
+body #lab #design19 button{font-size:11px}
+@media(max-width:850px),(max-height:580px){
+ body aside,body aside.lab,body aside.fold.lab{isolation:isolate;contain:paint;transform:translateZ(0);background:var(--paper)!important}
+}
+@media(max-width:850px),(max-height:580px){
+ body aside:not(.fold){opacity:.995}
+}
+</style><noscript data-n-css=""></noscript></head><body><script type="module" async="" src="./src/early.js?v=20.10"></script><div id="__next"><canvas id="scene"></canvas><canvas id="labels"></canvas><div id="state" role="status">Arazi yükleniyor…</div><div style="display:contents"><div id=divider hidden></div><header><svg width="38" height="34" viewBox="0 0 38 34" fill="none" stroke="#f4cb80" stroke-width="1.45"><path d="M1 23L19 3 37 23 19 31Z M6 18L19 25 32 18M10 13L19 18 28 13M19 3V18"/></svg><strong>Anadolu</strong><small>ZAMAN ATLASI</small><div id=navtime><select id=jump aria-label="Dönüm noktasına git"><option value="">Dönüm noktaları</option></select><div id=yearbox><button id=minusYear title="Önceki yıl">−</button><input id=stampyear type=number min=1299 max=1922 aria-label="Osmanlı yılı, 1299 ile 1922 arasında"><button id=plusYear title="Sonraki yıl">+</button></div></div>
 <button id=delta class=on>Değişimler</button><button id=capitals class=on>★ Merkezler</button><button id=wide>Geniş açı</button><button id=borders class=on>Sınırlar</button><button id=about>Kaynaklar</button></header>
 <button id=comp title="Kuzeyi üste getir">N<svg width="24" height="32" viewBox="0 0 24 32"><path fill="#f6d394" d="M12 0L21 29 12 22 3 29Z"/><path fill="#a98151" d="M12 0L21 29 12 22Z"/></svg></button>
 <nav><button id=plus title="Yaklaş">+</button><button id=minus title="Uzaklaş">−</button><button id=left title="Sola döndür">↶</button><button id=right title="Sağa döndür">↷</button><button id=view title="Düz ve eğik görünüm">2B</button><button id=home title="Başlangıç görünümü">⌂</button></nav>
@@ -779,4 +866,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 </pre></details></dialog>
-<script type=module src="./src/atlas.js?v=19.3"></script></html>
+</div><script type="module" src="./src/map.js?v=20.10"></script></div></body></html>
