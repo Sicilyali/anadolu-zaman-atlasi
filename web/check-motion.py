@@ -9,6 +9,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('baseline')
 parser.add_argument('candidate')
 parser.add_argument('--verify',action='store_true',help='Check native input, memory cleanup and layer changes separately')
+parser.add_argument('--target',action='store_true',help='Require actual WebGL zoom/rotation at both endpoints before reversing')
 parser.add_argument('--runs',type=int,default=1)
 parser.add_argument('--modes',nargs='+',default=['pan','repeat','wheel','turn','timeline'])
 args=parser.parse_args()
@@ -20,6 +21,15 @@ class Handler(http.SimpleHTTPRequestHandler):
 # and count actual uploads (including any final redraw after the gesture).
 probe="""
 window.counts={};
+const gl=WebGL2RenderingContext.prototype,mat=gl.uniformMatrix4fv;
+let projection=true;
+gl.uniformMatrix4fv=function(...args){
+  const data=args[2];
+  if(projection)window.scaleX=data[0];
+  else window.cosAz=data[0];
+  projection=!projection;
+  return mat.apply(this,args);
+};
 for (const [type,key] of [[WebGL2RenderingContext,'drawElements'],
   [WebGL2RenderingContext,'texSubImage2D'],[CanvasRenderingContext2D,'isPointInPath']]){
   const p=type.prototype,original=p[key];
@@ -30,12 +40,19 @@ for (const [type,key] of [[WebGL2RenderingContext,'drawElements'],
 }
 window.addEventListener('pointerdown',e=>window.dragId=e.pointerId,true);
 """
-move="""async mode=>{
+move="""async ([mode,requireTarget])=>{
   const frame=()=>new Promise(requestAnimationFrame);
   const cv=document.querySelector('#labels'),s=document.querySelector('#slider');
   const w=innerWidth,h=innerHeight,x=Math.floor(.52*w),y=Math.floor(.54*h);
   const start=+s.value;
-  const times=[];
+  const times=[],base=window.scaleX,waits=[];
+  // Read the projection and model-view uniforms actually submitted by
+  // the renderer. A quick sequence of empty RAF callbacks is not a pass.
+  function arrived(f){
+    if(mode==="wheel")return Math.abs(base/window.scaleX-Math.exp(24*14*.0017*f))<.0001;
+    if(mode==="turn")return Math.abs(window.cosAz-Math.cos(.7*f))<.00001;
+    return true;
+  }
   await frame();
   window.counts={};
   for(let i=1;i<=48;i++){
@@ -55,7 +72,16 @@ move="""async mode=>{
         clientX:x+f*amount,clientY:y+(mode==='turn'?0:f*amount*.3)}));
     }
     await frame();
+    if(requireTarget && (i===24 || i===48)){
+      const now=performance.now();
+      while(!arrived(f)){
+        if(performance.now()-now>5000)throw Error("camera endpoint "+mode+" / "+f);
+        await frame();
+      }
+      waits.push(Math.round(performance.now()-now));
+    }
   }
+  counts.waits=waits;
   times.push(performance.now());
   if(mode==='timeline')window.dispatchEvent(new PointerEvent('pointerup'));
   return times.slice(1).map((v,i)=>v-times[i]);
@@ -141,7 +167,7 @@ def check(browser,root,w,side,n):
                 page.mouse.move(int(w*.52),int(h*.54))
                 page.mouse.down()
                 assert page.evaluate("document.querySelector('#labels').hasPointerCapture(dragId)")
-            times=page.evaluate(move,mode)
+            times=page.evaluate(move,[mode,args.target])
             if drag:page.mouse.up()
             page.wait_for_timeout(850)
             counts=page.evaluate('counts')
@@ -151,7 +177,7 @@ def check(browser,root,w,side,n):
             data=[round(sum(times)),round(statistics.median(times),1),round(sorted(times)[45]),
                   round(max(times)),sum(x>50 for x in times),counts.get('texSubImage2D',0),
                   counts.get('drawElements',0),counts.get('isPointInPath',0)]
-            print(w,side,n,mode,*data,flush=True)
+            print(w,side,n,mode,*data,*counts.get('waits',[]),flush=True)
     finally:
         page.context.close()
         service.shutdown()
@@ -159,7 +185,7 @@ def check(browser,root,w,side,n):
 
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--disable-gpu'])
-    print('width side run mode total_ms median_ms p95_ms max_ms over50 uploads draws path_tests',flush=True)
+    print('width side run mode total_ms median_ms p95_ms max_ms over50 uploads draws path_tests'+(' endpoint_wait_ms return_wait_ms' if args.target else ''),flush=True)
     for n in range(args.runs):
         for w in [394,1494]:
             for side in ([0,1] if n%2==0 else [1,0]):

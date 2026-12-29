@@ -1,8 +1,8 @@
-# Anadolu Zaman Atlası V20.9 · Geliştirme dalı
+# Anadolu Zaman Atlası V20.10
 
-V20.9, GitHub Pages üzerinde yalnızca /v20-preview/ altında denenebilir. Ana sayfada V19.3 çalışır.
+[Canlı harita](https://sicilyali.github.io/anadolu-zaman-atlasi/atlas-20.10.html?lang=tr&lab=1&y=1453&style=A) · [Önizleme](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/atlas-20.10.html?lang=tr&lab=1&y=1453&style=A) · [Açılış karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/compare/)
 
-[Harita](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/atlas-20.9.html?lang=tr&lab=1&y=1453&style=A&v=20.9) · [Hız karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/compare/?v=20.9)
+Bu dal uygulamanın kaynaklarını içerir. GitHub Pages için derlenen haritalar main dalında bulunur. Önceki sürümlerin ölçümleri aşağıda tarih sırasıyla korunmuştur.
 
 V20, Next.js Pages Router ve TypeScript ile statik olarak derlenir. Harita ekranı derleme sırasında kök dizindeki index.html içinden iki stil bloğunu ve arayüzü alır. Harita üzerindeki etkileşimler mevcut Three.js modüllerinde kalır. Harita rotasında Next.js istemci çalışma zamanı kapalıdır. Karşılaştırma sayfası React kullanır.
 
@@ -16,11 +16,11 @@ npm ci
 ATLAS_PATH=/anadolu-zaman-atlasi/v20-preview npm run build
 ```
 
-Derlenen web/out içeriğinin tamamı yalnızca v20-preview/ altına yerleştirilir. Kök dizindeki .nojekyll korunmalıdır. Derlemenin sonunda atlas-20.9.html, index.html ile aynı içeriğe sahip olur. Önceki önizlemenin servis çalışanı sorgu parametrelerini yok sayarak kayıtlı index.html dosyasını açabildiği için paylaşılan bağlantılar bu sürüme özgü yolu kullanır. Three.js dosyasının ön yükleme ve içe aktarma adreslerinde de aynı sürüm bulunur. Kaynak verilerin, stillerin ve çalışan modüllerin kopyası her derlemede prepare.mjs tarafından yerel public dizinine taşınır. Yeni modül ve katman eklerken kopya listesini kontrol edin. Uygulama statik çıktıyı hedefler. Kök index.html doğrudan açılırsa önceki sürüm çalışır.
+Önizleme için web/out içeriği v20-preview/ altına kopyalanır. v20-preview/v19.3/ altındaki sabit V19.3 karşılaştırma arşivini koruyun. Ana harita için ATLAS_PATH=/anadolu-zaman-atlasi npm run build komutuyla tekrar derleyip web/out içeriğini köke yerleştirin. İki derlemenin Next.js yolları farklıdır. Kök dizindeki .nojekyll korunmalıdır. Derlemenin sonunda atlas-20.10.html ve eski bağlantılar için atlas-20.9.html, index.html ile aynı içeriğe sahip olur. Önceki önizlemenin servis çalışanı sorgu parametrelerini yok sayarak kayıtlı index.html dosyasını açabildiği için paylaşılan bağlantılar bu sürüme özgü yolu kullanır. Three.js dosyasının ön yükleme ve içe aktarma adreslerinde de aynı sürüm bulunur. Kaynak verilerin, stillerin ve çalışan modüllerin kopyası her derlemede prepare.mjs tarafından yerel public dizinine taşınır. Yeni modül ve katman eklerken kopya listesini kontrol edin. Uygulama statik çıktıyı hedefler. Kök index.html doğrudan açılırsa önceki sürüm çalışır.
 
 ## Test
 
-Karşılaştırma ekranı aynı kök alan adında /anadolu-zaman-atlasi/ ile derleme sırasında belirlenen önizleme yolunu kullanır. Tarayıcı iki sürümü tam ekran boyutundaki görünmez çerçevede sırayla üçer kez açar. Başlangıç anı çerçevenin yüklenmeye başlamasıdır. Bitiş, sayfa yüklenip #state kaybolduktan iki animasyon karesi sonrasıdır. Bu yaklaşık süre ekran donanımında piksel gösterim zamanını ölçmez. Sekme değişimi ve pencere boyutu değişimi testi durdurur. Sonuçlar gönderilmez. Bağlantı ve önbellek paylaşımı, cihazdaki yük ve arka plan işlemleri sonuçları etkileyebilir. Karşılaştırma sayfası soğuk başlangıç testi değildir. V19.3 modül adresi veya V20.9 sürüm etiketi bulunmazsa ölçüm durur. Fark V19.3 ortancasına göre hesaplanır. İlk tur ve iki tekrar ayrı görünür. Tam 800 ms hedefe dahil edilmez. En az bir turda WebGL2 doğrulanamazsa yüzdelik 3B karşılaştırma gösterilmez. Test, cihazdaki bağlantıyı kullanır ve 20 Mbps sınırı uygulamaz. Sonuçları kopyala ile yalnızca ekran boyutu, senaryo, süreler ve çizim durumu kopyalanır.
+Karşılaştırma ekranı aynı alan adında /anadolu-zaman-atlasi/v20-preview/v19.3/ arşiviyle derleme sırasında belirlenen harita yolunu kullanır. Tarayıcı iki sürümü tam ekran boyutundaki görünmez çerçevede sırayla üçer kez açar. Başlangıç anı çerçevenin yüklenmeye başlamasıdır. Bitiş, sayfa yüklenip #state kaybolduktan iki animasyon karesi sonrasıdır. Bu yaklaşık süre ekran donanımında piksel gösterim zamanını ölçmez. Sekme değişimi ve pencere boyutu değişimi testi durdurur. Sonuçlar gönderilmez. Bağlantı ve önbellek paylaşımı, cihazdaki yük ve arka plan işlemleri sonuçları etkileyebilir. Karşılaştırma sayfası soğuk başlangıç testi değildir. V19.3 modül adresi veya V20.10 sürüm etiketi bulunmazsa ölçüm durur. Fark V19.3 ortancasına göre hesaplanır. İlk tur ve iki tekrar ayrı görünür. Tam 800 ms hedefe dahil edilmez. En az bir turda WebGL2 doğrulanamazsa yüzdelik 3B karşılaştırma gösterilmez. Test, cihazdaki bağlantıyı kullanır ve 20 Mbps sınırı uygulamaz. Sonuçları kopyala ile yalnızca ekran boyutu, senaryo, süreler ve çizim durumu kopyalanır.
 
 V19.3 kökünü ve derlenmiş önizlemeyi yerel sunucuda sınamak için web dizininde `python check-compare.py /path/to/v19.3-root out` komutunu kullanın. Test iki boyutta altı turu, sürüm sırasını, ortancayı, eşik sayacını, kopyalama için metin seçeneğini ve durdurmayı denetler. Beş genişlikte taşmayı kontrol eder.
 
@@ -28,7 +28,7 @@ V19.3 ve V20 farklı kapsamlarla çalışan ayrı servis çalışanları kullan�
 
 ## V20.1 geliştirme dalında açılış ölçümü
 
-Yukarıdaki Pages bağlantıları yayımlanmış ilk V20 önizlemesine gider. Bu çalışmanın çıktısı yalnızca yerel derlemede mevcuttur. Karşılaştırma için 308b785 sürümündeki web/out klasörünü ayrı bir dizine kopyalayın ve yeni sürümü aynı Node 24 ortamında derleyin. Python Playwright ile Chromium gereklidir. CHROME ortam değişkeni özel bir Chromium çalıştırılabilir dosyası gösterebilir.
+Karşılaştırma için 308b785 sürümündeki web/out klasörünü ayrı bir dizine kopyalayın ve yeni sürümü aynı Node 24 ortamında derleyin. Python Playwright ile Chromium gereklidir. CHROME ortam değişkeni özel bir Chromium çalıştırılabilir dosyası gösterebilir.
 
 ```sh
 python benchmark.py /tmp/old-v20 out --runs 6
@@ -354,7 +354,7 @@ done
 
 ## Kamera hareketi · V20.9 sonrası geliştirme
 
-Bu değişiklik yalnızca geliştirme dalındadır. Karşılaştırma için GitHub Pages önizlemesini üreten [aeee7eb](https://github.com/Sicilyali/anadolu-zaman-atlasi/commit/aeee7eb9e5b0dbf31c50768e50403e2e97cfe59a) yeniden derlendi.
+Bu aşama V20.10 sürümüne dahil edildi. Karşılaştırma için GitHub Pages önizlemesini üreten [aeee7eb](https://github.com/Sicilyali/anadolu-zaman-atlasi/commit/aeee7eb9e5b0dbf31c50768e50403e2e97cfe59a) yeniden derlendi.
 
 - Harita, açık panelin kaydırdığı kamera merkezini hesaba katarak dört köşenin kapladığı alanı izler. Kullanıcı bir kenara yaklaşınca komşu veriler istenir. Ters yönde bir hareket başladığında geciken istekler güncel konumun üzerine çizim yapamaz.
 - Standart keşif görünümünde kaydırma aynı ölçekte sürüyorsa yeni doku, önceki dokunun kapsadığı alanın tam piksellerini kullanabilir. Kenarlardaki üç piksellik pay yeniden çizilir. Kâğıt dokulu tasarımda kopyalama yapılmaz. Katman ve dönem karşılaştırmalarında standart çizim yolu korunur.
@@ -383,3 +383,40 @@ python check-motion.py /tmp/aa209/web/out out --verify
 ```
 
 Doğrulama modunda Chromium’un dokunma ve fare girdileriyle yapılan ileri ve geri kaydırmada harita ve etiket pikselleri başlangıç görüntüsüyle eşleşti. Üç saniyelik bekleme sonrasında ve siyasi sınırlar değiştirildiğinde yedek WebGL dokusunun silindiği doğrulandı. Ayrı bir yerel denemede yerel yükselti ve dış bölge istekleri sunucuda 1,1 saniye geciktirildi. Hızlı geri dönüşten sonra geç gelen veriler iki ekran boyutunda da eski konumu yeniden çizmedi.
+
+
+## V20.10 · Hızlı döndürme ve uzaklaştırma
+
+Kamera dönerken tek bir geniş arazi yüzeyi tüm yatay açıları kapsar. Uzaklaştırmada işaretçinin altındaki dünya koordinatı sabit kalır. Ekranın dört kenarı için mevcut dokunun kapsama sınırı hesaplanır. Ek alan, geçiş anındaki örnekleme yoğunluğu ve 3B ağ aralığı korunarak hazırlanır. Tahmin yalnızca kamera konumuyla ilgilidir. Siyasi sınırlar, sondajlar ve arazi verileri değişmez.
+
+Standart 3B keşif görünümünde tek bir arka plan görevi, kıyı maskesini iç çizimin tamamına bir kez uygular. Kıyıdaki kenar yumuşatma ve hareket sırasında kullanılan örnekleme ızgarası birkaç pikselin rengini değiştirebilir. Ekran çözünürlüğü, kaynak arazi, mipmap ve anizotropik süzme korunur. İşlem bitmeden yön değişirse eski görüntü yeni kamera hedefini değiştiremez. Kapsama alanı dolduğunda kamera kısa süre yavaşlayabilir. WebGL2, Worker ya da OffscreenCanvas kullanılamadığında, özel bilimsel katmanlarda ve bölge seçiliyken standart çizici çalışır.
+
+Eski kaydırma önbelleğinin 5 milyon piksel sınırı normal görünümler için geçerlidir. Dönüş için saklanan geniş yüzeyin üst sınırı küçük ekranda 5,5 milyon, masaüstünde 10 milyon pikseldir. Bir adet dönüş görünümü tutulur. Etkileşim sonrasında 3 saniye içinde bu ek doku serbest bırakılır. Büyük yüzeylerin bellek gereksinimi daha yüksektir. Fiziksel cihazlarda GPU belleği ölçülmedi.
+
+### Karşılaştırma
+
+[Önceki kamera kodu](https://github.com/Sicilyali/anadolu-zaman-atlasi/commit/68099f33a8464f47e2b2b11a165009f5fe74152d) ve bu sürüm Chromium yazılımsal WebGL2 ile yerel sunucuda karşılaştırıldı. 1453 yılı A tasarımı, 394 × 734 DPR 2 ve 1494 × 738 DPR 1. İki turda sürüm sırası ters çevrildi. Her turda aynı oturumda sırasıyla iki uzaklaştırma ve iki dönüş denendi. Hareket başına 24 ileri ve 24 geri girdi kullanıldı. Test kamera matrislerinden 0,7 radyan dönüşe veya yaklaşık 1,77 kat uzaklaştırmaya ve başlangıç konumuna gerçekten ulaşıldığını doğrular.
+
+En uzun adım, iki turdaki en büyük girdi aralığıdır ve gerektiğinde uç konuma ulaşma beklemesini içerir. Son sütun, ileri hareketin 24. girdisinden sonraki ilk kareden itibaren ölçülen ek beklemedir. 50 ms üzerindeki adım ve tam doku yükleme sayıları iki turun toplamıdır. Bunlar donanım FPS ölçümü veya GitHub Pages açılış süresi değildir.
+
+| Genişlik | Hareket | Önce en uzun ms | Sonra en uzun ms | Önce >50 ms | Sonra >50 ms | Önce yükleme | Sonra yükleme | Sonra ek bekleme ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 394 | Uzaklaştırma ilk | 377 | 179 | 7 | 7 | 4 | 2 | 139 |
+| 394 | Uzaklaştırma tekrar | 308 | 94 | 4 | 1 | 6 | 0 | 0 |
+| 394 | Döndürme ilk | 377 | 170 | 10 | 7 | 6 | 2 | 107 |
+| 394 | Döndürme tekrar | 64 | 109 | 1 | 2 | 0 | 0 | 0 |
+| 1494 | Uzaklaştırma ilk | 262 | 215 | 14 | 11 | 4 | 2 | 124 |
+| 1494 | Uzaklaştırma tekrar | 290 | 58 | 9 | 1 | 6 | 0 | 0 |
+| 1494 | Döndürme ilk | 354 | 302 | 14 | 8 | 6 | 2 | 158 |
+| 1494 | Döndürme tekrar | 350 | 68 | 12 | 3 | 6 | 0 | 0 |
+
+50 ms üzerindeki adımlar 71'den 40'a düştü. Küçük ekranda tekrarlanan dönüşte iki sürüm de dokuyu yeniden yüklemedi, ancak en uzun adım 64 ms'den 109 ms'ye çıktı. İki tur bu farkı tüm telefonlara genellemek için yetersizdir. İlk hareket hâlâ yeni veri, çizim ve GPU aktarımını bekleyebilir. Sayfadaki hız karşılaştırması V19.3 ve V20.10 açılışını ölçer. Kamera testini tekrarlamak için önceki dal çıktısını birinci parametre olarak kullanın.
+
+```sh
+python check-motion.py /path/to/previous/out out --target --modes wheel wheel turn turn --runs 2
+python check-motion.py /path/to/previous/out out --verify
+python check-navigation.py /path/to/previous/out out
+python check-compare.py /path/to/v19.3-root out --root
+```
+
+Son komut ana harita derlemesi içindir. Önizleme derlemesinde --root seçeneğini kaldırın. Harita testleri Playwright, check-navigation.py ayrıca Pillow gerektirir.

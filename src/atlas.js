@@ -1,4 +1,4 @@
-import {path,worldPath,landPath,textureSize,ground,geography,shoreline} from './surface.js';
+import {shapes,path,worldPath,landPath,textureSize,ground,geography,shoreline} from './surface.js';
 import {mapScale,footprint} from './footprint.js';
 import {atlasData,partial,loadWorld} from "./start.js?v=19.3";
 import * as T from "./three.js";
@@ -938,9 +938,9 @@ function resize() {
   if (ready){dropView();rebuild()}
 }
 function scale(){S=mapScale(W,H,small,span,k)}
-function frameBounds(){
+function frameBounds(turn=false){
   scale();
-  return footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,detailed:lab?.relief.enabled()});
+  return footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,turn,detailed:lab?.relief.enabled()});
 }
 let generation=0,complete=!tiles,outerJob;
 function requirements(frame){
@@ -960,6 +960,7 @@ function requirements(frame){
 // so buffers/listeners never accumulate on the saved texture.
 let returnView,forgetView,builtAz=0,motionKind="";
 function dropView(){
+  cancelGuard();
   clearTimeout(forgetView);
   if(!returnView)return;
   returnView.texture.dispose();
@@ -968,12 +969,12 @@ function dropView(){
 }
 function keepView(){
   if(!gl || !texture || !atlas || second || fade!==1 || pendingPaint ||
-    draggingTimeline || !lab?.plainSurface() || atlas.width*atlas.height>5e6)return;
+    draggingTimeline || !lab?.plainSurface() || atlas.width*atlas.height>((box.rounded||box.extended)?(small?5.5e6:10e6):5e6))return;
   return {box,atlas,texture,builtSpan,builtTilt,builtAz};
 }
 function expiry(){
   clearTimeout(forgetView);
-  if(returnView)forgetView=setTimeout(dropView,3000);
+  if(returnView||spare)forgetView=setTimeout(()=>{if(!job&&!pointers.size)dropView()},3000);
 }
 function buildMesh(){
   if(!gl)return;
@@ -983,9 +984,13 @@ function buildMesh(){
   mesh.geometry.dispose();
   mesh.geometry=geo;
 }
+function usableReturn(){
+  return nearScale(returnView.builtSpan) ||
+    (motionKind==="zoom" && returnView.box.extended && span>=returnView.builtSpan);
+}
 function restoreView(){
   if(!returnView || !lab?.plainSurface() || !visible(returnView.box) ||
-    !nearScale(returnView.builtSpan) || pendingPaint || fade!==1)return false;
+    !usableReturn() || pendingPaint || fade!==1)return false;
   el("tileError")?.remove();
   const prev=returnView;
   returnView=keepView();
@@ -999,6 +1004,7 @@ function restoreView(){
 }
 function rebuild(moving=false){
   clearTimeout(refresh);
+  if(!moving)cancelGuard();
   const frame=frameBounds(),request=++generation;
   if(moving)leadFrame(frame);
   const wait=requirements(frame);
@@ -1013,6 +1019,7 @@ function rebuild(moving=false){
   // offset. Draw only the newly exposed edges, plus a seam guard.
   const overlap=moving&&frame.shift?{source:atlas,...frame.shift}:null;
   if(!moving)dropView();
+  else if(job||spare)cancelGuard();
   else if(!returnView){
     returnView=keepView();
     if(returnView){texture=null;atlas=null;expiry()}
@@ -1085,7 +1092,7 @@ function discardStage(){
   staged.a.width=0;
   staged=null;
 }
-function layer(side = 0, overlap=null) {
+function mapColors(){
   const design=document.body.dataset.design, safe=document.body.classList.contains("safe19");
 
   const night=dark(),space=document.body.dataset.space;
@@ -1095,6 +1102,10 @@ function layer(side = 0, overlap=null) {
   const tint=night?colors:choices?colors.map((_,i)=>choices[i%choices.length]):pastel;
   const soil=night?"#46575a":space==="research"?"#e5e5df":space==="networks"?"#e5e3dc":"#E9E3D5";
 
+  return {design,safe,night,space,soil,tint};
+}
+function layer(side = 0, overlap=null) {
+  const {design,safe,night,space,soil,tint}=mapColors();
   const {x,y,w,h}=box;
   const style={box,S,span,design,safe,night,space,soil,tint,borders,highlight,draggingTimeline,
     compare:lab?.compare(),heat:lab?.heat()};
@@ -1254,6 +1265,7 @@ function where(x, y) {
 }
 function draw() {
   if (!ready || !atlas) return;
+  lastDrawn=cameraState();
   let { x, y, w, h } = box,
     a = (x + w / 2 - lng) * k,
     b = y - h / 2 - lat,
@@ -1981,6 +1993,13 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
     d = az,
     e = tilt;
   z = clamp(z, 0.002, 390);
+  const orbit=x===a&&y===b&&pitch===e&&canGuard()&&
+    ((z===c&&d!==angle)||(z>c&&z<=c*1.6&&d===angle));
+  if(orbit){
+    motionKind=d===angle?"zoom":"turn";
+    anchor=[lng,lat];
+    prepareGuard(motionKind);
+  }
   if (small) $("aside").classList.add("fold");
   function step(t) {
     let p = ease(clamp((t - start) / 560, 0, 1));
@@ -1990,7 +2009,12 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
     az = lerp(d, angle, p);
     tilt = gl ? lerp(e, pitch, p) : 0;
     scale();
-    if (p === 1 || !visible()) rebuild();
+    if(orbit&&p<1){
+      if(!motionFrame)motionFrame=requestAnimationFrame(showMotion);
+    }else if (p === 1 || !visible()){
+      cancelAnimationFrame(motionFrame);motionFrame=0;
+      rebuild();
+    }
     else draw();
     if (p < 1) move = requestAnimationFrame(step);
   }
@@ -2086,22 +2110,175 @@ function anticipate(){
     w:w+dx*(west+east),h:h+dy*(north+south)};
   requirements(ahead)?.catch(()=>{}); // Only a required tile may surface an error.
 }
+// A single speculative frame for rotation or outward zoom. Unlike a view
+// scaled up from a screenshot this retains the mesh and samples per degree.
+let job,spare,worker,workerTimer,disabled=false,shownCamera;
+function cancelGuard(){
+  if(job){clearTimeout(workerTimer);job=null;worker?.terminate();worker=null}
+  spare?.image.close();
+  spare=null;
+  shownCamera=null;
+}
+function canGuard(){
+  return !disabled && span>=3 && gl?.stage && tiles && typeof Worker!=="undefined" &&
+    typeof OffscreenCanvas!=="undefined" && typeof createImageBitmap==="function" &&
+    !chosen && !el("territory").value && !pendingPaint && !draggingTimeline &&
+    !second && fade===1 && lab?.plainSurface();
+}
+function prepareGuard(kind){
+  if(job||spare||!canGuard())return;
+  const turn=kind==="turn",limit=gl.capabilities.maxTextureSize;
+  const area=frameBounds(turn);
+  let [w,h]=textureSize(area,S,small,dpr,limit);
+  let edge=1;
+  if(!turn){
+    // Project the real wheel pivot onto each edge. The old texture
+    // covers the entire viewport up to this scale. Match (or exceed)
+    // native texel and vertex density at the earliest possible handoff.
+    const {l,r,t,b}=viewBounds(),[u,v]=anchor;
+    edge=clamp(Math.min(
+      l<u?(u-box.x)/(u-l):Infinity,r>u?(box.x+box.w-u)/(r-u):Infinity,
+      b<v?(v-box.y+box.h)/(v-b):Infinity,t>v?(box.y-v)/(t-v):Infinity
+    ),1,1.3);
+    const factor=Math.min(1.83,limit*area.w*edge/(w*(r-l)),limit*area.h*edge/(h*(t-b)),
+      edge*Math.sqrt((small?5.4e6:8.8e6)*area.w*area.h/(w*h*(r-l)*(t-b))));
+    if(factor<edge*1.05||S/edge<=.7||span*edge>=90)return;
+    const nx=Math.ceil(area.segments*factor*(r-l)/(area.w*edge));
+    const ny=Math.ceil(area.rows*factor*(t-b)/(area.h*edge));
+    w=Math.ceil(w*nx/area.segments);h=Math.ceil(h*ny/area.rows);
+    area.w*=edge*nx/area.segments;area.h*=edge*ny/area.rows;
+    area.segments=nx;area.rows=ny;
+    area.x=clamp(clamp(u+((l+r)/2-u)*factor-area.w/2,r-area.w,l),-180,180-area.w);
+    area.y=clamp(clamp(v+((t+b)/2-v)*factor+area.h/2,t,b+area.h),area.h-90,90);
+  }
+  if(area.w>360||area.h>180||Math.max(w,h)>limit||w*h>10e6)return;
+  area.cx=lng;area.cy=lat;
+  area.rounded=kind==="turn";area.extended=kind==="zoom";
+  const token=job={box:area,builtSpan:span*edge,builtTilt:tilt,builtAz:az,idx};
+  const style={...mapColors(),box:area,S:S/edge,span:span*edge,borders,highlight};
+  function fail(e){
+    e?.preventDefault?.();
+    if(job!==token)return;
+    disabled=true;cancelGuard();
+    if(!motionFrame)motionFrame=requestAnimationFrame(showMotion);
+  }
+  clearTimeout(workerTimer);
+  try{
+    worker??=new Worker("./src/navigation.js?v=20.10");
+    worker.onerror=worker.onmessageerror=fail;
+    workerTimer=setTimeout(fail,4000);
+    worker.onmessage=({data:image})=>{
+      if(!image)return fail();
+      if(job!==token){image.close();return}
+      clearTimeout(workerTimer);
+      workerTimer=setTimeout(()=>{worker?.terminate();worker=null},3000);
+      job=null;
+      if(!canGuard()||token.idx!==idx){
+        image.close();
+        if(!visible()&&!motionFrame)motionFrame=requestAnimationFrame(showMotion);
+        return;
+      }
+      spare={...token,image};
+      if(!motionFrame)motionFrame=requestAnimationFrame(showMotion);
+    };
+    Promise.resolve(requirements(area)).then(async()=>{
+      if(job!==token)return;
+      const group=epochs[idx][3],list=inFrame(group,area);
+      const dynasty=ott(idx)?group[0]:null;
+      if(dynasty&&!list.includes(dynasty))list.push(dynasty);
+      const rows=list.map(({p,c,alternate})=>({shape:shapes.get(p),c,alternate}));
+      const gains=(dynasty&&highlight?changes[yearOf(idx)]||[]:[]).map(([id,n,a])=>[id,n,a,shapes.get(book[id].p)]);
+      const sources=[imgs[1],imgs[3]];
+      if(style.design==="C"&&!style.night)sources.push(paper);
+      const images=await Promise.all(sources.map(im=>createImageBitmap(im)));
+      if(job!==token){images.forEach(im=>im.close());return}
+      worker.postMessage({width:w,height:h,style,rows,changes:gains,land:style.span>90?coarse:fine,
+        dynasty:list.indexOf(dynasty),images},images);
+    }).catch(fail);
+  }catch{fail()}
+}
+function installGuard(){
+  const next=spare;
+  spare=null;
+  const a=raster(next.image.width,next.image.height);
+  const bitmap=a.getContext("bitmaprenderer");
+  if(bitmap)bitmap.transferFromImageBitmap(next.image);
+  else a.getContext("2d",{alpha:false}).drawImage(next.image,0,0);
+  next.image.close();
+  if(!returnView)returnView=keepView();
+  if(returnView?.atlas!==atlas){texture.dispose();atlas.width=0}
+  ({box,builtSpan,builtTilt,builtAz}=next);
+  atlas=a;
+  texture=new T.CanvasTexture(a);
+  texture.anisotropy=2;
+  mesh.material.uniforms.older.value=mesh.material.uniforms.newer.value=texture;
+  buildMesh();
+  el("tileError")?.remove();
+  expiry();
+}
+
+let anchor=[0,0],lastDrawn;
+function cameraState(){return [lng,lat,span,az,tilt]}
+function setCamera(state){
+  [lng,lat,span,az,tilt]=state;
+  scale();
+}
+// Keep the true input target (including the wheel anchor) separate from
+// the last visible camera. While tiles are pending, approach the edge
+// without exposing an empty strip. Catch up only if coverage ran out.
+function coast(){
+  const goal=cameraState();
+  const from=shownCamera||lastDrawn||[box.cx,box.cy,builtSpan,builtAz,builtTilt];
+  const sample=t=>setCamera(goal.map((v,i)=>lerp(from[i],v,t)));
+  const covered=visible();
+  if(!covered){
+    let lo=0,hi=1;
+    for(let i=0;i<10;i++){
+      const t=(hi+lo)/2;
+      sample(t);
+      if(visible())lo=t;else hi=t;
+    }
+    sample(.16*lo);
+  }else{
+    const dist=S*(Math.hypot(lng-from[0],lat-from[1])+Math.abs(span-from[2]))+
+      W*(Math.abs(az-from[3])+Math.abs(tilt-from[4]));
+    if(dist>3){sample(.65);motionFrame=requestAnimationFrame(showMotion)}
+    else shownCamera=null;
+  }
+  if(visible()){
+    if(!covered||motionFrame)shownCamera=cameraState();
+    draw();
+  }
+  setCamera(goal);
+}
 function showMotion(){
   motionFrame=0;
   ++generation; // Late terrain requests must not redraw a reversed gesture.
+  const turn=motionKind==="turn",out=motionKind==="zoom"&&span>builtSpan*1.000001;
+  if(spare&&!visible()&&visible(spare.box)&&(!spare.box.extended||span>=spare.builtSpan))installGuard();
   const here=visible();
   const back=returnView && nearScale(returnView.builtSpan) &&
     Math.abs(returnView.builtTilt-tilt)<1e-9 && Math.abs(returnView.builtAz-az)<1e-9;
   const origin=back&&Math.abs(returnView.box.cx-lng)*S<.01&&Math.abs(returnView.box.cy-lat)*S<.01;
   const preferBack=origin || (back&&(!nearScale(builtSpan)||Math.abs(builtAz-az)>1e-9));
   if(!((!here||preferBack)&&restoreView())){
-    if(!here)rebuild(true);
-    else {draw();anticipate()}
+    if(!here&&spare){spare.image.close();spare=null}
+    if(!here||(turn&&!box.rounded&&Math.abs(az-builtAz)>.015)||(out&&!box.extended)){
+      if((turn||out)&&(!here||!returnView||!usableReturn()))prepareGuard(motionKind);
+    }
+    if((!here&&job)||(shownCamera&&here))coast();
+    else if(!here){shownCamera=null;rebuild(true)}
+    else {draw();if(!job&&!spare)anticipate()}
+  }else{
+    cancelGuard();
   }
   settleCamera();
 }
 function changed(kind) {
   if(kind!==motionKind){dropView();motionKind=kind}
+  if((job||spare)&&nearScale(builtSpan)&&Math.abs(builtAz-az)<1e-9&&
+      Math.abs(tilt-builtTilt)<1e-9&&visible()&&
+      Math.abs(box.cx-lng)*S<.01&&Math.abs(box.cy-lat)*S<.01)cancelGuard();
   if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   lng=clamp(lng,-180,180);
   lat=clamp(lat,-78,78);
@@ -2114,8 +2291,13 @@ function settleCamera(){
   clearTimeout(refresh);
   if(!pointers.size && !motionFrame){
     expiry();
-    if(!nearScale(builtSpan) || builtTilt!==tilt)
-      refresh=setTimeout(()=>{if(!nearScale(builtSpan)||builtTilt!==tilt)rebuild()},180);
+    if(!nearScale(builtSpan) || builtTilt!==tilt || !visible())
+      refresh=setTimeout(()=>{
+        if(!nearScale(builtSpan)||builtTilt!==tilt||!visible()){
+          if(job&&!visible())return;
+          rebuild();
+        }
+      },180);
   }
 }
 function zoom(f, x = CX, y = CY) {
@@ -2123,6 +2305,7 @@ function zoom(f, x = CX, y = CY) {
   cancelAnimationFrame(move);
   let [a, b] = delta(x - CX, y - CY),
     old = span;
+  anchor=[lng+a,lat+b];
   span = clamp(span * f, 0.002, 390);
   lng += a * (1 - span / old);
   lat += b * (1 - span / old);
@@ -2146,6 +2329,10 @@ cv.onpointerdown = (e) => {
   if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   clearTimeout(refresh);
   cancelAnimationFrame(move);
+  if(e.buttons===2||e.shiftKey){
+    if(motionKind!=="turn"){dropView();motionKind="turn"}
+    if(!box.rounded&&!returnView)prepareGuard("turn");
+  }
   cv.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
   moved = pointers.size > 1 ? 10 : 0;

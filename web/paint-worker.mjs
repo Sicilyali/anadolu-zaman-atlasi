@@ -13,7 +13,7 @@ export function painter(){
     try{
       clearTimeout(timer);
       if(!worker){
-        worker=new Worker('./src/shade.js?v=20.9');
+        worker=new Worker('./src/shade.js?v=20.10');
         worker.onmessage=({data})=>{
           jobs.get(data.id)?.(data.image?data:null);
           jobs.delete(data.id);

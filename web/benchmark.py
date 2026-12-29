@@ -112,7 +112,7 @@ with sync_playwright() as p:
                     Math.round(presented-firstDraw),
                     document.querySelector('#scene').width*document.querySelector('#scene').height];
                 }""",args.gzip)
-                if page.evaluate("""document.querySelector('meta[name="atlas-version"]')?.content==='20.9'"""):
+                if page.evaluate("""document.querySelector('meta[name="atlas-version"]')?.content==='20.10'"""):
                     assert page.evaluate("performance.getEntriesByName('atlas-surface-hit').length===1")
                 if args.profile:
                     events=page.evaluate("trace")

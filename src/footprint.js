@@ -6,7 +6,7 @@ export function mapScale(W,H,small,span,k){
   );
   return Math.max(S, 0.7);
 }
-export function footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,detailed}) {
+export function footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,detailed,turn=false}) {
   let rad =
     Math.hypot(Math.max(CX, W - CX), Math.max(CY, H - CY) / Math.cos(tilt)) / S;
   let w = Math.min(360, (2.23 * rad) / k),
@@ -19,10 +19,10 @@ export function footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,detailed}) {
   const extent=(Math.max(CX,W-CX)*Math.abs(Math.sin(az))+
     Math.max(CY,H-CY)*Math.abs(Math.cos(az))/Math.cos(tilt))/S;
   const margin=Math.min(1,span/3)*Math.tan(tilt);
-  const trim=small?0:Math.max(0,Math.floor((.5-(1.14*extent+margin)/h)*fullRows));
+  const trim=turn||small?0:Math.max(0,Math.floor((.5-(1.14*extent+margin)/h)*fullRows));
   const across=(Math.max(CX,W-CX)*Math.abs(Math.cos(az))+
     Math.max(CY,H-CY)*Math.abs(Math.sin(az))/Math.cos(tilt))/S;
-  const trimX=Math.max(0,Math.floor((.5-(1.14*across+margin)/(w*k))*fullColumns));
+  const trimX=turn?0:Math.max(0,Math.floor((.5-(1.14*across+margin)/(w*k))*fullColumns));
   const segments=fullColumns-2*trimX;
   w=fullW*segments/fullColumns;
   const rows=fullRows-2*trim;
