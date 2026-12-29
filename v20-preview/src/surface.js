@@ -1,5 +1,6 @@
 // Shared by the interactive renderer and the first-frame OffscreenCanvas.
 // Coordinates, drawing order, alpha, clipping and texture sizes must match.
+export const shapes=new WeakMap();
 export function path(pp) {
   let p = new Path2D();
   for (let poly of pp)
@@ -8,11 +9,13 @@ export function path(pp) {
       for (let i = 2; i < r.length; i += 2) p.lineTo(r[i], r[i + 1]);
       p.closePath();
     }
+  shapes.set(p,{local:pp});
   return p;
 }
 
 export function worldPath(rings){
   let p = new Path2D();
+  shapes.set(p,{world:rings});
   for (let a of rings) {
     let x = 0,
       y = 0;

@@ -1,4 +1,4 @@
-import {path,worldPath,landPath,textureSize,ground,geography,shoreline} from './surface.js';
+import {shapes,path,worldPath,landPath,textureSize,ground,geography,shoreline} from './surface.js';
 import {mapScale,footprint} from './footprint.js';
 import {atlasData,partial,loadWorld} from "./start.js?v=19.3";
 import * as T from "./three.js";
@@ -935,12 +935,12 @@ function resize() {
   }
   CX = small ? W * 0.48 : W * 0.5 + 103;
   CY = small ? H * 0.53 : H * 0.47;
-  if (ready) rebuild();
+  if (ready){dropView();rebuild()}
 }
 function scale(){S=mapScale(W,H,small,span,k)}
-function frameBounds(){
+function frameBounds(turn=false){
   scale();
-  return footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,detailed:lab?.relief.enabled()});
+  return footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,turn,detailed:lab?.relief.enabled()});
 }
 let generation=0,complete=!tiles,outerJob;
 function requirements(frame){
@@ -955,33 +955,80 @@ function requirements(frame){
   }
   return pixels||outside||local?Promise.all([pixels,outerJob,local]):null;
 }
-function rebuild(){
+// Keep at most one full-resolution return view during a gesture. Invalidate
+// it on any content change. Geometry is regenerated when swapping views,
+// so buffers/listeners never accumulate on the saved texture.
+let returnView,forgetView,builtAz=0,motionKind="";
+function dropView(){
+  cancelGuard();
+  clearTimeout(forgetView);
+  if(!returnView)return;
+  returnView.texture.dispose();
+  returnView.atlas.width=0;
+  returnView=null;
+}
+function keepView(){
+  if(!gl || !texture || !atlas || second || fade!==1 || pendingPaint ||
+    draggingTimeline || !lab?.plainSurface() || atlas.width*atlas.height>((box.rounded||box.extended)?(small?5.5e6:10e6):5e6))return;
+  return {box,atlas,texture,builtSpan,builtTilt,builtAz};
+}
+function expiry(){
+  clearTimeout(forgetView);
+  if(returnView||spare)forgetView=setTimeout(()=>{if(!job&&!pointers.size)dropView()},3000);
+}
+function buildMesh(){
+  if(!gl)return;
+  const {x,y,w,h,segments,rows}=box;
+  const geo=new T.PlaneGeometry(w*k,h,segments,rows),pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++)pos.setZ(i,elevation(x+w/2+pos.getX(i)/k,y-h/2+pos.getY(i)));
+  mesh.geometry.dispose();
+  mesh.geometry=geo;
+}
+function usableReturn(){
+  return nearScale(returnView.builtSpan) ||
+    (motionKind==="zoom" && returnView.box.extended && span>=returnView.builtSpan);
+}
+function restoreView(){
+  if(!returnView || !lab?.plainSurface() || !visible(returnView.box) ||
+    !usableReturn() || pendingPaint || fade!==1)return false;
+  el("tileError")?.remove();
+  const prev=returnView;
+  returnView=keepView();
+  if(!returnView){texture?.dispose();atlas.width=0}
+  ({box,texture,atlas,builtSpan,builtTilt,builtAz}=prev);
+  buildMesh();
+  mesh.material.uniforms.older.value=mesh.material.uniforms.newer.value=texture;
+  expiry();
+  draw();
+  return true;
+}
+function rebuild(moving=false){
   clearTimeout(refresh);
+  if(!moving)cancelGuard();
   const frame=frameBounds(),request=++generation;
+  if(moving)leadFrame(frame);
   const wait=requirements(frame);
   if(wait){
-    wait.then(()=>{if(request===generation)rebuild()}).catch(()=>{
+    wait.then(()=>{if(request===generation&&(!moving||!motionFrame))rebuild(moving)}).catch(()=>{
       if(request===generation)tileError();
     });
     return;
   }
   el("tileError")?.remove();
-  const {x,y,w,h,fullW,segments,rows}=frame;
-  box = {x,y,w,h,fullW};
-  builtSpan=span; builtTilt=tilt;
-
-  if (gl) {
-    let geo = new T.PlaneGeometry(w * k, h, segments, rows),
-      pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++)
-      pos.setZ(
-        i,
-        elevation(x + w / 2 + pos.getX(i) / k, y - h / 2 + pos.getY(i)),
-      );
-    mesh.geometry.dispose();
-    mesh.geometry = geo;
+  // Roll the overlapping pixels into the next surface at an integral
+  // offset. Draw only the newly exposed edges, plus a seam guard.
+  const overlap=moving&&frame.shift?{source:atlas,...frame.shift}:null;
+  if(!moving)dropView();
+  else if(job||spare)cancelGuard();
+  else if(!returnView){
+    returnView=keepView();
+    if(returnView){texture=null;atlas=null;expiry()}
   }
-  paint(false,true);
+  box=frame;box.cx=lng;box.cy=lat;
+  builtSpan=span;builtTilt=tilt;builtAz=az;
+  buildMesh();
+  paint(false,true,overlap);
+  if(overlap&&returnView?.atlas!==overlap.source)overlap.source.width=0;
 }
 const pastel=colors.map(c=>{
   if(!/^#[0-9a-f]{6}$/i.test(c))return c;
@@ -1045,7 +1092,7 @@ function discardStage(){
   staged.a.width=0;
   staged=null;
 }
-function layer(side = 0) {
+function mapColors(){
   const design=document.body.dataset.design, safe=document.body.classList.contains("safe19");
 
   const night=dark(),space=document.body.dataset.space;
@@ -1055,6 +1102,10 @@ function layer(side = 0) {
   const tint=night?colors:choices?colors.map((_,i)=>choices[i%choices.length]):pastel;
   const soil=night?"#46575a":space==="research"?"#e5e5df":space==="networks"?"#e5e3dc":"#E9E3D5";
 
+  return {design,safe,night,space,soil,tint};
+}
+function layer(side = 0, overlap=null) {
+  const {design,safe,night,space,soil,tint}=mapColors();
   const {x,y,w,h}=box;
   const style={box,S,span,design,safe,night,space,soil,tint,borders,highlight,draggingTimeline,
     compare:lab?.compare(),heat:lab?.heat()};
@@ -1075,6 +1126,15 @@ function layer(side = 0) {
   }
   const a=raster(width,height),g=a.getContext("2d",{alpha:false}),land=visibleLand(box);
   if(primary&&tiles?.firstLayer?.(a,g,key))return a;
+  if(overlap && width===overlap.source.width && height===overlap.source.height){
+    const {source,dx,dy}=overlap;
+    const left=Math.max(0,dx)+3,top=Math.max(0,dy)+3;
+    const w=width-Math.abs(dx)-6,h=height-Math.abs(dy)-6;
+    if(w>0&&h>0){
+      g.drawImage(source,dx,dy);
+      g.beginPath();g.rect(0,0,width,height);g.rect(left,top,w,h);g.clip("evenodd");
+    }
+  }
   ground(g,land,style);
   let list = inFrame(epochs[idx][3],box);
   if (lab?.compare())
@@ -1088,6 +1148,7 @@ function layer(side = 0) {
 }
 let pendingPaint=0, builtSpan,builtTilt, motionFrame=0;
 function requestPaint(blend=true){
+  dropView();
   if(!ready)return;
   cancelAnimationFrame(pendingPaint);
   pendingPaint=requestAnimationFrame(()=>paint(blend));
@@ -1103,8 +1164,9 @@ function releasePrevious(){
   if(oldAtlas && oldAtlas!==atlas)oldAtlas.width=0;
   oldAtlas=null;
 }
-function paint(blend = true,freshGeometry=false) {
-  cancelAnimationFrame(pendingPaint);
+function paint(blend = true,freshGeometry=false,overlap=null) {
+  if(!freshGeometry)dropView();
+  cancelAnimationFrame(pendingPaint);pendingPaint=0;
   if (!ready) return;
   cancelAnimationFrame(anim);
   releasePrevious();
@@ -1116,11 +1178,11 @@ function paint(blend = true,freshGeometry=false) {
   }else{
     // Preserve matching GPU storage for consecutive unblended paints.
     if(texture && texture.generateMipmaps===draggingTimeline){texture.dispose();texture=null;}
-    if(atlas)atlas.width=0;
+    if(atlas&&!overlap)atlas.width=0;
   }
   secondTex?.dispose();
   if(second)second.width=0;
-  atlas = layer();
+  atlas = layer(0,overlap);
   const prepared=staged?.tex;
   staged=null;
   second = lab?.split() ? layer(1) : null;
@@ -1203,6 +1265,7 @@ function where(x, y) {
 }
 function draw() {
   if (!ready || !atlas) return;
+  lastDrawn=cameraState();
   let { x, y, w, h } = box,
     a = (x + w / 2 - lng) * k,
     b = y - h / 2 - lat,
@@ -1259,14 +1322,35 @@ function draw() {
   lab?.markers(ctx, project);
   el("comp").style.transform =
     "rotate(" + Math.atan2(-s, c * Math.cos(tilt)) + "rad)";
-  el("view").textContent = (tilt ? "2" : "3") + (lab?.english() ? "D" : "B");
+  const viewLabel=(tilt ? "2" : "3") + (lab?.english() ? "D" : "B");
+  if(el("view").textContent!==viewLabel)el("view").textContent=viewLabel;
   let km = (111.32 * Math.cos((lat * Math.PI) / 180)) / (k * S),
     m =
       [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
         .filter((v) => v / km < 112)
         .pop() || 1;
   el("scale").style.width = m / km + "px";
-  el("scale").textContent = "≈ " + m + " km";
+  const scaleLabel="≈ "+m+" km";
+  if(el("scale").textContent!==scaleLabel)el("scale").textContent=scaleLabel;
+}
+// Cache only label ownership at the exact same world coordinate. Separate
+// entries cover the incoming and outgoing years during a cross-fade. Pointer
+// picking and research queries always use the original paths.
+
+function ownsLabel(list,r,slot,x,y){
+  const labelOwners=box.owners??=new WeakMap();
+  let entry=labelOwners.get(list);
+  if(!entry || entry.land!==box.land || entry.source!==fine){
+    entry={land:box.land,source:fine,points:new WeakMap()};
+    labelOwners.set(list,entry);
+  }
+  let tests=entry.points.get(r);
+  if(!tests){tests=[];entry.points.set(r,tests)}
+  const last=tests[slot];
+  if(last && last.x===x && last.y===y)return last.hit;
+  const hit=pick.isPointInPath(r.p,x,y,"evenodd")&&displayed(list,x,y,true)===r;
+  tests[slot]={x,y,hit};
+  return hit;
 }
 function labels(i, alpha, live) {
   if (lab?.local()) return;
@@ -1297,11 +1381,12 @@ function labels(i, alpha, live) {
       )
     );
   }
+  const limit=(small?7:19)*(span<12?2:1)*(document.body.dataset.design==="B"?.65:1);
   function label(t, u, v, sz, big, r) {
+    if(used.length>=limit&&r!==chosen)return false;
     ctx.font =
       (big ? "bold " : "600 ") + sz + "px " + (big ? "Georgia" : "system-ui");
     let w = ctx.measureText(t).width / 2;
-    if (used.length>=(small?7:19)*(span<12?2:1)*(document.body.dataset.design==="B"?.65:1)&&r!==chosen)return false;
     if (!ok(u, v, w, sz * 0.52)) return false;
     used.push([u, v, w, sz * 0.52]);
     ctx.lineWidth = 3.2;
@@ -1362,7 +1447,7 @@ function labels(i, alpha, live) {
         r.y0 > box.y
       )
         continue;
-      if (r.alternate) continue;
+      if (r.alternate || (used.length>=limit && r!==chosen)) continue;
       let name =
         lab?.english() && (r.source || r.id === "dynasty")
           ? (r.source || "Ottoman Empire").toUpperCase()
@@ -1375,7 +1460,7 @@ function labels(i, alpha, live) {
       if(lab?.english() && name==="ROMA İMP.") name="ROMAN EMPIRE";
       let size = clamp(((r.x1 - r.x0) * k * S) / 16, 11, 19);
       if ((r.x1 - r.x0) * k * S < name.length * 5 && r !== chosen) continue;
-      let found = false;
+      let slot = 0;
       for (let [x, y] of [
         [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2],
         [r.x, r.y - 37 / S],
@@ -1385,15 +1470,14 @@ function labels(i, alpha, live) {
         [r.x + 2, r.y + 1],
         [r.lx ?? r.x, r.ly ?? r.y],
       ]) {
+        ++slot;
         const p=project(x,y);
         if (
           !ok(...p,0,0) ||
-          !pick.isPointInPath(r.p, x, y, "evenodd") ||
-          displayed(epochs[i][3], x, y,true) !== r
+          !ownsLabel(epochs[i][3],r,slot,x,y)
         )
           continue;
         if (label(name, ...p, size, true, r)) {
-          found = true;
           break;
         }
       }
@@ -1471,6 +1555,7 @@ function select(r) {
 }
 async function update(i) {
   if (!ready) return;
+  if(draggingTimeline && i===idx){++ticket;return}
   if (!ott(i)) {
     el("territory").value = "";
     regionHistory();
@@ -1749,6 +1834,7 @@ function setTime() {
   el("current").textContent = stamp;
   el("ticks").style.setProperty("--fill", pct(idx) + "%");
   el("stampyear").value = ott(idx) ? yearOf(idx) : "";
+  if(draggingTimeline)return; // Rebuild the event panel once on release.
   el("stampyear").placeholder = stamp;
   el("jump").value = keyYears.includes(idx) ? idx : "";
   el("delta").disabled = !ott(idx);
@@ -1893,6 +1979,10 @@ on("borders", () => {
 on("back", () => select(null));
 on("clear", () => (el("probe").hidden = true));
 function place(x, y, z, angle = 0, pitch = 0.35) {
+  dropView();
+  ++generation;
+  cancelAnimationFrame(motionFrame);motionFrame=0;
+  motionKind="";
   if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   cancelAnimationFrame(move);
   clearTimeout(refresh);
@@ -1903,6 +1993,13 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
     d = az,
     e = tilt;
   z = clamp(z, 0.002, 390);
+  const orbit=x===a&&y===b&&pitch===e&&canGuard()&&
+    ((z===c&&d!==angle)||(z>c&&z<=c*1.6&&d===angle));
+  if(orbit){
+    motionKind=d===angle?"zoom":"turn";
+    anchor=[lng,lat];
+    prepareGuard(motionKind);
+  }
   if (small) $("aside").classList.add("fold");
   function step(t) {
     let p = ease(clamp((t - start) / 560, 0, 1));
@@ -1912,19 +2009,59 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
     az = lerp(d, angle, p);
     tilt = gl ? lerp(e, pitch, p) : 0;
     scale();
-    if (p === 1 || !visible()) rebuild();
+    if(orbit&&p<1){
+      if(!motionFrame)motionFrame=requestAnimationFrame(showMotion);
+    }else if (p === 1 || !visible()){
+      cancelAnimationFrame(motionFrame);motionFrame=0;
+      rebuild();
+    }
     else draw();
     if (p < 1) move = requestAnimationFrame(step);
   }
   move = requestAnimationFrame(step);
 }
-function visible() {
-  if(!box)return false;
-  const u=Math.max(CX,W-CX)/S,v=Math.max(CY,H-CY)/(S*Math.cos(tilt));
+// The camera target is offset towards the open map, away from the panel.
+// Test the true viewport corners instead of mirroring the longer half.
+function viewBounds(){
+  const [a,b]=delta(W/2-CX,H/2-CY);
+  const u=W/(2*S),v=H/(2*S*Math.cos(tilt));
   const c=Math.abs(Math.cos(az)),s=Math.abs(Math.sin(az));
   const dx=(u*c+v*s)/k,dy=u*s+v*c;
-  return Math.max(-180,lng-dx)>=box.x-1e-6 && Math.min(180,lng+dx)<=box.x+box.w+1e-6 &&
-    Math.min(90,lat+dy)<=box.y+1e-6 && Math.max(-90,lat-dy)>=box.y-box.h-1e-6;
+  return {l:Math.max(-180,lng+a-dx),r:Math.min(180,lng+a+dx),
+    t:Math.min(90,lat+b+dy),b:Math.max(-90,lat+b-dy)};
+}
+function visible(area=box){
+  if(!area)return false;
+  const {l,r,t,b}=viewBounds();
+  return l>=area.x-1e-6 && r<=area.x+area.w+1e-6 &&
+    t<=area.y+1e-6 && b>=area.y-area.h-1e-6;
+}
+// Shift spare coverage towards the exposed edge, without changing the
+// spacing of samples, number of vertices, or texture pixel density.
+function leadFrame(frame){
+  if(!box || !nearScale(builtSpan) || tilt!==builtTilt || az!==builtAz || !lab?.plainSurface())return;
+  const {l,r,t,b}=viewBounds(), pad=2/S;
+  // Anchor the advance to the *previous* edge. Otherwise requests that
+  // finish a few frames late can leave a gap when the user reverses.
+  const roomX=Math.max(0,frame.w-r+l-2*pad/k);
+  const roomY=Math.max(0,frame.h-t+b-2*pad-Math.tan(tilt));
+  const shiftX=clamp(lng-box.cx,-roomX,roomX);
+  const shiftY=clamp(lat-box.cy,-roomY,roomY);
+  let x=box.x+shiftX,y=box.y+shiftY;
+  if(l<box.x)x=Math.min(l-pad/k,box.x-.96*roomX);
+  if(r>box.x+box.w)x=Math.max(r-frame.w+pad/k,box.x+.96*roomX);
+  if(t>box.y)y=Math.max(t+pad,box.y+.96*roomY);
+  if(b<box.y-box.h)y=Math.min(b+frame.h-pad-Math.tan(tilt),box.y-.96*roomY);
+  frame.x=clamp(clamp(x,r-frame.w+pad/k,l-pad/k),-180,180-frame.w);
+  frame.y=clamp(clamp(y,t+pad,b+frame.h-pad),frame.h-90,90);
+  if(!atlas||frame.w!==box.w||frame.h!==box.h||fade!==1||second||pendingPaint||
+     document.body.dataset.design==="C"||draggingTimeline)return;
+  const sx=atlas.width/box.w,sy=atlas.height/box.h;
+  const u=Math.round((box.x-frame.x)*sx),v=Math.round((frame.y-box.y)*sy);
+  const left=box.x-u/sx,top=box.y+v/sy;
+  if(left< -180||left+frame.w>180||top>90||top-frame.h< -90)return;
+  frame.x=left;frame.y=top;
+  frame.shift={dx:u,dy:v};
 }
 function fit(list) {
   let x0 = Math.min(...list.map((r) => r.x0)),
@@ -1954,32 +2091,225 @@ on("view", () => place(lng, lat, span, az, tilt ? 0 : 0.69));
 on("comp", () => place(lng, lat, span, 0, tilt));
 on("plus", () => place(lng, lat, span / 1.55, az, tilt));
 on("minus", () => place(lng, lat, span * 1.55, az, tilt));
-function changed() {
-  if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
-  lng = clamp(lng, -180, 180);
-  lat = clamp(lat, -78, 78);
+function nearScale(z){
+  return Math.abs(z-span)<span*1e-9;
+}
+// Do not start downloads at rest. Once a drag approaches an edge, ask
+// for adjacent cells while the current surface still covers the screen.
+function anticipate(){
+  if(!tiles||!box||!lab?.plainSurface())return;
+  const {l,r,t,b}=viewBounds();
+  const h=box.h,w=box.w;
+  const west=l-box.x<w*.055, east=box.x+w-r<w*.055;
+  const north=box.y-t<h*.055,south=b-box.y+h<h*.055;
+  const mask=(+west)|(+east<<1)|(+north<<2)|(+south<<3);
+  if(!mask||(box.lookahead&mask)===mask)return;
+  box.lookahead|=mask;
+  const dx=Math.max(.12*w,w-(r-l)),dy=Math.max(.12*h,h-(t-b));
+  const ahead={x:box.x-(west?dx:0),y:box.y+(north?dy:0),
+    w:w+dx*(west+east),h:h+dy*(north+south)};
+  requirements(ahead)?.catch(()=>{}); // Only a required tile may surface an error.
+}
+// A single speculative frame for rotation or outward zoom. Unlike a view
+// scaled up from a screenshot this retains the mesh and samples per degree.
+let job,spare,worker,workerTimer,disabled=false,shownCamera;
+function cancelGuard(){
+  if(job){clearTimeout(workerTimer);job=null;worker?.terminate();worker=null}
+  spare?.image.close();
+  spare=null;
+  shownCamera=null;
+}
+function canGuard(){
+  return !disabled && span>=3 && gl?.stage && tiles && typeof Worker!=="undefined" &&
+    typeof OffscreenCanvas!=="undefined" && typeof createImageBitmap==="function" &&
+    !chosen && !el("territory").value && !pendingPaint && !draggingTimeline &&
+    !second && fade===1 && lab?.plainSurface();
+}
+function prepareGuard(kind){
+  if(job||spare||!canGuard())return;
+  const turn=kind==="turn",limit=gl.capabilities.maxTextureSize;
+  const area=frameBounds(turn);
+  let [w,h]=textureSize(area,S,small,dpr,limit);
+  let edge=1;
+  if(!turn){
+    // Project the real wheel pivot onto each edge. The old texture
+    // covers the entire viewport up to this scale. Match (or exceed)
+    // native texel and vertex density at the earliest possible handoff.
+    const {l,r,t,b}=viewBounds(),[u,v]=anchor;
+    edge=clamp(Math.min(
+      l<u?(u-box.x)/(u-l):Infinity,r>u?(box.x+box.w-u)/(r-u):Infinity,
+      b<v?(v-box.y+box.h)/(v-b):Infinity,t>v?(box.y-v)/(t-v):Infinity
+    ),1,1.3);
+    const factor=Math.min(1.83,limit*area.w*edge/(w*(r-l)),limit*area.h*edge/(h*(t-b)),
+      edge*Math.sqrt((small?5.4e6:8.8e6)*area.w*area.h/(w*h*(r-l)*(t-b))));
+    if(factor<edge*1.05||S/edge<=.7||span*edge>=90)return;
+    const nx=Math.ceil(area.segments*factor*(r-l)/(area.w*edge));
+    const ny=Math.ceil(area.rows*factor*(t-b)/(area.h*edge));
+    w=Math.ceil(w*nx/area.segments);h=Math.ceil(h*ny/area.rows);
+    area.w*=edge*nx/area.segments;area.h*=edge*ny/area.rows;
+    area.segments=nx;area.rows=ny;
+    area.x=clamp(clamp(u+((l+r)/2-u)*factor-area.w/2,r-area.w,l),-180,180-area.w);
+    area.y=clamp(clamp(v+((t+b)/2-v)*factor+area.h/2,t,b+area.h),area.h-90,90);
+  }
+  if(area.w>360||area.h>180||Math.max(w,h)>limit||w*h>10e6)return;
+  area.cx=lng;area.cy=lat;
+  area.rounded=kind==="turn";area.extended=kind==="zoom";
+  const token=job={box:area,builtSpan:span*edge,builtTilt:tilt,builtAz:az,idx};
+  const style={...mapColors(),box:area,S:S/edge,span:span*edge,borders,highlight};
+  function fail(e){
+    e?.preventDefault?.();
+    if(job!==token)return;
+    disabled=true;cancelGuard();
+    if(!motionFrame)motionFrame=requestAnimationFrame(showMotion);
+  }
+  clearTimeout(workerTimer);
+  try{
+    worker??=new Worker("./src/navigation.js?v=20.10");
+    worker.onerror=worker.onmessageerror=fail;
+    workerTimer=setTimeout(fail,4000);
+    worker.onmessage=({data:image})=>{
+      if(!image)return fail();
+      if(job!==token){image.close();return}
+      clearTimeout(workerTimer);
+      workerTimer=setTimeout(()=>{worker?.terminate();worker=null},3000);
+      job=null;
+      if(!canGuard()||token.idx!==idx){
+        image.close();
+        if(!visible()&&!motionFrame)motionFrame=requestAnimationFrame(showMotion);
+        return;
+      }
+      spare={...token,image};
+      if(!motionFrame)motionFrame=requestAnimationFrame(showMotion);
+    };
+    Promise.resolve(requirements(area)).then(async()=>{
+      if(job!==token)return;
+      const group=epochs[idx][3],list=inFrame(group,area);
+      const dynasty=ott(idx)?group[0]:null;
+      if(dynasty&&!list.includes(dynasty))list.push(dynasty);
+      const rows=list.map(({p,c,alternate})=>({shape:shapes.get(p),c,alternate}));
+      const gains=(dynasty&&highlight?changes[yearOf(idx)]||[]:[]).map(([id,n,a])=>[id,n,a,shapes.get(book[id].p)]);
+      const sources=[imgs[1],imgs[3]];
+      if(style.design==="C"&&!style.night)sources.push(paper);
+      const images=await Promise.all(sources.map(im=>createImageBitmap(im)));
+      if(job!==token){images.forEach(im=>im.close());return}
+      worker.postMessage({width:w,height:h,style,rows,changes:gains,land:style.span>90?coarse:fine,
+        dynasty:list.indexOf(dynasty),images},images);
+    }).catch(fail);
+  }catch{fail()}
+}
+function installGuard(){
+  const next=spare;
+  spare=null;
+  const a=raster(next.image.width,next.image.height);
+  const bitmap=a.getContext("bitmaprenderer");
+  if(bitmap)bitmap.transferFromImageBitmap(next.image);
+  else a.getContext("2d",{alpha:false}).drawImage(next.image,0,0);
+  next.image.close();
+  if(!returnView)returnView=keepView();
+  if(returnView?.atlas!==atlas){texture.dispose();atlas.width=0}
+  ({box,builtSpan,builtTilt,builtAz}=next);
+  atlas=a;
+  texture=new T.CanvasTexture(a);
+  texture.anisotropy=2;
+  mesh.material.uniforms.older.value=mesh.material.uniforms.newer.value=texture;
+  buildMesh();
+  el("tileError")?.remove();
+  expiry();
+}
+
+let anchor=[0,0],lastDrawn;
+function cameraState(){return [lng,lat,span,az,tilt]}
+function setCamera(state){
+  [lng,lat,span,az,tilt]=state;
   scale();
-  if(!motionFrame)motionFrame=requestAnimationFrame(()=>{
-    motionFrame=0;
-    if(!visible())rebuild();else draw();
-  });
+}
+// Keep the true input target (including the wheel anchor) separate from
+// the last visible camera. While tiles are pending, approach the edge
+// without exposing an empty strip. Catch up only if coverage ran out.
+function coast(){
+  const goal=cameraState();
+  const from=shownCamera||lastDrawn||[box.cx,box.cy,builtSpan,builtAz,builtTilt];
+  const sample=t=>setCamera(goal.map((v,i)=>lerp(from[i],v,t)));
+  const covered=visible();
+  if(!covered){
+    let lo=0,hi=1;
+    for(let i=0;i<10;i++){
+      const t=(hi+lo)/2;
+      sample(t);
+      if(visible())lo=t;else hi=t;
+    }
+    sample(.16*lo);
+  }else{
+    const dist=S*(Math.hypot(lng-from[0],lat-from[1])+Math.abs(span-from[2]))+
+      W*(Math.abs(az-from[3])+Math.abs(tilt-from[4]));
+    if(dist>3){sample(.65);motionFrame=requestAnimationFrame(showMotion)}
+    else shownCamera=null;
+  }
+  if(visible()){
+    if(!covered||motionFrame)shownCamera=cameraState();
+    draw();
+  }
+  setCamera(goal);
+}
+function showMotion(){
+  motionFrame=0;
+  ++generation; // Late terrain requests must not redraw a reversed gesture.
+  const turn=motionKind==="turn",out=motionKind==="zoom"&&span>builtSpan*1.000001;
+  if(spare&&!visible()&&visible(spare.box)&&(!spare.box.extended||span>=spare.builtSpan))installGuard();
+  const here=visible();
+  const back=returnView && nearScale(returnView.builtSpan) &&
+    Math.abs(returnView.builtTilt-tilt)<1e-9 && Math.abs(returnView.builtAz-az)<1e-9;
+  const origin=back&&Math.abs(returnView.box.cx-lng)*S<.01&&Math.abs(returnView.box.cy-lat)*S<.01;
+  const preferBack=origin || (back&&(!nearScale(builtSpan)||Math.abs(builtAz-az)>1e-9));
+  if(!((!here||preferBack)&&restoreView())){
+    if(!here&&spare){spare.image.close();spare=null}
+    if(!here||(turn&&!box.rounded&&Math.abs(az-builtAz)>.015)||(out&&!box.extended)){
+      if((turn||out)&&(!here||!returnView||!usableReturn()))prepareGuard(motionKind);
+    }
+    if((!here&&job)||(shownCamera&&here))coast();
+    else if(!here){shownCamera=null;rebuild(true)}
+    else {draw();if(!job&&!spare)anticipate()}
+  }else{
+    cancelGuard();
+  }
   settleCamera();
+}
+function changed(kind) {
+  if(kind!==motionKind){dropView();motionKind=kind}
+  if((job||spare)&&nearScale(builtSpan)&&Math.abs(builtAz-az)<1e-9&&
+      Math.abs(tilt-builtTilt)<1e-9&&visible()&&
+      Math.abs(box.cx-lng)*S<.01&&Math.abs(box.cy-lat)*S<.01)cancelGuard();
+  if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
+  lng=clamp(lng,-180,180);
+  lat=clamp(lat,-78,78);
+  scale();
+  clearTimeout(refresh);
+  if(!motionFrame)motionFrame=requestAnimationFrame(showMotion);
 }
 function settleCamera(){
   if(!ready)return;
   clearTimeout(refresh);
-  if(!pointers.size && (builtSpan!==span || builtTilt!==tilt))
-    refresh=setTimeout(rebuild,180);
+  if(!pointers.size && !motionFrame){
+    expiry();
+    if(!nearScale(builtSpan) || builtTilt!==tilt || !visible())
+      refresh=setTimeout(()=>{
+        if(!nearScale(builtSpan)||builtTilt!==tilt||!visible()){
+          if(job&&!visible())return;
+          rebuild();
+        }
+      },180);
+  }
 }
 function zoom(f, x = CX, y = CY) {
   if(!ready)return;
   cancelAnimationFrame(move);
   let [a, b] = delta(x - CX, y - CY),
     old = span;
+  anchor=[lng+a,lat+b];
   span = clamp(span * f, 0.002, 390);
   lng += a * (1 - span / old);
   lat += b * (1 - span / old);
-  changed();
+  changed("zoom");
 }
 cv.onwheel = (e) => {
   e.preventDefault();
@@ -1999,6 +2329,10 @@ cv.onpointerdown = (e) => {
   if(tiles&&!tiles.fullDEM)tiles.ensureDEM().catch(tileError);
   clearTimeout(refresh);
   cancelAnimationFrame(move);
+  if(e.buttons===2||e.shiftKey){
+    if(motionKind!=="turn"){dropView();motionKind="turn"}
+    if(!box.rounded&&!returnView)prepareGuard("turn");
+  }
   cv.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
   moved = pointers.size > 1 ? 10 : 0;
@@ -2023,7 +2357,7 @@ cv.onpointermove = (e) => {
     lng -= u;
     lat -= v;
   }
-  changed();
+  changed(e.buttons===2||e.shiftKey?"turn":"pan");
 };
 cv.onpointercancel = (e) => {pointers.delete(e.pointerId);settleCamera()};
 cv.onpointerup = async (e) => {

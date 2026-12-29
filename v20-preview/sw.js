@@ -1,7 +1,7 @@
 // Scoped to the atlas only. Bump the generation when unversioned assets change.
 const root=self.registration.scope;
 const prefix="anatolia-atlas:"+root+":";
-const generation=prefix+"20.9";
+const generation=prefix+"20.10";
 const local=u=>u.startsWith(root)?u.slice(root.length):"";
 const asset=u=>local(u).startsWith("_next/static/")||/^(?:assets18\/(?:world1453|world|startpa20|region20|zones20|outer20|opening20|epochs20|pa20)\.bin|assets18\/[0-3]\.(?:jpeg|png)|terrain\/[\w-]+\.(?:webp|png|json)|(?:efes|milet)-base\.webp|(?:study|src\/[\w-]+)\.(?:js|css))(?:\?v=[.\d]+)?$/.test(local(u));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
@@ -19,7 +19,7 @@ self.addEventListener("message",e=>{
   if(e.data?.type!=="seed"||!e.source?.url)return;
   const url=new URL(e.source.url);
   url.hash="";
-  if(!["","index.html","atlas-20.9.html"].includes(local(url.origin+url.pathname)) || !url.href.startsWith(root))return;
+  if(!["","index.html","atlas-20.10.html"].includes(local(url.origin+url.pathname)) || !url.href.startsWith(root))return;
   e.waitUntil((async()=>{
     const cache=await caches.open(generation);
     await Promise.allSettled([...new Set(e.data.files.filter(asset)),url.href].map(async file=>{
