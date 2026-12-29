@@ -351,3 +351,35 @@ for width in 390 1366; do
   python benchmark.py /tmp/base208 out --network --software --gzip --runs 6 --width "$width"
 done
 ```
+
+## Kamera hareketi · V20.9 sonrası geliştirme
+
+Bu değişiklik yalnızca geliştirme dalındadır. Karşılaştırma için GitHub Pages önizlemesini üreten [aeee7eb](https://github.com/Sicilyali/anadolu-zaman-atlasi/commit/aeee7eb9e5b0dbf31c50768e50403e2e97cfe59a) yeniden derlendi.
+
+- Harita, açık panelin kaydırdığı kamera merkezini hesaba katarak dört köşenin kapladığı alanı izler. Kullanıcı bir kenara yaklaşınca komşu veriler istenir. Ters yönde bir hareket başladığında geciken istekler güncel konumun üzerine çizim yapamaz.
+- Standart keşif görünümünde kaydırma aynı ölçekte sürüyorsa yeni doku, önceki dokunun kapsadığı alanın tam piksellerini kullanabilir. Kenarlardaki üç piksellik pay yeniden çizilir. Kâğıt dokulu tasarımda kopyalama yapılmaz. Katman ve dönem karşılaştırmalarında standart çizim yolu korunur.
+- Önceki görünümün dönüş için saklanan tek ek dokusu en fazla beş milyon pikseldir. Bu sınırda RGBA8 için piksel verisi yaklaşık 20 MB, mipmap dahil GPU doku alanı yaklaşık 26,7 MB olabilir. Bunlar tahmini üst sınırlardır. Sürücü ve tarayıcı belleği ölçülmedi. İçerik değişince veya hareket durduktan yaklaşık üç saniye sonra bu doku bırakılır.
+- Yer isimlerinin harita sınırlarına sığıp sığmadığı hesaplanırken, aynı dönem ve aynı konumda yapılan geometrik sorguların sonuçları yeniden kullanılır. Nokta sorguları ve bilimsel hesaplamalar özgün geometrilerde çalışmayı sürdürür.
+
+### Hareket testi
+
+Yerel HTTP, Chromium 158, yazılımsal WebGL2 (SwiftShader), 1453 ve A tasarımı. 394 × 734 için DPR 2, 1494 × 738 için DPR 1 kullanıldı. Her sürümde her ekran boyutunu iki kez sınadık ve ikinci turda sürüm sırasını ters çevirdik. Her hareket 24 adım gidiş ve 24 adım dönüşten oluştu. Kaydırmada yatay mesafe ekran genişliğinin %40’ı, düşey mesafe bunun %30’u. İkinci kaydırma aynı konumlar arasında yapıldı.
+
+Aşağıdaki değerler iki turdaki toplam 96 tarayıcı kare aralığından kaçının 50 ms’yi aştığını gösterir. Parantez içi değer iki turda gözlenen en uzun aralıktır (ms). İki ölçüm dizisi cihaz garantisi vermez. Ölçüm, tarayıcının animasyon çağrıları arasındaki süreyi kapsar. Bir çağrıda yeni görüntü çizilmesi zorunlu değildir. Bu nedenle bu sonuçlardan fiziksel ekran yenileme hızı veya girdi gecikmesi çıkarılamaz.
+
+| Hareket | Mobil önce | Mobil sonra | Masaüstü önce | Masaüstü sonra |
+| --- | ---: | ---: | ---: | ---: |
+| İlk kaydırma | 12 (221) | 7 (184) | 19 (263) | 6 (226) |
+| Aynı yolu tekrarlama | 9 (245) | 1 (85) | 15 (232) | 1 (55) |
+| Tekerlekle uzaklaşma ve dönüş | 8 (392) | 4 (390) | 14 (269) | 8 (293) |
+| Döndürme | 15 (348) | 11 (414) | 17 (439) | 13 (447) |
+| Zaman çizelgesi | 27 (121) | 15 (76) | 57 (114) | 10 (127) |
+
+İlk kaydırmada tam doku yüklemeleri her iki ekranda tur başına 4’ten 1’e, aynı güzergâhtaki tekrarda 4’ten 0’a düştü. Döndürme sırasındaki en uzun aralıklar arttı. Görünür alanın dışına hızla çıkıldığında yeni doku çizimi, veri bekleme ve aktarım hâlâ kesintiye yol açabilir. Fiziksel telefon veya donanım hızlandırmalı GPU ile ölçüm yapılmadı.
+
+```sh
+python check-motion.py /tmp/aa209/web/out out --runs 2
+python check-motion.py /tmp/aa209/web/out out --verify
+```
+
+Doğrulama modunda Chromium’un dokunma ve fare girdileriyle yapılan ileri ve geri kaydırmada harita ve etiket pikselleri başlangıç görüntüsüyle eşleşti. Üç saniyelik bekleme sonrasında ve siyasi sınırlar değiştirildiğinde yedek WebGL dokusunun silindiği doğrulandı. Ayrı bir yerel denemede yerel yükselti ve dış bölge istekleri sunucuda 1,1 saniye geciktirildi. Hızlı geri dönüşten sonra geç gelen veriler iki ekran boyutunda da eski konumu yeniden çizmedi.
