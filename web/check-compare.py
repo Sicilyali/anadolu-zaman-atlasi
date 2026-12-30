@@ -34,15 +34,15 @@ def run(b,width=390,full=True):
     page.on('request',lambda r:urls.append(r.url) if r.resource_type=='document' else None)
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('response',lambda r: errors.append((r.url,r.status)) if r.status>=400 else None)
-    page.goto(prefix+'compare/?v=20.10')
+    page.goto(prefix+'compare/?v=20.11')
     page.wait_for_timeout(350)
     def inside():
         assert page.evaluate("document.body.scrollWidth<=innerWidth"),'overflow'
         assert not errors,errors
     inside()
-    assert 'V20.10' in page.title()
+    assert 'V20.11' in page.title()
     assert page.locator('article a').count()==2
-    assert page.locator('article a').nth(1).get_attribute('href').endswith('atlas-20.10.html?lab=1&lang=tr&y=1453&style=A&v=20.10')
+    assert page.locator('article a').nth(1).get_attribute('href').endswith('atlas-20.11.html?lab=1&lang=tr&y=1453&style=A&v=20.11')
     page.screenshot(path=str(dir/f'compare-{width}.png'),full_page=True)
     if full:
         page.click('button.run')
@@ -52,7 +52,7 @@ def run(b,width=390,full=True):
         assert page.locator('.note[role=status]').count() and '3B' not in page.locator('.note').inner_text()
         assert len(urls)==7 and not page.locator('iframe').count()
         for url,i in zip(urls[1:],[0,1,1,0,0,1]):
-            assert url.startswith(prefix+'atlas-20.10.html?' if i else archive+'?'),url
+            assert url.startswith(prefix+'atlas-20.11.html?' if i else archive+'?'),url
         for el in page.locator('article').all():
             nums=[int(x.split()[0]) for x in el.locator('li b').all_inner_texts()]
             assert statistics.median(nums)==int(el.locator('strong').inner_text().split()[0])
@@ -60,7 +60,7 @@ def run(b,width=390,full=True):
         page.screenshot(path=str(dir/f'result-{width}.png'),full_page=True)
         page.evaluate("Object.defineProperty(navigator, 'clipboard', {value:undefined})")
         page.click('.actions button:nth-child(2)')
-        assert 'V20.10' in page.locator('textarea').input_value()
+        assert 'V20.11' in page.locator('textarea').input_value()
         page.click('header button')
         assert 'Open map' in page.locator('article a').first.inner_text()
         page.click('button.run')

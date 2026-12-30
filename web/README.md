@@ -1,6 +1,15 @@
-# Anadolu Zaman Atlası V20.10
+# Anadolu Zaman Atlası V20.11
 
-[Canlı harita](https://sicilyali.github.io/anadolu-zaman-atlasi/atlas-20.10.html?lang=tr&lab=1&y=1453&style=A) · [Önizleme](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/atlas-20.10.html?lang=tr&lab=1&y=1453&style=A) · [Açılış karşılaştırması](https://sicilyali.github.io/anadolu-zaman-atlasi/compare/)
+[Kıyı geçmişi önizlemesi](https://sicilyali.github.io/anadolu-zaman-atlasi/v20-preview/atlas-20.11.html?lang=tr&lab=1&space=explore) · [Canlı V20.10](https://sicilyali.github.io/anadolu-zaman-atlasi/atlas-20.10.html?lang=tr&lab=1&y=1453&style=A) · [Yöntem](../METHODS.md#coast-history)
+
+## V20.11 · Kıyı nasıl değişti?
+
+Keşfet bölümünden Eph 244 veya MIL 233 örneğini açın. Alternatif olarak Efes ya da Milet çevresinde bir noktaya dokunun. A ve B yıllarını seçin. Seçili atlas yılının hemen altında kullanılan kıyı evresi görünür. Farkları haritada göster düğmesi yalnızca iki farklı evre mevcut olduğunda açılır. İki yönlü ok A ve B'yi değiştirir. Her satırdaki kıyı durumu seçili noktanın bulunduğu bölgesel model hücresine aittir. Hareket eden çizgilerin kesin yılını veya limanın işlevini göstermez.
+
+- Evreler CSV düğmesi seçilen noktanın bütün evrelerini ve kaynaklarını indirir. Paylaş ile aynı iki yılı ve fark görünümünü yeniden açabilirsiniz.
+- Karşılaştırma kartının JavaScript ve CSS dosyaları yalnızca bölgesel kapsam içinde bir nokta seçildiğinde istenir. Harita ve sondaj verileri V20.10 ile aynıdır.
+- Harita kontrolleri için derlemeden sonra Playwright, Chromium ve Pillow bulunan bir ortamda `python check-coast.py` çalıştırın. İsteğe bağlı `CHROME` tarayıcıyı, `EXPORT` statik dizini, `SHOTS` mevcut bir ekran görüntüsü dizinini belirtir. Verileri kök dizinden `python scripts/check_deltas.py`, `python scripts/check_channels.py` ve `node scripts/check_v18.mjs /tmp/base2010` ile doğrulayın.
+- Bu deneme mevcut V20.10 çıktısına beş dosya ekler. `node stage-coast.mjs /tmp/base2010 /tmp/new211` derlemenin ortak bağımlılıklarını doğrular ve ayrı bir HTML ile dört modül/stil dosyası üretir. V20.10 kopyasının üzerine bu beş yeni dosya eklenerek test edilir. Mevcut önizleme giriş sayfası, servis çalışanı, ölçüm sayfası, V19.3 arşivi ve canlı kök dizin korunur.
 
 Bu dal uygulamanın kaynaklarını içerir. GitHub Pages için derlenen haritalar main dalında bulunur. Önceki sürümlerin ölçümleri aşağıda tarih sırasıyla korunmuştur.
 
@@ -16,7 +25,7 @@ npm ci
 ATLAS_PATH=/anadolu-zaman-atlasi/v20-preview npm run build
 ```
 
-Önizleme için web/out içeriği v20-preview/ altına kopyalanır. v20-preview/v19.3/ altındaki sabit V19.3 karşılaştırma arşivini koruyun. Ana harita için ATLAS_PATH=/anadolu-zaman-atlasi npm run build komutuyla tekrar derleyip web/out içeriğini köke yerleştirin. İki derlemenin Next.js yolları farklıdır. Kök dizindeki .nojekyll korunmalıdır. Derlemenin sonunda atlas-20.10.html ve eski bağlantılar için atlas-20.9.html, index.html ile aynı içeriğe sahip olur. Önceki önizlemenin servis çalışanı sorgu parametrelerini yok sayarak kayıtlı index.html dosyasını açabildiği için paylaşılan bağlantılar bu sürüme özgü yolu kullanır. Three.js dosyasının ön yükleme ve içe aktarma adreslerinde de aynı sürüm bulunur. Kaynak verilerin, stillerin ve çalışan modüllerin kopyası her derlemede prepare.mjs tarafından yerel public dizinine taşınır. Yeni modül ve katman eklerken kopya listesini kontrol edin. Uygulama statik çıktıyı hedefler. Kök index.html doğrudan açılırsa önceki sürüm çalışır.
+Önizleme için web/out içeriği v20-preview/ altına kopyalanır. v20-preview/v19.3/ altındaki sabit V19.3 karşılaştırma arşivini koruyun. Ana harita için ATLAS_PATH=/anadolu-zaman-atlasi npm run build komutuyla tekrar derleyip web/out içeriğini köke yerleştirin. İki derlemenin Next.js yolları farklıdır. Kök dizindeki .nojekyll korunmalıdır. Tam derlemenin sonunda atlas-20.11.html ve eski bağlantılar için atlas-20.10.html ile atlas-20.9.html, index.html ile aynı içeriğe sahip olur. Önceki önizlemenin servis çalışanı sorgu parametrelerini yok sayarak kayıtlı index.html dosyasını açabildiği için paylaşılan bağlantılar bu sürüme özgü yolu kullanır. Three.js dosyasının ön yükleme ve içe aktarma adreslerinde de aynı sürüm bulunur. Kaynak verilerin, stillerin ve çalışan modüllerin kopyası her derlemede prepare.mjs tarafından yerel public dizinine taşınır. Yeni modül ve katman eklerken kopya listesini kontrol edin. Uygulama statik çıktıyı hedefler. Kök index.html doğrudan açılırsa önceki sürüm çalışır.
 
 ## Test
 

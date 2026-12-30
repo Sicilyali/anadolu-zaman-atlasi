@@ -4,8 +4,8 @@ import {useEffect,useRef,useState} from 'react';
 const path=process.env.NEXT_PUBLIC_PATH || '';
 // The old preview worker can serve its saved index for any query string.
 // This path contains the identical HTML and bypasses that navigation cache.
-const urls=['/anadolu-zaman-atlasi/v20-preview/v19.3/',path+'/atlas-20.10.html'];
-const versions=['V19.3','V20.10'];
+const urls=['/anadolu-zaman-atlasi/v20-preview/v19.3/',path+'/atlas-20.11.html'];
+const versions=['V19.3','V20.11'];
 const order=[0,1,1,0,0,1];
 const target=800;
 type Sample={ms:number,webgl:boolean};
@@ -24,7 +24,7 @@ export default function Compare(){
   const running=round>=0;
   useEffect(()=>()=>cancel.current?.(),[]);
   const t=(tr:string,eng:string)=>en?eng:tr;
-  const link=(id:number)=>urls[id]+'?lab=1&lang='+(en?'en':'tr')+'&y=1453&style=A'+(id?'&v=20.10':'');
+  const link=(id:number)=>urls[id]+'?lab=1&lang='+(en?'en':'tr')+'&y=1453&style=A'+(id?'&v=20.11':'');
   const fmt=(n?:number|null)=>n==null?'—':n+' ms';
   const count=(xs:Sample[])=>xs.filter(x=>x.ms<target).length;
   const [live,preview]=samples.map(median);
@@ -62,7 +62,7 @@ export default function Compare(){
         const doc=frame.contentDocument;
         const canvas=doc?.querySelector<HTMLCanvasElement>('#scene');
         if(!doc||!canvas)return finish('missing');
-        if(id===1?!doc.querySelector('meta[name="atlas-version"][content="20.10"]'):
+        if(id===1?!doc.querySelector('meta[name="atlas-version"][content="20.11"]'):
           !doc.querySelector('script[src$="atlas.js?v=19.3"]'))return finish('stale');
         function check(){
           if(ended)return;
@@ -102,7 +102,7 @@ export default function Compare(){
     catch{setManual(true)}
   }
   return <main lang={en?'en':'tr'}>
-    <Head><title>V19.3 / V20.10 · {t('Atlas hız karşılaştırması','Atlas speed comparison')}</title></Head>
+    <Head><title>V19.3 / V20.11 · {t('Atlas hız karşılaştırması','Atlas speed comparison')}</title></Head>
     <header><b><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path d="M3 8l9-4 8 4 9-4v20l-9 4-8-4-9 4zM12 4v20m8-16v20"/>
       <path d="M3 20l4-5 5 3 8-6 4 4 5-3"/>
@@ -124,7 +124,7 @@ export default function Compare(){
     <div className="actions"><button className="run" disabled={running} onClick={run} aria-live="polite">{running?versions[order[round]]+' · '+t('Ölçülüyor','Measuring')+' '+(round+1)+' / 6':complete?t('Tekrar ölç','Run again'):t('Karşılaştırmayı başlat','Start comparison')}</button>
       {running&&<button onClick={()=>cancel.current?.()}>{t('Durdur','Stop')}</button>}
       {complete&&<button onClick={copy}>{copied?t('Kopyalandı','Copied'):t('Sonuçları kopyala','Copy results')}</button>}</div>
-    {complete&&<p className="note" role="status">{valid3d?<b>V20.10 · {change}</b>:t('Bazı turlarda 3B çizim doğrulanamadı. Sonuçları 3B hız karşılaştırması olarak kullanmayın.','Some runs did not confirm 3D rendering. Do not use these results as a 3D comparison.')}</p>}
+    {complete&&<p className="note" role="status">{valid3d?<b>V20.11 · {change}</b>:t('Bazı turlarda 3B çizim doğrulanamadı. Sonuçları 3B hız karşılaştırması olarak kullanmayın.','Some runs did not confirm 3D rendering. Do not use these results as a 3D comparison.')}</p>}
     {complete&&manual&&<textarea readOnly rows={4} onFocus={e=>e.currentTarget.select()} aria-label={t('Sonuçlar','Results')} value={summary}/>}
     {error&&<p className="note" role="alert">{error==='stale'?t('Sürüm eşleşmedi. Atlas sekmelerini kapatıp yeniden deneyin.','Version mismatch. Close atlas tabs and try again.'):error==='interrupted'?t('Test durdu. Sekmeyi açık tutup ekran boyutunu değiştirmeden yeniden deneyin.','Test stopped. Keep the tab active and its size unchanged, then retry.'):t('Harita yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.','The map failed to load. Check your connection and retry.')}</p>}
     <p>{t('İki sürüm sırayla üçer kez açılır. Sekmeyi açık tutun ve ekranı döndürmeyin. İlk turda da tarayıcı önbelleği kullanılabilir.','Each version opens three times. Keep this tab active and orientation fixed. Even the first run can use cached data.')}</p>

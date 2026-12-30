@@ -1,4 +1,4 @@
-import {transitions} from "./deltas.js?v=19";
+import {transitions,waterAlpha} from "./deltas.js?v=19";
 import {relief,display,ocean,theme} from "./terrain.js?v=19.2";
 import {guide} from "./guide.js?v=19";
 import { waterways } from "./harbours.js?v=19";
@@ -452,7 +452,15 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       canvas = document.createElement("canvas"),
       ctx = canvas.getContext("2d", { willReadFrequently: true });
     const strip=new Image();
-    strip.onload=()=>{if(active(8)&&bands)api.paint(false)};
+    let failed=false,cell;
+    const dates=[...list.map(f=>f[0]),2026];
+    const contains=([a,b])=>a>=x&&a<x+w&&b<=n&&b>n-h;
+    im.onerror=()=>{failed=true;ready()};
+    strip.onerror=()=>{cell=null;ready()};
+    strip.onload=()=>{
+      cell=null;ready();
+      if(active(8)&&bands)api.paint(false);
+    };
 
     let night,alpha,
       index = -1,
@@ -464,11 +472,38 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       ready();
       if (active(8)) api.paint(false);
     };
-    function load(){
+    function load(point=false){
       if(!im.src)im.src = "./" + name + "-sea.png?v=16";
-      if(bands&&!strip.src)strip.src="./"+name+"-bands.png?v=16";
+      if((bands||point)&&!strip.src)strip.src="./"+name+"-bands.png?v=16";
     }
-    const diff=transitions(im,[...list.map(f=>f[0]),2026],n,w,h);
+    const diff=transitions(im,dates,n,w,h);
+    // Read a single cell in each unmodified image strip. Never sample
+    // faded pixels, the satellite composite or the Miletus overlay.
+    function profile(pt){
+      if(!contains(pt))return null;
+      load(true);
+      if(!W)return {name,status:failed?"error":"loading"};
+      const col=Math.floor((pt[0]-x)*W/w),row=Math.floor((n-pt[1])*H/h);
+      if(row<0||row>=H||col<0||col>=W)return null;
+      if(cell?.col===col&&cell.row===row)return cell;
+      const count=dates.length;
+      const hasBand=strip.naturalWidth===W && strip.naturalHeight===H*(count-1);
+      const pixel=document.createElement("canvas");
+      pixel.width=2;pixel.height=count;
+      const g=pixel.getContext("2d",{willReadFrequently:true});
+      g.imageSmoothingEnabled=false;
+      for(let k=0;k<count;k++){
+        g.drawImage(im,col,row+k*H,1,1,0,k,1,1);
+        if(hasBand&&k<count-1)g.drawImage(strip,col,row+k*H,1,1,1,k,1,1);
+      }
+      const data=g.getImageData(0,0,2,count).data;
+      const phases=dates.map((year,k)=>({
+        year,water:waterAlpha(data[k*8+3]),
+        band:k===count-1?"modern":!hasBand?"unknown":
+          ({0:"outside",90:"change",118:"registration",175:"edge"})[data[k*8+7]]||"unknown"
+      }));
+      return cell={name,col,row,phases,status:"ready",bands:hasBand};
+    }
     function select(y) {
       if (!W) return false;
       let f = stage(list, y),
@@ -510,16 +545,9 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       return true;
     }
     return {
-      diff,load,
-      sample([lon,lat],year){
-        if(lon<x||lon>=x+w||lat>n||lat<=n-h||year<list[0][0])return null;
-        load();
-        if(!W)return null;
-        const phase=stage(list,year),k=phase?list.indexOf(phase):list.length;
-        const pixel=document.createElement("canvas");pixel.width=pixel.height=1;
-        const g=pixel.getContext("2d");
-        g.drawImage(im,Math.floor((lon-x)*W/w),k*H+Math.floor((n-lat)*H/h),1,1,0,0,1,1);
-        return {year:phase?.[0]??2026,water:g.getImageData(0,0,1,1).data[3]>127};
+      diff,load,contains,profile,
+      sample(pt,year){
+        return profile(pt)?.phases?.findLast(p=>p.year<=year)??null;
       },
       render(g, y) {
         if(delta.open&&y<list[0][0])return;
@@ -528,7 +556,8 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
         g.scale(1, -1);
         g.imageSmoothingQuality = "high";
         g.drawImage(canvas, x, -n, w, h);
-        const change=delta.open&&diff(delta.base,y);
+        const pair=state().pointPair;
+        const change=delta.open?diff(delta.base,y):pair?.name===name&&diff(y,pair.other);
         if(change)g.drawImage(change.canvas,x,-n,w,h);
         if(bands && index>=0 && index<list.length && strip.naturalWidth){
           g.drawImage(strip,0,index*H,W,H,x,-n,w,h);
@@ -551,18 +580,8 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
   function water(a, b) {
     return active(8) && seas.some((sea) => sea.water(a, b));
   }
-  const title = (i, k) =>
-    k == null
-      ? t("No earlier record", "Önceki kayıt yok")
-      : i === 0 && k === 200
-        ? t("≈ 200 CE", "≈ MS 200")
-        : i === 0 && k === 900
-          ? t("≈ 900 CE", "≈ MS 900")
-          : k === 1200
-            ? t("≈ 1200 CE", "≈ MS 1200")
-            : k === 1
-              ? t("≈ 1 CE", "≈ MS 1")
-              : "≈ " + fmt(k);
+  const title = (_,k) => k==null?t("No earlier record","Önceki kayıt yok"):
+    "≈ "+(k>0?t(k+" CE","MS "+k):fmt(k));
   const rivers = waterways({
     state,
     api,
@@ -578,8 +597,10 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
     if(active(8)){requestSurvey();seas.forEach(s=>s.load())}
     const { enabled: e, y, open } = state();
     story.render(y,active(8),[ef,mi].map((l,i)=>y===2026?t("Modern","Günümüz"):title(i,stage(l,y)?.[0])));
+    const pair=state().pointPair;
+    if(pair&&active(8))at("phase").textContent=pair.caption;
     const topo=terrain.ui();
-    stamp.hidden=terrain.enabled();
+    stamp.hidden=terrain.enabled()||state().regional||!!pair;
     if(terrain.enabled())at("phase").textContent=t("Historical markers · ","Tarihsel işaretler · ")+fmt(y)+t(" / fixed terrain"," / sabit topoğrafya");
     if (!open) return;
     if (active(6) && !loading && !failed)
@@ -768,7 +789,7 @@ export function landscape({ state, api, t, link, fmt, delta, ready }) {
       }
     rivers.paint(g, S);
     story.satellite(g);
-    if(!delta.open&&active(8)&&dataset&&api.camera()[2]<3&&!terrain.enabled()){
+    if(!delta.open&&!state().regional&&!state().pointPair&&active(8)&&dataset&&api.camera()[2]<3&&!terrain.enabled()){
       const key=period(),geo=dataset[key];
       if(geo){
         const water=dataset[key+"Water"];

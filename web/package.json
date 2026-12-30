@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "next build --webpack",
-    "postbuild": "node -e \"for(const v of ['20.9','20.10'])require('node:fs').copyFileSync('out/index.html','out/atlas-'+v+'.html')\"",
+    "postbuild": "node -e \"for(const v of ['20.9','20.10','20.11'])require('node:fs').copyFileSync('out/index.html','out/atlas-'+v+'.html')\"",
     "dev": "next dev --webpack",
     "predev": "node prepare.mjs",
     "prebuild": "node prepare.mjs"

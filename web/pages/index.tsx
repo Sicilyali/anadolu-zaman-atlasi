@@ -16,17 +16,17 @@ export function getStaticProps(){
 export default function Atlas({css,controls}:ReturnType<typeof getStaticProps>['props']){
   return <>
     <Head>
-      <meta name="atlas-version" content="20.10"/>
+      <meta name="atlas-version" content="20.11"/>
       <meta name="viewport" content="width=device-width,initial-scale=1"/>
-      <title>Anadolu Zaman Atlası · V20.10 | Anatolia Through Time</title>
-      {['src/early.js?v=20.10','src/three.js?v=20.10','src/map.js?v=20.10'].map(x=><link key={x} rel="modulepreload" href={'./'+x}/>)}
+      <title>Anadolu Zaman Atlası · V20.11 | Anatolia Through Time</title>
+      {['src/early.js?v=20.11','src/three.js?v=20.11','src/map.js?v=20.11'].map(x=><link key={x} rel="modulepreload" href={'./'+x}/>)}
       {['3.jpeg'].map(x=><link key={x} rel="preload" as="image" href={'./assets18/'+x}/>)}
       {['region20'].map(x=><link key={x} rel="preload" as="fetch" crossOrigin="anonymous" href={'./assets18/'+x+'.bin'}/>)}
       <style dangerouslySetInnerHTML={{__html:css}}/>
     </Head>
-    <script type="module" async src="./src/early.js?v=20.10"/>
+    <script type="module" async src="./src/early.js?v=20.11"/>
     <canvas id="scene"/><canvas id="labels"/><div id="state" role="status">Arazi yükleniyor…</div>
     <div style={{display:'contents'}} dangerouslySetInnerHTML={{__html:controls}}/>
-    <script type="module" src="./src/map.js?v=20.10"/>
+    <script type="module" src="./src/map.js?v=20.11"/>
   </>;
 }

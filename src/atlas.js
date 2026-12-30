@@ -1839,7 +1839,9 @@ function setTime() {
   el("jump").value = keyYears.includes(idx) ? idx : "";
   el("delta").disabled = !ott(idx);
   el("delta").classList.toggle("on", highlight && ott(idx));
-  el("hint").textContent = lab?.english() ? "Right-drag to rotate · Scroll to zoom · Click to inspect" : ott(idx)
+  el("hint").textContent = lab?.english() ? "Right-drag to rotate · Scroll to zoom · Click to inspect" : lab?.hydrology()
+    ? "Bir nokta seçin · Sağ tuşla döndürün · Tekerlekle yakınlaşın"
+    : ott(idx)
     ? "Bölgeyi seçerek geçmişini görün · Oklarla sınır değişimlerine geçin"
     : "Bir devleti seçin · Sağ tuşla döndürün · Tekerlekle yakınlaşın";
   if (ott(idx) && highlight)
@@ -2164,7 +2166,7 @@ function prepareGuard(kind){
   }
   clearTimeout(workerTimer);
   try{
-    worker??=new Worker("./src/navigation.js?v=20.10");
+    worker??=new Worker("./src/navigation.js?v=20.11");
     worker.onerror=worker.onmessageerror=fail;
     workerTimer=setTimeout(fail,4000);
     worker.onmessage=({data:image})=>{

@@ -8,7 +8,7 @@ async function fetchWorld(file){
     const response=await fetch('./assets18/world.bin');
     if(!response.ok)throw Error('world '+response.status);
     const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const worker=new Worker('./src/geometry.js?v=20.10');
+    const worker=new Worker('./src/geometry.js?v=20.11');
     let timer;
     try{
       return await new Promise((resolve,reject)=>{

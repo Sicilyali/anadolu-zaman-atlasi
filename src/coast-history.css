@@ -1,0 +1,36 @@
+#shoreHistory{margin:12px 0 16px;padding:1px 0 12px;border-block:1px solid var(--edge);color:var(--text);font-variant-numeric:tabular-nums}
+body #past19 #shoreHistory h3{margin-bottom:2px}
+#shoreHistory .shoreKey{font-size:11px;letter-spacing:.055em;text-transform:uppercase}
+#shoreHistory .pairGrid{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:5px;margin:10px 0 7px}
+#shoreHistory .pairCell{background:var(--soft);border-radius:8px;padding:7px;line-height:1.6}
+body #lab #shoreHistory label{font:600 11px/1.4 system-ui;display:block;margin:0}
+body #lab #shoreHistory select{background:var(--paper)!important;width:100%;padding:4px 3px;margin:4px 0 2px;font-weight:600}
+#shoreHistory #turnYears{align-self:center}
+#shoreHistory .pairCell>div{font-size:11px}
+#shoreHistory .grain{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;box-sizing:border-box}
+#shoreHistory .sea{border-radius:50%;background:#337890;border:1px solid #21586c}
+#shoreHistory .soil{background:repeating-linear-gradient(135deg,#976036 0 2px,#efd8b5 2px 4px);border:1px solid #865632}
+body.night #shoreHistory .sea{background:#8dd4eb}
+#shoreHistory .finding{font-weight:600;margin-block:6px}
+body #lab #shoreHistory #paintChanges{width:100%;min-height:36px;border-color:var(--brand)!important}
+body #lab #shoreHistory #paintChanges[aria-pressed=true]{background:var(--text)!important;color:var(--paper)!important}
+#shoreHistory h4{margin:15px 0 3px;font-size:13px}
+#shoreHistory .sequence{font-size:12px}
+#shoreHistory .epochs{display:grid;gap:3px;margin-top:7px}
+body #lab #shoreHistory .epoch{display:grid;grid-template-columns:16px 1fr 1.25fr 24px;padding:5px 7px;align-items:center;gap:3px;text-align:left;background:var(--paper)!important;min-height:40px;line-height:1.22}
+body #lab #shoreHistory .epoch[aria-pressed=true]{background:var(--soft)!important;box-shadow:inset 3px 0 0 var(--brand);border-color:var(--brand)!important}
+body #lab #shoreHistory .epoch:hover,body #lab #shoreHistory button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+#shoreHistory .epoch em{display:block;font:11px system-ui}
+body #lab #shoreHistory .epoch small{display:block;font:11px/1.2 system-ui;margin:0;letter-spacing:normal;text-transform:none}
+#shoreHistory .epoch strong{text-align:center;font-size:11px}
+#shoreHistory .shoreRefs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:9px}
+#shoreHistory summary{font-weight:600;margin:7px 0}
+body aside:has(#shoreHistory) #spaces{box-shadow:0 -20px 0 var(--paper)}
+
+@media(max-width:850px),(max-height:580px){
+  body #past19 #shoreHistory h3{margin:5px 0 1px;font-size:16px}
+  #shoreHistory .pairGrid{margin:5px 0}
+  #shoreHistory .pairCell{line-height:1.32;padding:5px 7px}
+  body #lab #shoreHistory select{margin:2px 0;min-height:32px}
+  #shoreHistory .finding{margin-block:4px}
+}

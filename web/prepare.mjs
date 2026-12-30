@@ -9,12 +9,12 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const to=join(root,'web/public');
 rmSync(to,{recursive:true,force:true});mkdirSync(to);
 for(const file of readdirSync(root)){
-  if(['src','terrain','assets18','study.js','.nojekyll','METHODS.md','research.html'].includes(file)||/\.(bin|geojson|webp|png|jpg)$/.test(file))
+  if(['src','terrain','assets18','study.js','.nojekyll','METHODS.md','V19.md','research.html'].includes(file)||/\.(bin|geojson|webp|png|jpg)$/.test(file))
     cpSync(join(root,file),join(to,file),{recursive:true});
 }
 // The preview gets its own service worker scope. Cache Next's immutable chunks too.
-const worker=readFileSync(join(root,'sw.js'),'utf8').replace('prefix+"19.3"','prefix+"20.10"')
-  .replace('["","index.html"].includes(local(url.origin+url.pathname))', '["","index.html","atlas-20.10.html"].includes(local(url.origin+url.pathname))')
+const worker=readFileSync(join(root,'sw.js'),'utf8').replace('prefix+"19.3"','prefix+"20.11"')
+  .replace('["","index.html"].includes(local(url.origin+url.pathname))', '["","index.html","atlas-20.11.html"].includes(local(url.origin+url.pathname))')
   .replace("world|base|pa","world|startpa20|region20|zones20|outer20|opening20|epochs20|pa20")
   .replace('const asset=u=>','const asset=u=>local(u).startsWith("_next/static/")||');
 writeFileSync(join(to,'sw.js'),worker);
@@ -24,7 +24,7 @@ import {pack} from './pack.mjs';
 for(const name of ['base','pa'])pack(join(to,'assets18'),name);
 const version=await buildTiles(join(to,'assets18'));
 await buildBands(join(to,'assets18'));
-const digest=createHash('sha256').update(version).update('20.10');
+const digest=createHash('sha256').update(version).update('20.11');
 for(const file of ['assets18/local.webp','assets18/3.jpeg','assets18/region20.bin','assets18/startpa20.bin','assets18/world1453.bin','study.js',...readdirSync(join(to,'src')).sort().map(f=>'src/'+f)])
   digest.update(readFileSync(join(to,file)));
 const settings={define:{TEXTURE_VERSION:JSON.stringify(digest.digest('hex')),TILE_VERSION:JSON.stringify(version)},bundle:true,minify:true,format:'esm',target:'es2022',legalComments:'inline'};
@@ -37,7 +37,8 @@ await build({...settings,entryPoints:['../src/atlas.js'],outfile:join(to,'src/ma
   plugins:[{
     name:'shared-atlas-data',
     setup(ctx){
-      ctx.onResolve({filter:/^\.\/three\.js$/},()=>({path:'./three.js?v=20.10',external:true}));
-      ctx.onResolve({filter:/^\.\/start\.js\?/},()=>({path:'./early.js?v=20.10',external:true}));
+      ctx.onResolve({filter:/^\.\/coast-history\.js\?/},({path})=>({path,external:true}));
+      ctx.onResolve({filter:/^\.\/three\.js$/},()=>({path:'./three.js?v=20.11',external:true}));
+      ctx.onResolve({filter:/^\.\/start\.js\?/},()=>({path:'./early.js?v=20.11',external:true}));
     }
   }]});

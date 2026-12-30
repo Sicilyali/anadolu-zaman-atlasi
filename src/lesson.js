@@ -25,7 +25,7 @@ export function snapshot(api,title,notes){
  output.toBlob(blob=>{
    if(!blob)return;
    const a=document.createElement('a');
-   a.download='Anatolia-V19.png';a.href=URL.createObjectURL(blob);a.click();
+   a.download='Anatolia-V'+(document.querySelector('meta[name="atlas-version"]')?.content||'20.11')+'.png';a.href=URL.createObjectURL(blob);a.click();
    setTimeout(()=>URL.revokeObjectURL(a.href),15000);
  });
 }
