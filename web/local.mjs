@@ -27,6 +27,23 @@ export function unpackSamples(plane,labels){
   }
   return data;
 }
+async function illumination(){
+  if(new URLSearchParams(location.search).get('quality')==='original')return image('3.jpeg');
+  const pic=document.createElement('picture');
+  for(const type of ['avif','webp']){
+    const source=document.createElement('source');
+    source.type='image/'+type;
+    source.srcset='./assets18/light.'+type;
+    pic.append(source);
+  }
+  const img=new Image();
+  pic.append(img);
+  try{
+    img.src='./assets18/3.jpeg';
+    await img.decode();
+    return img;
+  }catch{return image('3.jpeg')}
+}
 async function image(name){
   const img=new Image();
   await new Promise((resolve,reject)=>{
@@ -63,5 +80,5 @@ export function localTerrain(tiles,frame,small){
     }catch{/* Missing or corrupt band: use the complete original grid. */}
     return tiles.ensureDEM();
   }
-  tiles.local=[initial().catch(()=>null),image('3.jpeg').catch(()=>null)];
+  tiles.local=[initial().catch(()=>null),illumination().catch(()=>null)];
 }

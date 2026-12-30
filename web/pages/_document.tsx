@@ -1,5 +1,7 @@
-import {Html,Head,Main,NextScript} from "next/document";
-export default function Document(){
-  return <Html lang="tr"><Head><meta name="robots" content="noindex,nofollow" /></Head>
-    <body><Main/><NextScript/></body></Html>
+import Document,{Html,Head,Main,NextScript} from 'next/document';
+export default class AtlasDocument extends Document{
+  render(){
+    const lang=this.props.__NEXT_DATA__.page==='/en'?'en':'tr';
+    return <Html lang={lang}><Head/><body><Main/><NextScript/></body></Html>;
+  }
 }

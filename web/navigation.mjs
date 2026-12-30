@@ -11,6 +11,13 @@ self.onmessage=({data})=>{
     const list=rows.map(({shape,...row})=>({...row,p:shape.world?worldPath(shape.world):path(shape.local)}));
     const book=Object.fromEntries(changes.map(([id,,,shape])=>[id,{p:path(shape.local)}]));
     ground(g,coast,style);
+    if(data.opening){
+      geography(g,style,list,[null,images[0],null,images[1]],list[dynasty],changes,book);
+      shoreline(g,coast,style.S);
+      image=surface.transferToImageBitmap();
+      self.postMessage(image,[image]);
+      return;
+    }
     // Apply the complex coastline clip to the finished interior once.
     // Antialiasing at the shore is composited once instead of per polygon.
     const interior=new OffscreenCanvas(width,height);

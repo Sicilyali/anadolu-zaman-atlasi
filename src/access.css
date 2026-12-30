@@ -1,0 +1,25 @@
+.reader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:3px solid #b66a4c;outline-offset:2px}
+body #scale,body #years button,body header button,body #hint,body #yearbox input{font-size:12px}
+@media(max-width:850px),(max-height:580px){
+ body header{height:48px;padding:2px 4px;gap:3px}
+ body header button,body #navtime #jump,body #yearbox button,body #stampyear,body #spaces button,body #lab #past19 button,body #years button,body #scale,body #lab #past19 small{font-size:12px!important}
+ body header button,body #yearbox button,body nav button,body #comp,body #play,body #spaces button,body #lab #past19 button,body #lab #past19 select,body #navtime #jump{min-height:44px;min-width:44px}
+ body #navtime{top:49px}
+ body #yearbox{height:44px}
+ body #guide{top:96px}
+ body nav{top:108px}
+ body nav button{height:44px;width:44px}
+ body #spaces #night{flex-basis:44px}
+ body #lab #past19 #shoreHistory select{min-height:44px}
+ body aside.lab:has(#shoreHistory):not(.fold):not(.tall){max-height:max(39dvh,min(325px,46dvh))}
+ body #spaces{padding-bottom:2px}
+ body #years button{min-width:44px;min-height:24px}
+ body #navtime #jump{min-width:0}
+ body #sheet{height:44px}
+ body #spaces{top:44px}
+}
+@media(max-width:480px){body header strong,body header small{display:none}body header>button{flex:1 0 auto;padding:3px}body #yearbox #stampyear{width:49px}}
+@media(max-width:370px){body header{gap:1px}body header>button{padding-inline:1px}}
+@media(max-height:580px){body nav{display:grid;grid-template-columns:repeat(2,44px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

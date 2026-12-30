@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 const path=process.env.NEXT_PUBLIC_PATH || '';
 // The old preview worker can serve its saved index for any query string.
 // This path contains the identical HTML and bypasses that navigation cache.
-const urls=['/anadolu-zaman-atlasi/v20-preview/v19.3/',path+'/atlas-20.11.html'];
+const urls=[process.env.NEXT_PUBLIC_ARCHIVE || '/anadolu-zaman-atlasi/v20-preview/v19.3/',path+'/atlas-20.11.html'];
 const versions=['V19.3','V20.11'];
 const order=[0,1,1,0,0,1];
 const target=800;
@@ -102,7 +102,7 @@ export default function Compare(){
     catch{setManual(true)}
   }
   return <main lang={en?'en':'tr'}>
-    <Head><title>V19.3 / V20.11 · {t('Atlas hız karşılaştırması','Atlas speed comparison')}</title></Head>
+    <Head><meta name="robots" content="noindex,follow"/><title>V19.3 / V20.11 · {t('Atlas hız karşılaştırması','Atlas speed comparison')}</title></Head>
     <header><b><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path d="M3 8l9-4 8 4 9-4v20l-9 4-8-4-9 4zM12 4v20m8-16v20"/>
       <path d="M3 20l4-5 5 3 8-6 4 4 5-3"/>

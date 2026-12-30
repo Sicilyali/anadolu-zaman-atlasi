@@ -112,7 +112,7 @@ export function terrain(){
     performance.mark('atlas-native-strip');
     // Keep the existing cell representation so an adjacent camera or reload
     // can reuse each cell independently. Never read back the main canvas.
-    const cache=()=>{
+    const cache=async()=>{
       try{
         g.drawImage(light,0,0);
         const shade=g.getImageData(0,0,w,h).data;
@@ -123,6 +123,8 @@ export function terrain(){
             values[k]=pixels[off];values[k+1]=shade[off];
           }
           store(db,TILE_VERSION+'/'+t.id,values);
+          if(globalThis.scheduler?.yield)await scheduler.yield();
+          else await new Promise(resolve=>setTimeout(resolve,0));
         }
       }catch{}finally{c.width=0}
     };

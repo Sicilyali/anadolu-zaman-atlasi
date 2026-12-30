@@ -11,7 +11,7 @@ export async function research(api) {
     q = new URLSearchParams(location.search);
   let open = q.has("deltas") || q.has("logs") || q.has("story") || q.has("lab") || q.has("m") || q.has("lang"),
     delay;
-  let tr = q.get("lang") !== "en",
+  let tr = (q.get("lang") || document.documentElement.lang) !== "en",
     y = +q.get("y") || 1453,
     b = +q.get("b") || 1699,
     m = q.has("m") ? +q.get("m") : 2,
@@ -266,6 +266,11 @@ export async function research(api) {
     for(const node of $("years").children)node.textContent=fmt(years[node.dataset.i]);
     $("current").textContent=fmt(y);
     document.documentElement.lang = tr ? "tr" : "en";
+    const heading=document.querySelector("h1.reader");
+    if(heading){
+      heading.textContent=t("Anatolia Through Time","Anadolu Zaman Atlası");
+      document.title=heading.textContent+t(" | Interactive 3D historical atlas"," | Etkileşimli 3B tarih atlası");
+    }
     put("lang", tr ? "English" : "Türkçe");
     put("share", t("Copy link", "Bağlantıyı kopyala"));
     put(
@@ -939,6 +944,16 @@ export async function research(api) {
   $("split").oninput = api.draw;
   $("lang").onclick = () => {
     tr = !tr;
+    const u=new URL(location.href);
+    u.pathname=new URL(tr?'./':'./en/',document.baseURI).pathname;
+    u.searchParams.delete("lang");
+    // Preserve relative map URLs when changing the visible language route.
+    if(!document.querySelector("base")){
+      const base=document.createElement("base");
+      base.href=new URL("./",location.href).href;
+      document.head.prepend(base);
+    }else document.querySelector("base").href=document.baseURI;
+    window.history.replaceState(null,"",u);
     ui();
   };
   $("layers").onchange = async () => {
@@ -1148,7 +1163,7 @@ export async function research(api) {
     const pane=document.querySelector("aside"),card=$("shoreHistory");
     queuedPoint=card?null:pt;
     const small=matchMedia("(max-width:850px),(max-height:580px)").matches;
-    pane.scrollTop=Math.max(0,(card||$("past19")).offsetTop-(small?82:62));
+    pane.scrollTop=Math.max(0,(card||$("past19")).offsetTop-(small?94:62));
   }
   function visit(coords,example=false){
     $("search").blur();stop();api.stop();
@@ -1262,6 +1277,7 @@ export async function research(api) {
     ui();
     api.place(lon, lat, size, 0, 0.16);
   };
+  await globalThis.scheduler?.yield?.();
   ui();
   return {
     local: () => open && enabled[8] && api.camera()[2] < 1.4 && !compare(),

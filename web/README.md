@@ -429,3 +429,15 @@ python check-compare.py /path/to/v19.3-root out --root
 ```
 
 Son komut ana harita derlemesi içindir. Önizleme derlemesinde --root seçeneğini kaldırın. Harita testleri Playwright, check-navigation.py ayrıca Pillow gerektirir.
+
+## Publication candidate · V20.11
+
+The production source lives on v20-next until the Pages source is switched to GitHub Actions. The static export remains the live copy until a tested migration. The frozen [archive](https://github.com/Sicilyali/anadolu-zaman-atlasi/tree/archive) holds v19-preview/ and v20-preview/v19.3/. The deployment job copies them from a pinned revision. Removing these directories from the current source tree does not remove the objects from previous Git history.
+
+- Build with `npm ci` and `npm run build`. The prebuild step already runs prepare.mjs. Configure the Pages prefix with ATLAS_PATH and the comparison archive with ATLAS_ARCHIVE. No private keys are required.
+- Run `node check-budget.mjs out`, `node check-data.mjs out`, `python check-publish.py` and `python check-coast.py` from web. Install Playwright Chromium first. If needed set CHROME to the browser executable. The cold opening model budgets the selected AVIF shading, three map tiles and a possible navigation worker, with a 670,000-byte gzip limit. It excludes protocol overhead and post-load cache work. WebP and JPEG remain fallback formats. Use `?quality=original` to request the previous JPEG. Height, water and band samples are lossless.
+- The default 1453 opening needs the 1453 political record in startpa20.bin. It already avoids opening20.bin, base.bin and world.bin in the browser. Other dates, full political comparisons and movement outside the initial area can trigger additional downloads.
+- Published pages use separate canonical routes for Turkish and English. The Pages project can serve its own sitemap.xml. Only an origin-level robots.txt controls requests for the entire host.
+- The worker keys caches by scope and release digest. It installs the two entry pages and critical JS. Optional assets are cached on demand. Stored documents use separate TR and EN keys. Arbitrary map coordinates are omitted. The browser can evict stored assets. Offline coverage is limited to previously visited areas.
+- The software and rendered site are different artifacts. The CI job builds the source and publishes a Pages artifact only from main after the checks pass. Performance limits are monitored as warnings because emulated graphics vary between runners. SEO, data, packaging and browser assertions are blocking. A manual main run can create v20.11 with a static ZIP if the release does not exist.
+- Run `python press.py` after building to regenerate the cover, social card, phone capture and two desktop views. Rebuild to include them in the export. GitHub's repository social preview is a separate repository setting. The PNG, WebP and JPEG here are rendered from atlas data.

@@ -4,7 +4,7 @@ import {atlasData,partial,loadWorld} from "./start.js?v=19.3";
 import * as T from "./three.js";
 import { research } from "../study.js?v=19.3";
 let lab, second, secondTex;
-const englishBoot=new URLSearchParams(location.search).get("lang")==="en";
+const englishBoot=(new URLSearchParams(location.search).get("lang")||document.documentElement.lang)==="en";
 if(englishBoot)document.getElementById("state").textContent="Loading terrain…";
 // Prepare the renderer while the geometry module is still resolving.
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,1000);
@@ -1073,14 +1073,45 @@ function startSurface(){
   performance.mark("atlas-surface-start");
   gl.reserve(tex);
   const g=a.getContext("2d",{alpha:false}),land=visibleLand(frame);
-  ground(g,land,style);
+  if(!small)ground(g,land,style);
   return {a,g,frame,style,land,tex};
 }
-function finishSurface(surface){
+// A worker rasterises the same full-resolution surface without blocking input.
+// The main thread keeps the geometry for picking, labels and camera motion.
+async function openingBitmap({a,style},group){
+  if(typeof OffscreenCanvas==="undefined"||typeof Worker==="undefined")return;
+  let worker,timer,images;
+  try{
+    const {x,y,w,h}=style.box,list=inFrame(group,style.box);
+    const dynasty=list.indexOf(group[0]);
+    if(dynasty<0)return;
+    worker=new Worker("./src/navigation.js?v=20.11");
+    const result=new Promise(resolve=>{
+      worker.onerror=worker.onmessageerror=()=>resolve(null);
+      worker.onmessage=e=>resolve(e.data);
+      timer=setTimeout(()=>resolve(null),1800);
+    });
+    const rows=list.map(({p,c,alternate})=>({shape:shapes.get(p),c,alternate}));
+    const gains=changes[1453].map(([id,n,a])=>[id,n,a,shapes.get(book[id].p)]);
+    images=await Promise.all([imgs[1],imgs[3]].map(im=>createImageBitmap(im)));
+    worker.postMessage({opening:true,width:a.width,height:a.height,style:{...style,box:{x,y,w,h}},
+      rows,changes:gains,land:fine,dynasty,images},images);
+    return await result;
+  }catch{return null}
+  finally{clearTimeout(timer);worker?.terminate();images?.forEach(im=>im.close())}
+}
+async function finishSurface(surface){
   const {g,frame,style,land,tex}=surface;
   const rows=epochs[toIndex(1453)][3];
-  geography(g,style,inFrame(rows,frame),imgs,rows[0],changes[1453],book);
-  shoreline(g,land,style.S);
+  const bitmap=small&&await openingBitmap(surface,rows);
+  if(bitmap){
+    g.drawImage(bitmap,0,0);bitmap.close();
+    performance.mark("atlas-opening-worker");
+  }else{
+    if(small)ground(g,land,style);
+    geography(g,style,inFrame(rows,frame),imgs,rows[0],changes[1453],book);
+    shoreline(g,land,style.S);
+  }
   performance.mark("atlas-upload-start");
   gl.stage(tex);
   performance.mark("atlas-upload-end");
@@ -1827,7 +1858,13 @@ function regionHistory() {
   }
 }
 zoneOptions();
+let announceTimer;
 function setTime() {
+  clearTimeout(announceTimer);
+  announceTimer=setTimeout(()=>{
+    const status=el("announce");
+    if(status)status.textContent=(lab?.english()?"Map year ":"Harita yılı ")+el("current").textContent;
+  },250);
   if(!draggingTimeline)el("slider").value = pct(idx);
   const stamp=lab?.english()?(idx===last?"Today":epochs[idx][0].replace(/^MÖ (.+)$/,"$1 BCE")):epochs[idx][0];
   el("slider").setAttribute("aria-valuetext", stamp);
@@ -2004,7 +2041,7 @@ function place(x, y, z, angle = 0, pitch = 0.35) {
   }
   if (small) $("aside").classList.add("fold");
   function step(t) {
-    let p = ease(clamp((t - start) / 560, 0, 1));
+    let p = matchMedia("(prefers-reduced-motion: reduce)").matches?1:ease(clamp((t - start) / 560, 0, 1));
     lng = lerp(a, x, p);
     lat = lerp(b, y, p);
     span = c * Math.pow(z / c, p);
@@ -2449,6 +2486,10 @@ window.onresize = resize;
 window.onkeydown = (e) => {
   if ($("dialog").open || ["INPUT", "SELECT"].includes(e.target.tagName))
     return;
+  if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.target.isContentEditable||e.target.tagName==="TEXTAREA")return;
+  if(e.shiftKey&&e.code==="KeyS"&&el("turnYears")){
+    e.preventDefault();el("turnYears").click();return;
+  }
   if (e.key === "ArrowRight" || e.key === "ArrowLeft")
     jump(idx + (e.key === "ArrowRight" ? 1 : -1));
   if (e.key === "Escape" && chosen) select(null);
@@ -2482,6 +2523,7 @@ async function init() {
     ),
   );
   resize();
+  await globalThis.scheduler?.yield?.();
   const opening=startSurface();
   readWorld();
   await prepare(toIndex(1453));
@@ -2493,12 +2535,13 @@ async function init() {
   if(opening){
     try{
       await tiles.need(opening.frame);
-      if(tiles.matches?.(frameBounds()))finishSurface(opening);
+      if(tiles.matches?.(frameBounds()))await finishSurface(opening);
     }catch{performance.mark("atlas-stage-fallback")} // requirements() retries failed tiles.
     finally{
       if(!staged){opening.tex.dispose();opening.a.width=0}
     }
   }
+  await globalThis.scheduler?.yield?.();
   lab = await research({
     politics,atlasRows,ensureWorld,moreAreas,worldReady:()=>full,images:imgs,dem:heights[1],
     focusTerrain(x,y,z,angle,pitch){
@@ -2546,6 +2589,7 @@ async function init() {
     }catch{tileError();return}
   }
   await tiles?.firstLayer?.ready();
+  await globalThis.scheduler?.yield?.();
   tiles?.activate();
   ready = true;
   el("state").remove();
@@ -2553,6 +2597,7 @@ async function init() {
   lab.restore();
   if("serviceWorker" in navigator && isSecureContext){
     requestAnimationFrame(()=>requestAnimationFrame(async()=>{
+      if(window.requestIdleCallback)await new Promise(resolve=>requestIdleCallback(resolve,{timeout:1200}));
       try{
         await navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"});
         const reg=await navigator.serviceWorker.ready;
