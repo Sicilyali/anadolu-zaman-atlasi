@@ -2649,7 +2649,7 @@ async function init() {
         if(!gl)tilt=0;
         rebuild();
       },
-      async print(width,values,vector=false){
+      async print(width,values,vector=false,whole=false){
         const previous=cameraState();
         try{
           clearTimeout(refresh);cancelAnimationFrame(move);cancelAnimationFrame(motionFrame);
@@ -2665,7 +2665,7 @@ async function init() {
           const data=vector?{
             year:stamp(idx),land:span>90?coarse:fine,
             labels:hit.filter(row=>row[5]).map(([u,v,,,r,text,size,big])=>({u:u*dpr,v:v*dpr,text,size:size*dpr,big})),
-            rows:inFrame(epochs[idx][3],box).map(r=>({
+            rows:(whole?epochs[idx][3].slice().reverse():inFrame(epochs[idx][3],box)).map(r=>({
               id:r.id,name:englishBoot?(r.source||(r.id==="dynasty"?"Ottoman Empire":r.n)):r.n,
               city:r.city,x:r.x,y:r.y,major:!!r.star,shape:shapes.get(r.p),color:mapColors().tint[r.c],
               source:r.id==="dynasty"?"Padişahlar Atlası":r.source?"Cliopatria":idx===last?"Natural Earth":"Atlas compilation",

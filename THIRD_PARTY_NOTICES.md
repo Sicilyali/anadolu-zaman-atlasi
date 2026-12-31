@@ -17,3 +17,4 @@ The MIT license covers original software only. It does not relicense the data, q
 A combined archive has no blanket Creative Commons grant. Check each source before extracting or commercially redistributing data. Repository software dependencies retain their own licenses as recorded by npm.
 
 GIS export uses clipper-lib 6.4.2 (Angus Johnson, Boost Software License), jsPDF (MIT), fflate (MIT), and DejaVu Sans. See web/package-lock.json for versions and src/*-LICENSE.txt in the built application for font, jsPDF and fflate notices.
+GeoPackage export uses sql.js (MIT). See src/sql.js-LICENSE.txt in the build.

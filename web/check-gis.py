@@ -38,13 +38,19 @@ try:
             p.locator('#twin summary').click()
             p.locator('#mapTitle').fill('Anadolu’da siyasi sınırların değişimi')
             p.locator('#applyPrint').click()
-            for fmt,ext in [('qgis','zip'),('vector','pdf'),('svg','svg'),('json','geo.zip'),('tif','tif')]:
+            for fmt,ext in [('qgis','zip'),('gpkg','gpkg'),('vector','pdf'),('svg','svg'),('json','geo.zip'),('tif','tif')]:
                 if fmt=='tif':p.locator('#layout').select_option(label='A')
                 p.locator('#geoFormat').select_option(value=fmt)
                 with p.expect_download(timeout=55000) as result:p.locator('#exportGIS').click()
                 path=Path('/tmp/export.'+ext)
                 result.value.save_as(path)
                 print(fmt,path.stat().st_size,flush=True)
+                if fmt=="gpkg":
+                    import sqlite3
+                    with sqlite3.connect(path) as db:
+                        assert db.execute("pragma integrity_check").fetchone()[0]=="ok"
+                        assert db.execute("select count(*) from gpkg_geometry_columns").fetchone()[0]==4
+                        assert db.execute("select count(*) from layer_styles").fetchone()[0]==4
                 if fmt=='qgis':
                     with zipfile.ZipFile(path) as z:
                         assert 'Anatolia.qgs' in z.namelist()
