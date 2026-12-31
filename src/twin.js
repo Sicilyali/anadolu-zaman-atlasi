@@ -35,6 +35,7 @@ export function openPair({years,fmt,t,y,camera,lang}){
  <button id="applyPrint">${t("Done","Tamam")}</button></div></details>
  <select id="geoFormat" aria-label="${t("Export format","Aktarım biçimi")}"><option value="vector">${t("Vector PDF","Vektör PDF")}</option><option value="svg">SVG</option><option value="tif">GeoTIFF</option><option value="json">GeoJSON</option><option value="gpkg">GeoPackage</option><option value="qgis">QGIS ZIP</option></select>
  <select id="scopeGIS" aria-label="${t("Vector scope","Vektör kapsamı")}"><option value="full">${t("Full atlas vectors","Tam atlas geometrileri")}</option><option value="frame">${t("Map frame","Harita çerçevesi")}</option></select>
+ <button id="areaCompare">${t("Area change","Alan değişimi")}</button>
  <button id="exportGIS">${t("Export","Aktar")}</button>
  <button id="paper">A4 PNG</button><button id="pdfOut">PDF</button><button id="closeTwin" aria-label="${t("Close","Kapat")}">×</button></div>
  <div class="maps"></div><div class="bar">${t("Click to query both dates · Drag to pan, scroll to zoom. Outlines are approximate. Unmapped areas may lack records. Print resets north and tilt.","İki yılı sorgulamak için haritaya dokunun. Kaydırma ve yakınlaştırma bağlıdır. Sınırlar yaklaşık. Boş alanlarda veri eksik olabilir. Baskı kuzey yukarı ve eğimsizdir.")}</div>`;
@@ -75,6 +76,7 @@ export function openPair({years,fmt,t,y,camera,lang}){
  }
  $("#swapPair").onclick=()=>{[dates[0].value,dates[1].value]=[dates[1].value,dates[0].value];change()};
  $("#homePair").onclick=()=>{panes.forEach(p=>p.focus(camera));last="";point=null;message()};
+ $("#areaCompare").onclick=async()=>{ const pair=dates.map(e=>years[+e.value]);try{const m=await import("./areas.js?v=20.12");if(d.open)m.openAreas(pair,t)}catch(e){console.error(e);alert(t("Unavailable","Analiz açılamadı"))} };
  $("#applyPrint").onclick=()=>$("details").open=false;
  $("#paper").onclick=()=>render(false);
  $("#pdfOut").onclick=()=>render(true);

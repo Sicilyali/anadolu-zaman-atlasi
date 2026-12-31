@@ -45,3 +45,4 @@ for(const dep of ['fflate','jspdf','dejavu-fonts-ttf']){
 }
 await build({entryPoints:['geopackage.mjs'],outfile:join(to,'src/geopackage.js'),bundle:true,format:'esm',minify:true,legalComments:'inline',external:['node:*','fs','path','crypto','module','url']});
 cpSync('node_modules/sql.js/LICENSE',join(to,'src/sql.js-LICENSE.txt'));
+await build({entryPoints:['areas.mjs'],outfile:join(to,'src/areas.js'),bundle:true,format:'esm',minify:true,legalComments:'inline'});
