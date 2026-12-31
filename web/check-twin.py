@@ -76,6 +76,7 @@ try:
             assert frames.last.evaluate("f=>f.contentWindow.atlasPane.index()")==642
             im.thumbnail((680,480));im.save('/tmp/print'+str(w)+'.png')
             p.locator('#closeTwin').click()
+            p.locator("#twin").wait_for(state="detached")
             assert not frames.count() and not errors,errors
             p.close()
         browser.close()
