@@ -43,6 +43,7 @@ jobs:
           node check-budget.mjs out
           node check-data.mjs out
           python check-publish.py
+          python check-twin.py
           python check-coast.py
       - name: Lighthouse CI
         working-directory: web

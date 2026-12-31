@@ -1155,6 +1155,23 @@ export async function research(api) {
   pairLabel();
   $("lang").addEventListener("click",pairLabel);
   export19.after(pairButton);
+  if(window===parent){
+    const twin=document.createElement("button");
+    twin.id="twinLaunch";
+    const label=()=>twin.textContent=t("Dual map · A4","Çift harita · A4");
+    label();$("lang").addEventListener("click",label);
+    twin.style.cssText="width:100%;margin:4px 0;min-height:44px";
+    $("share").parentElement.append(twin);
+    $("share").parentElement.style.flexWrap="wrap";
+    twin.onclick=async()=>{
+      api.stop();twin.disabled=true;
+      try{
+        const {openPair}=await import(new URL("src/twin.js?v=20.12",document.baseURI).href);
+        openPair({years,fmt,t,y,camera:api.camera(),lang:tr?"tr":"en"});
+      }catch{alert(t("Could not load comparison","Karşılaştırma yüklenemedi"))}
+      finally{twin.disabled=false}
+    };
+  }
   pairButton.onclick=()=>{
     if(!first){first={year:y,frame:capture(),camera:api.camera()};pairLabel();return}
     if(y!==first.year){

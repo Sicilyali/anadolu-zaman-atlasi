@@ -578,7 +578,7 @@ function incorporate(i) {
   for (let a of rows) {
     let { name, f, t, wiki, q, size, x0, x1, y0, y1, lx, ly } = a;
     if (
-      (name === "Ottoman Empire" && y >= 1920) ||
+      (name === "Ottoman Empire" && (y >= 1920 || (pane && ott(i)))) ||
       name === "Republic of Turkey"
     )
       continue;
@@ -937,12 +937,14 @@ function elevation(x, y) {
   const base=a*Math.min(1,span/3);
   return lab?.relief.height(x,y,base,span) ?? base;
 }
+const pane=parent!==window && new URLSearchParams(location.search).get("pane")==="1";
+let paperSize=null;
 function resize() {
-  if(ready && W===innerWidth && H===innerHeight && dpr===Math.min(2,devicePixelRatio||1))return;
-  W = innerWidth;
-  H = innerHeight;
+  if(!pane && ready && W===innerWidth && H===innerHeight && dpr===Math.min(2,devicePixelRatio||1))return;
+  W = paperSize?.[0]??innerWidth;
+  H = paperSize?.[1]??innerHeight;
   small = W <= 850 || H <= 580;
-  dpr = Math.min(2, devicePixelRatio || 1);
+  dpr = paperSize?2:Math.min(2, devicePixelRatio || 1);
   cv.width = W * dpr;
   cv.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -953,11 +955,11 @@ function resize() {
     flat.width = cv.width;
     flat.height = cv.height;
   }
-  CX = small ? W * 0.48 : W * 0.5 + 103;
-  CY = small ? H * 0.53 : H * 0.47;
+  CX = pane?W/2:small ? W * 0.48 : W * 0.5 + 103;
+  CY = pane?H/2:small ? H * 0.53 : H * 0.47;
   if (ready){dropView();rebuild()}
 }
-function scale(){S=mapScale(W,H,small,span,k)}
+function scale(){S=pane?Math.min(W/(span*k),H/(span*.345)):mapScale(W,H,small,span,k)}
 function frameBounds(turn=false){
   scale();
   return footprint({W,H,small,CX,CY,S,tilt,az,lng,lat,span,k,turn,detailed:lab?.relief.enabled()});
@@ -1221,7 +1223,7 @@ function paint(blend = true,freshGeometry=false,overlap=null) {
   if (!ready) return;
   cancelAnimationFrame(anim);
   releasePrevious();
-  blend=!!(blend && atlas && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  blend=!!(!pane && blend && atlas && !matchMedia("(prefers-reduced-motion: reduce)").matches);
   const reusable=!blend && texture ? [texture.image.width,texture.image.height] : null;
   if(blend){
     oldAtlas=atlas;
@@ -1421,18 +1423,18 @@ function labels(i, alpha, live) {
   ctx.lineJoin = "round";
   function ok(u, v, r, h) {
     return (
-      (small || u - r > W * 0.02 + 280) &&
+      (pane || small || u - r > W * 0.02 + 280) &&
       u > r &&
       u < W - r &&
-      v > (small ? 148 : 74) &&
-      v < H - 99 &&
+      v > (pane?14:small ? 148 : 74) &&
+      v < H - (pane?14:99) &&
       !used.some(
         ([x, y, w, t]) =>
           Math.abs(x - u) < r + w + 3 && Math.abs(y - v) < h + t + 3,
       )
     );
   }
-  const limit=(small?7:19)*(span<12?2:1)*(document.body.dataset.design==="B"?.65:1);
+  const limit=(pane?Math.max(14,Math.round(W*H/18500)):small?7:19)*(span<12?2:1)*(document.body.dataset.design==="B"?.65:1);
   function label(t, u, v, sz, big, r) {
     if(used.length>=limit&&r!==chosen)return false;
     ctx.font =
@@ -1453,11 +1455,11 @@ function labels(i, alpha, live) {
       if (!r.city) continue;
       let [u, v] = project(r.x, r.y);
       if (!Number.isFinite(v) || u < 0 || u > W || v < 0 || v > H) continue;
-      if (
+      if (!pane && (
         (!small && u < W * 0.02 + 272) ||
         (u > W * 0.98 - 48 && v < 430) ||
         v < (small ? 142 : 72) ||
-        v > H - 103
+        v > H - 103)
       )
         continue;
       if (
@@ -1484,6 +1486,7 @@ function labels(i, alpha, live) {
       ctx.fill();
       if (live) hit.push([u, v, l + 5, l + 5, r]);
       used.push([u, v, l, l]);
+      if(pane&&!r.star&&used.length>limit*.48)continue;
       if (!r.star && span > 125 && r !== chosen) continue;
       for (let d of [-1, 1])
         if (label(r.city, u, v + d * (l + 11), r.star ? 13 : 11, false, r))
@@ -2428,6 +2431,9 @@ cv.onpointerup = async (e) => {
   let x = e.clientX,
     y = e.clientY,
     [u, v] = where(x, y);
+  if(pane){
+    window.dispatchEvent(new CustomEvent("atlas-point",{detail:[u,v]}));return;
+  }
   if (lab?.point(u, v, x, y)) return;
   let r = hit.find(
     ([a, b, w, h]) => Math.abs(x - a) < w && Math.abs(y - b) < h,
@@ -2504,6 +2510,7 @@ cv.onpointerup = async (e) => {
 };
 window.onresize = resize;
 window.onkeydown = (e) => {
+  if(pane||document.getElementById("twin")?.open)return;
   if ($("dialog").open || ["INPUT", "SELECT"].includes(e.target.tagName))
     return;
   if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.target.isContentEditable||e.target.tagName==="TEXTAREA")return;
@@ -2616,6 +2623,54 @@ async function init() {
   el("state").remove();
   await update(lab.initial);
   lab.restore();
+  if(pane){
+    highlight=false;
+    paint(false);
+    window.atlasPane={
+      view:cameraState,
+      identify(x,y){
+        const r=displayed(epochs[idx][3],x,y);
+        if(!r)return null;
+        const name=englishBoot?(r.source||(r.id==="dynasty"?"Ottoman Empire":r.n)):r.n;
+        const source=r.id==="dynasty"?"Padişahlar Atlası "+timeMap[yearOf(idx)]:
+          r.source?"Cliopatria":idx===last?"Natural Earth 2024":englishBoot?"Atlas compilation":"Atlas derlemesi";
+        return name+" · "+source;
+      },
+      index:()=>idx,
+      async date(i){
+        chosen=null;
+        await update(i);
+        if(idx!==i)throw Error("Year unavailable");
+      },
+      focus(values){
+        if(values.every((n,i)=>n===cameraState()[i]))return;
+        cancelAnimationFrame(move);cancelAnimationFrame(motionFrame);motionFrame=0;motionKind="";
+        [lng,lat,span,az,tilt]=values;
+        if(!gl)tilt=0;
+        rebuild();
+      },
+      async print(width,values){
+        const previous=cameraState();
+        try{
+          clearTimeout(refresh);cancelAnimationFrame(move);cancelAnimationFrame(motionFrame);
+          motionFrame=0;motionKind="";
+          [lng,lat,span]=values;
+          az=tilt=0;paperSize=[width,840];resize();
+          let wait;
+          while((wait=requirements(frameBounds())))await wait;
+          rebuild();draw();
+          if(flat.width!==width*2 || (gl && (flat.getContext("webgl2").isContextLost()||flat.getContext("webgl2").drawingBufferWidth!==flat.width)))throw Error("GPU");
+          const image=raster(flat.width,flat.height),g=image.getContext("2d");
+          g.drawImage(flat,0,0);g.drawImage(cv,0,0);
+          return {image,km:111.32*Math.cos(lat*Math.PI/180)/(k*S*dpr),
+            model:ott(idx)?timeMap[yearOf(idx)]:null,modern:idx===last};
+        }finally{
+          paperSize=null;[lng,lat,span,az,tilt]=previous;resize();
+        }
+      }
+    };
+    return;
+  }
   if("serviceWorker" in navigator && isSecureContext){
     requestAnimationFrame(()=>requestAnimationFrame(async()=>{
       if(window.requestIdleCallback)await new Promise(resolve=>requestIdleCallback(resolve,{timeout:1200}));
