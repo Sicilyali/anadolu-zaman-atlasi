@@ -22,10 +22,22 @@ export function snapshot(api,title,notes){
  g.fillText(title,pad,h+2*size,w-2*pad);
  g.font=size+'px sans-serif';
  lines.forEach((line,i)=>g.fillText(line,pad,h+(3.6+1.4*i)*size,w-2*pad));
- output.toBlob(blob=>{
+ return {output,save(first){
+ let image=output;
+ if(first){
+   const a=first.output;
+   image=document.createElement('canvas');
+   image.width=a.width+w+4;image.height=Math.max(a.height,output.height);
+   const ctx=image.getContext('2d');
+   ctx.fillStyle='#faf9f5';ctx.fillRect(0,0,image.width,image.height);
+   ctx.drawImage(a,0,0);ctx.drawImage(output,a.width+4,0);
+   ctx.fillStyle='#776d60';ctx.fillRect(a.width,0,4,image.height);
+ }
+ image.toBlob(blob=>{
    if(!blob)return;
    const a=document.createElement('a');
    a.download='Anatolia-V'+(document.querySelector('meta[name="atlas-version"]')?.content||'20.11')+'.png';a.href=URL.createObjectURL(blob);a.click();
    setTimeout(()=>URL.revokeObjectURL(a.href),15000);
  });
+ }};
 }

@@ -742,6 +742,26 @@ function switchPanel(r) {
   let panel = el("more");
   panel.replaceChildren();
   if (!r) return;
+  const en=lab?.english(), tr=(a,b)=>en?a:b;
+  const year=n=>n<0?tr(-n+" BCE","MÖ "+(-n)):String(n);
+  const pa=r.id==="dynasty", modern=idx===last;
+  const card=document.createElement("div");
+  card.id="boundaryEvidence";
+  card.style.cssText="border-inline-start:3px dashed currentColor;padding:6px 10px;margin:8px 0;font-size:13px;line-height:1.45";
+  const source=modern?"Natural Earth":pa?"Padişahlar Atlası":r.source?"Cliopatria":tr("Editorial geometry","Editoryal çizim");
+  const range=modern?"2024":pa?timeMap[yearOf(idx)]:r.source?year(r.from)+" – "+year(r.to):tr("Record missing","Kayıt eksik");
+  const heading=document.createElement("strong");
+  heading.textContent=source+" · "+range;
+  const link=document.createElement("a");
+  link.href=pa?"https://doi.org/10.5281/zenodo.24258905":modern?"https://www.naturalearthdata.com/":"./METHODS.md";
+  link.target="_blank";link.rel="noreferrer";
+  link.textContent=tr("Source and methods","Kaynak ve yöntem");
+  card.append(heading,document.createElement("br"),modern?tr("Generalised modern outline.","Genelleştirilmiş güncel sınır."):
+    pa?tr("Reconstructed year-end extent. Local control can differ.","Yıl sonu rekonstrüksiyonu. Yerel hâkimiyet farklı olabilir."):
+    r.source?tr("Approximate reconstruction. Dates describe this geometry only.","Yaklaşık rekonstrüksiyon. Tarihler yalnızca bu çizimin geçerlilik aralığıdır."):
+    tr("Individual provenance unverified. Do not infer local control.","Tekil kaynak doğrulanmadı. Yerel hâkimiyet çıkarılamaz."));
+  if(!r.source)card.append(link);
+  panel.append(card);
   if (r.source) {
     let piece = document.createElement("div");
     piece.className = "sourceName";
@@ -752,14 +772,14 @@ function switchPanel(r) {
       a.href = "https://www.wikidata.org/wiki/" + r.q;
       a.target = "_blank";
       a.rel = "noreferrer";
-      a.textContent = "Devlet kaydı";
+      a.textContent = tr("Polity record","Devlet kaydı");
       panel.append(a);
     }
     let a = document.createElement("a");
     a.href = "https://doi.org/10.1038/s41597-025-04516-9";
     a.target = "_blank";
     a.rel = "noreferrer";
-    a.textContent = "Veri yöntemi";
+    a.textContent = tr("Data methods","Veri yöntemi");
     panel.append(a);
     if(!full){
       ensureWorld().then(ok=>{if(ok&&chosen===r)switchPanel(r)});
@@ -774,8 +794,8 @@ function switchPanel(r) {
       next = acts.filter((t) => t.f > stamp(idx)).sort((a, b) => a.f - b.f)[0];
     if (ott(idx))
       for (let [z, tag] of [
-        [prev?.t, "Önceki çizim"],
-        [next?.f, "Sonraki çizim"],
+        [prev?.t, tr("Earlier outline","Önceki çizim")],
+        [next?.f, tr("Later outline","Sonraki çizim")],
       ])
         if (z && z >= 1299 && z <= 1922) {
           let b = document.createElement("button");
@@ -2574,6 +2594,7 @@ async function init() {
       update(i);
     },
     stop,
+    refreshEvidence:()=>switchPanel(chosen),
     camera: () => [lng, lat, span, az, tilt],
   });
   if(lab.initialCamera){

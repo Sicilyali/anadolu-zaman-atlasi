@@ -674,7 +674,11 @@ export async function research(api) {
         : t("Show differences", "Farkları göster"),
     );
     let left = m === 0 ? "Cliopatria " + y : "A · " + y,
-      right = m === 0 ? "Padişahlar " + y : "B · " + b;
+      right = m === 0 ? "Padişahlar " + keys[y] : "B · " + b;
+    if(m===1){
+      left+=" → "+keys[y];
+      right+=" → "+keys[b];
+    }
     put(
       "pair",
       m === 2
@@ -694,6 +698,7 @@ export async function research(api) {
           (m !== 2 && (!A || !B)
             ? t(" · □ Missing layer", " · □ Katman yok")
             : "");
+    if(m===1)$("swatch").append(t(" · Ottoman only. Background A. → model year"," · Yalnız Osmanlı. Altlık A. → model yılı"));
     put("range", world(y).length + t(" records", " kayıt"));
     let o = ott(y)[0],
       src =
@@ -954,7 +959,7 @@ export async function research(api) {
       document.head.prepend(base);
     }else document.querySelector("base").href=document.baseURI;
     window.history.replaceState(null,"",u);
-    ui();
+    ui();api.refreshEvidence();
   };
   $("layers").onchange = async () => {
     const turnoverInput=$("layers").querySelectorAll("input")[5];
@@ -1127,8 +1132,9 @@ export async function research(api) {
   const export19=document.createElement("button");
   export19.textContent="PNG ↓";
   $("share").after(export19);
-  export19.onclick=()=>snapshot(api,t("Anatolia Through Time","Anadolu Zaman Atlası")+" · "+fmt(y),[
+  const capture=()=>snapshot(api,t("Anatolia Through Time","Anadolu Zaman Atlası")+" · "+fmt(y),[
     t("Approximate map • V"+version+" • Centre ","Yaklaşık harita • V"+version+" • Merkez ")+api.camera().slice(0,2).map(n=>n.toFixed(4)).join(", "),
+    compare()&&[$("pair").textContent,$("swatch").textContent].join(" · "),
     enabled[8]&&$("phase").textContent,
     enabled[8]&&"Stock et al. · 10.1002/esp.3914 / Herda et al. · PDIA 2016",
     geo.story.site>=0&&geo.story.step===4&&"Contains modified Copernicus Sentinel data 2025",
@@ -1137,6 +1143,27 @@ export async function research(api) {
     "Natural Earth · Mapzen · Cliopatria (10.1038/s41597-025-04516-9) · Padişahlar Atlası (10.5281/zenodo.24258905)",
     "github.com/Sicilyali/anadolu-zaman-atlasi/tree/v20-next"
   ]);
+  export19.onclick=()=>capture().save();
+  const pairButton=document.createElement("button");
+  pairButton.type="button";
+  let first=null;
+  function pairLabel(){
+    pairButton.textContent=first?"B → PNG":"A + B";
+    pairButton.title=first?t("Save both dates or click again in the same year to cancel","İki tarihi kaydet veya aynı yılda tekrar basarak iptal et"):t("Capture A, change year, then capture B","A’yı al, yılı değiştir, B’yi al");
+    pairButton.setAttribute("aria-label",pairButton.title);
+  }
+  pairLabel();
+  $("lang").addEventListener("click",pairLabel);
+  export19.after(pairButton);
+  pairButton.onclick=()=>{
+    if(!first){first={year:y,frame:capture(),camera:api.camera()};pairLabel();return}
+    if(y!==first.year){
+      if(api.camera().some((n,i)=>Math.abs(n-first.camera[i])>1e-5)&&
+        !confirm(t("Camera changed. Save different views?","Kamera değişti. Farklı görünümler kaydedilsin mi?")))return;
+      capture().save(first.frame);
+    }
+    first=null;pairLabel();
+  };
   const local=pilot({q,t,fmt,link,years,owners,onAction(action,value){
     if(action==="shoreCsv"){save(value.name+"-phases.csv",value.csv());return}
     if(action==="change"||action==="phase"){
