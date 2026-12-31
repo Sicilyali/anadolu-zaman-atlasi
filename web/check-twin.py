@@ -57,6 +57,10 @@ try:
             p.wait_for_timeout(800)
             assert frames.first.evaluate("f=>f.contentWindow.atlasPane.view()[2]") < initial
             p.screenshot(path='/tmp/twin'+str(w)+'.png')
+            p.locator('#twin summary').click()
+            p.locator('#mapTitle').fill('Anadolu’da siyasi sınırların değişimi' if w>500 else 'Anatolia in 1453')
+            p.locator('#byline').fill('Sicilyali')
+            p.locator('#applyPrint').click()
             if w<500:p.locator('#layout').select_option(label='B')
             with p.expect_download(timeout=45000) as download:p.locator('#paper').click()
             im=Image.open(download.value.path())
@@ -67,6 +71,15 @@ try:
                 a,b=[im.crop((x,289,x+1620,1969)).convert("RGB") for x in (110,1778)]
                 assert ImageChops.difference(a,b).getbbox()
             download.value.save_as('/tmp/atlas-'+str(w)+'.png')
+            with p.expect_download(timeout=45000) as pdf:p.locator('#pdfOut').click()
+            pdf.value.save_as('/tmp/atlas-'+str(w)+'.pdf')
+            from pathlib import Path
+            import zlib
+            data=Path('/tmp/atlas-'+str(w)+'.pdf').read_bytes()
+            assert b"/MediaBox [0 0 841.8898 595.2756]" in data
+            raw=zlib.decompress(data.split(b"stream\n",1)[1])
+            assert raw==im.convert("RGB").tobytes()
+            print('PDF RGB matches PNG',flush=True)
             p.locator('#twin .map select').first.select_option(index=0)
             p.wait_for_selector('#paper:enabled')
             assert p.evaluate(years)[1]=='1453'

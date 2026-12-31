@@ -2662,7 +2662,7 @@ async function init() {
           if(flat.width!==width*2 || (gl && (flat.getContext("webgl2").isContextLost()||flat.getContext("webgl2").drawingBufferWidth!==flat.width)))throw Error("GPU");
           const image=raster(flat.width,flat.height),g=image.getContext("2d");
           g.drawImage(flat,0,0);g.drawImage(cv,0,0);
-          return {image,km:111.32*Math.cos(lat*Math.PI/180)/(k*S*dpr),
+          return {image,pxLon:k*S*dpr,pxLat:S*dpr,km:111.32*Math.cos(lat*Math.PI/180)/(k*S*dpr),
             model:ott(idx)?timeMap[yearOf(idx)]:null,modern:idx===last};
         }finally{
           paperSize=null;[lng,lat,span,az,tilt]=previous;resize();
