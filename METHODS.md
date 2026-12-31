@@ -1,4 +1,4 @@
-# Anatolia Through Time · V19 · development · one 3D atlas
+# Anatolia Through Time · V20.11 · one 3D atlas
 
 [Launch](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=en) · [Türkçe](https://sicilyali.github.io/anadolu-zaman-atlasi/?lab=1&lang=tr)
 
@@ -234,3 +234,28 @@ The check expands the assets using the application loader and compares every rec
 [Scope, historical sources, uncertainties and test procedure](V19.md). The two-place pilot uses a 12 km local context filter around each existing gazetteer location. The civic history is contextual and is not assigned to the precise point. A map click reads its own political intersections and regional mask cell. Unknown or out-of-range phases are not extrapolated. The 0.79 longitude correction approximates local distances in western Anatolia and must not be carried over to other latitudes. Name aliases are searchable variants, not an inferred sequence of historical renamings.
 
 Styles A, B and C change rendering only. The paper grain is deterministic. The alternative palette does not constitute a certified accessibility assessment. Comparison is between discrete snapshots. Animated transitions are not historical observations.
+
+<a id="coast-history"></a>
+
+## V20.11 · Noktanın kıyı geçmişi / Coastal history at a point
+
+Keşfet bölümündeki kıyı kartı, seçilen koordinatın bölgesel su maskelerinde hangi sınıfa düştüğünü gösterir. Aynı konumda iki evrenin farklı sınıflar vermesi yalnızca model farkını gösterir. Kesin kıyı geçiş yılı, liman derinliği, gemi geçişi veya kesintisiz birikim hızı bu veriden çıkarılamaz. Su sınıfı kanal veya lagünü de içerebilir. Sınıf aynıysa iki evre arasında hiç değişim olmadığı sonucuna varılamaz.
+
+| Bölge | Yaklaşık model yılları | Her evrenin ızgarası | Kaynak ve kapsam |
+| --- | --- | --- | --- |
+| Efes | MÖ 600, 400 ve MS 1, 200, 900, 1200 | 670 × 400, yaklaşık 30 m | [Brückner ve Stock, 2023, Şekil 1](https://cnrs.hal.science/hal-04255653) · [Su maskeleri](efes-sea.png) · [Kuşaklar](efes-bands.png) |
+| Milet | MÖ 1500, 800, 300 ve MS 1, 300, 1000, 1500 | 740 × 580, yaklaşık 60 m | [Brückner, 2021, Şekil 1](https://doi.org/10.11588/propylaeum.905.c11770) · [Su maskeleri](milet-sea.png) · [Kuşaklar](milet-bands.png) |
+
+Her serinin son dilimi günümüz referansıdır. Takvim anahtarı 2026, ölçüm yılı anlamına gelmez. MS 1, çağ dönümündeki yaklaşık evrenin anahtarıdır. Model yılları arasında doğrusal ara değer üretilmez. Her atlas yılı için o yılı aşmayan son mevcut evre alınır. İlk evreden önce sonuç boş bırakılır. Altlıkta görünen modern deniz, o döneme ait veri sayılmaz. Örneğin MS 395 atlas yılı Efes'te yaklaşık MS 200, Milet'te yaklaşık MS 300 modeline karşılık gelir. Bir evreye dokunmak o evreyi kullanan ilk atlas kesitini açar.
+
+- Hücre, [bölgesel ızgaranın](src/landscape.js) kuzeybatı köşesinden hesaplanır. Doğu ve güney sınırları hariçtir. Boylam ve enlem farkları ilgili ızgara genişliği ve yüksekliğiyle orantılanıp aşağı yuvarlanır. Satır ve sütun sıfırdan başlar. Ekrandaki yumuşatma, uydu görünümü ve Milet'in yerel araştırma çizgisi hesaplamaya girmez.
+- [Su sınıfı](src/deltas.js) için ham alfa değeri 127'den büyük olmalıdır. A haritada görünen yıl, B karşılaştırma yılıdır. Turuncu A'da su ve B'de kara, mor A'da kara ve B'de su olan hücreleri gösterir. Yılları ters çevirmek renklerin yönünü değiştirir. Aynı evreye düşen ya da kapsamsız seçimlerde fark üretilmez.
+- [V13 kuşakları](#v13) ayrı görüntülerin alfa kodlarından okunur. 0 işaretli kuşak dışında, 90 komşu evreye duyarlı, 118 Milet'in yaklaşık MS 300 evresine özgü doğu kesimindeki 811 m senaryosu, 175 kıyı kenarıdır. Bunlar olasılık sınıfları değildir. İşaretsiz yerler de belirsiz olabilir. Kuşak dosyası yoksa durum bilinmiyor olarak gösterilir. Su dosyası okunamazsa sınıf üretilmez.
+- [Eph 244 ve MIL 233](cores.geojson) örnekleri sondaj envanterindeki konumu kullanır. Datum teyit edilmemiştir. Bir sondajdan alınan örneğin radyokarbon yaşı kıyının geçiş tarihi olarak kullanılmaz. Efes kayıtları için V13 envanterini güncelleyen V16 bölümüne bakın.
+- Paylaşım bağlantısı konumu, A ve B yıllarını, dili, kamera ayarlarını ve etkinse `shoreDiff=1` seçimini saklar. CSV'de eksi yıllar MÖ'dür. `model_a` ve `model_b` seçili evreyi, `first_map_year` o evreyle açılabilecek ilk atlas yılını, `regional_context` yorumun dayandığı bölgesel yayını verir. Yayınlar atlasın ürettiği her hücreyi ayrı ayrı doğrulamaz.
+
+### Reading the comparison
+
+The card reads one cell from each original regional mask. An alpha above 127 means water, including possible lagoon or channel cells. A is the displayed year. B is the comparison year. The most recent available phase at or before each year is used. No historical estimate is made before the first phase. The final slice is a modern reference. No annual interpolation or exact transition date is implied. Orange marks water at A and land at B. Purple marks the reverse. The comparison uses only the regional model, independently of local overlays or visual blending.
+
+Band codes distinguish edge cells, sensitivity to an adjacent phase and a local registration scenario in eastern Miletus around 300 CE. They are not probabilities. Unmarked cells may also be uncertain. The two core locations have unconfirmed datums. Radiocarbon dates apply to samples. The CSV includes the original coordinate, zero-based grid indices, years, phase flags, class, band and source links.

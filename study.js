@@ -11,7 +11,7 @@ export async function research(api) {
     q = new URLSearchParams(location.search);
   let open = q.has("deltas") || q.has("logs") || q.has("story") || q.has("lab") || q.has("m") || q.has("lang"),
     delay;
-  let tr = q.get("lang") !== "en",
+  let tr = (q.get("lang") || document.documentElement.lang) !== "en",
     y = +q.get("y") || 1453,
     b = +q.get("b") || 1699,
     m = q.has("m") ? +q.get("m") : 2,
@@ -234,7 +234,7 @@ export async function research(api) {
     anim,
     report = "",
     history = [],
-    enabled = [true, false, false, false, false, false],
+    enabled = [true, ...Array(8).fill(false)],
     mask = document.createElement("canvas").getContext("2d");
   const hit = (p, a, b) => p && mask.isPointInPath(p, a, b, "evenodd"),
     label = (r) => (tr && names[r.n]) || r.n,
@@ -266,6 +266,11 @@ export async function research(api) {
     for(const node of $("years").children)node.textContent=fmt(years[node.dataset.i]);
     $("current").textContent=fmt(y);
     document.documentElement.lang = tr ? "tr" : "en";
+    const heading=document.querySelector("h1.reader");
+    if(heading){
+      heading.textContent=t("Anatolia Through Time","Anadolu Zaman Atlası");
+      document.title=heading.textContent+t(" | Interactive 3D historical atlas"," | Etkileşimli 3B tarih atlası");
+    }
     put("lang", tr ? "English" : "Türkçe");
     put("share", t("Copy link", "Bağlantıyı kopyala"));
     put(
@@ -390,9 +395,11 @@ export async function research(api) {
     );
     toggle(open);
   }
+  let queuedPoint;
   function context() {
-    geo.ui();
     local.render(space,api.worldReady()?pt:null,y,geo.seas,enabled[8]);
+    geo.ui();
+    if(queuedPoint&&queuedPoint===pt&&$("shoreHistory")&&space==="explore")focusPilot();
     if(open){
       $("geo8").insertAdjacentHTML("beforeend",'<div class="row"><button data-logtoggle="1">'+(logs.open?t("Close profiles","Kesitleri kapat"):t("Ephesus · core profiles","Efes · sondaj kesitleri"))+'</button><button hidden data-logfocus="1"></button></div>');
       logs.render(y);delta.render(y,geo.seas);
@@ -937,6 +944,16 @@ export async function research(api) {
   $("split").oninput = api.draw;
   $("lang").onclick = () => {
     tr = !tr;
+    const u=new URL(location.href);
+    u.pathname=new URL(tr?'./':'./en/',document.baseURI).pathname;
+    u.searchParams.delete("lang");
+    // Preserve relative map URLs when changing the visible language route.
+    if(!document.querySelector("base")){
+      const base=document.createElement("base");
+      base.href=new URL("./",location.href).href;
+      document.head.prepend(base);
+    }else document.querySelector("base").href=document.baseURI;
+    window.history.replaceState(null,"",u);
     ui();
   };
   $("layers").onchange = async () => {
@@ -1015,6 +1032,7 @@ export async function research(api) {
       layers: enabled.map(Number).join(""),
       cut: $("split").value,
       ...(geo.story.site<0?{}:{story:geo.story.site?"milet":"efes",step:geo.story.step+1}),
+      ...(local.pair?{shoreDiff:1}:{}),
       ...(pt ? { p: pt.join(",") } : {}),
     });
   $("share").onclick = async () => {
@@ -1025,22 +1043,24 @@ export async function research(api) {
       prompt("URL", url());
     }
   };
+  const version=document.querySelector('meta[name="atlas-version"]')?.content||"20.11";
   function save(n, s) {
     let a = document.createElement("a");
     a.download = n;
     a.href = URL.createObjectURL(
-      new Blob([s], { type: "text/plain;charset=utf-8" }),
+      new Blob([s], { type: (n.endsWith(".csv")?"text/csv":"text/plain")+";charset=utf-8" }),
     );
     a.click();
   }
   $("cite").onclick = () =>
     save(
       "atlas.txt",
-      "Anatolia Through Time (v10). " +
+      "Anatolia Through Time (v"+version+"). " +
         new Date().toISOString().slice(0, 10) +
         "\n" +
         url() +
         "\n" +
+        (local.report?local.report+"\n":"") +
         $("studyInfo").innerText +
         "\n" +
         Array.from($("studyInfo").querySelectorAll("a"), (a) => a.href).join(
@@ -1082,17 +1102,13 @@ export async function research(api) {
     if (open && (!preview || m!==2 || enabled[8])) refreshInfo();
   }
   if (q.has("layers"))
-    enabled = q
-      .get("layers")
-      .slice(0, 9)
-      .split("")
-      .map((c) => c === "1");
+    enabled = Array.from({length:9},(_,i)=>q.get("layers")[i]==="1");
   $("split").value = q.get("cut") || 50;
   if (pt && (!pt.every(Number.isFinite) || pt.length !== 2)) pt = null;
   if(q.has("terrain")||q.has("story")||q.get("space")==="landscape")enabled[8]=true;
   const spaces=workspace(t,q,name=>{
     if(!name){api.paint(false);api.draw();return}
-    stop();api.stop();open=true;space=name;m=2;pt=null;
+    stop();api.stop();open=true;space=name;m=2;pt=null;local.clearPair();
     delta.set(false);logs.set(false);geo.story.close();geo.terrain.set("");
     $("geoPick").textContent="";
     enabled=Array(9).fill(false);
@@ -1112,36 +1128,62 @@ export async function research(api) {
   export19.textContent="PNG ↓";
   $("share").after(export19);
   export19.onclick=()=>snapshot(api,t("Anatolia Through Time","Anadolu Zaman Atlası")+" · "+fmt(y),[
-    t("Approximate map • V19 • Centre ","Yaklaşık harita • V19 • Merkez ")+api.camera().slice(0,2).map(n=>n.toFixed(4)).join(", "),
+    t("Approximate map • V"+version+" • Centre ","Yaklaşık harita • V"+version+" • Merkez ")+api.camera().slice(0,2).map(n=>n.toFixed(4)).join(", "),
     enabled[8]&&$("phase").textContent,
     enabled[8]&&"Stock et al. · 10.1002/esp.3914 / Herda et al. · PDIA 2016",
     geo.story.site>=0&&geo.story.step===4&&"Contains modified Copernicus Sentinel data 2025",
     (enabled[6]||enabled[7])&&$("geoNote").innerText.slice(0,100),
     geo.terrain.enabled()&&(geo.terrain.site==="efes"?"Copernicus GLO-30":"Pléiades · Miletgrabung"),
     "Natural Earth · Mapzen · Cliopatria (10.1038/s41597-025-04516-9) · Padişahlar Atlası (10.5281/zenodo.24258905)",
-    "github.com/Sicilyali/anadolu-zaman-atlasi/tree/v19-dev"
+    "github.com/Sicilyali/anadolu-zaman-atlasi/tree/v20-next"
   ]);
   const local=pilot({q,t,fmt,link,years,owners,onAction(action,value){
-    if(action==="coast"){enabled[8]=!enabled[8];ui();focusPilot();return}
+    if(action==="shoreCsv"){save(value.name+"-phases.csv",value.csv());return}
+    if(action==="change"||action==="phase"){
+      if(!enabled[8]){
+        enabled[8]=true;api.politics(true);
+        const input=$("layers").querySelectorAll("input")[8];if(input)input.checked=true;
+      }
+      if(action==="phase"&&value!==y)go(years.indexOf(value));
+      else{context();api.paint(false)}
+      if(action==="phase")focusPilot();
+      return;
+    }
+    if(action==="year"){go(years.indexOf(value));return}
+    if(action==="coast"){local.clearPair();enabled[8]=!enabled[8];ui();focusPilot();return}
     if(action==="story"){chapter(value,0);return}
     if(action==="swap"){local.other=y;go(years.indexOf(value));return}
+    if(action==="example"){visit(value.xy,true);go(years.indexOf(value.years[0]));return}
     if(action==="visit"){visit(value);return}
-    local.render(space,api.worldReady()?pt:null,y,geo.seas,enabled[8]);
+    const was=local.pair,wasRegional=local.regionalMilet;
+    context();
+    if(was||local.pair||wasRegional!==local.regionalMilet)api.paint(false);
   }});
-  function focusPilot(){const pane=document.querySelector("aside");pane.scrollTop=Math.max(0,$("past19").offsetTop-(innerWidth<=850?88:54))}
-  function visit(coords){
-    $("search").blur();stop();api.stop();pt=[...coords];
+  function focusPilot(){
+    const pane=document.querySelector("aside"),card=$("shoreHistory");
+    queuedPoint=card?null:pt;
+    const small=matchMedia("(max-width:850px),(max-height:580px)").matches;
+    pane.scrollTop=Math.max(0,(card||$("past19")).offsetTop-(small?94:62));
+  }
+  function visit(coords,example=false){
+    $("search").blur();stop();api.stop();
+    if(!example)local.clearPair();
+    pt=[...coords];
     if(space==="explore"){
       enabled=Array(9).fill(false);enabled[8]=local.near(pt);ui();
     }else refreshInfo();
-    api.place(...pt,.24,0,.12);
+    api.place(pt[0],pt[1]-(example && innerWidth<=850 ? .042 : 0),.24,0,.12);
     const pane=document.querySelector("aside");pane.classList.remove("fold");pane.scrollTop=0;
     if(space==="explore")focusPilot();
   }
   const logs=evidence(t,fmt,link);
   const delta=dashboard(t,fmt,link,q);
-  const geo = landscape({delta,ready:context,
-    state: () => ({ enabled, y, open, compare: compare() }),
+  const geo = landscape({delta,ready:()=>{context();if(local.pair||local.regionalMilet)api.paint(false)},
+    state: () => ({
+      enabled,y,open,compare:compare(),
+      pointPair:space==="explore"&&pt&&enabled[8]?local.pair:null,
+      regional:space==="explore"&&pt&&enabled[8]&&!!local.regionalMilet
+    }),
     api,
     t,
     link,
@@ -1235,6 +1277,7 @@ export async function research(api) {
     ui();
     api.place(lon, lat, size, 0, 0.16);
   };
+  await globalThis.scheduler?.yield?.();
   ui();
   return {
     local: () => open && enabled[8] && api.camera()[2] < 1.4 && !compare(),
@@ -1263,12 +1306,14 @@ export async function research(api) {
         pane.scrollTop = 0;
         return true;
       }
+      const hadPair=local.pair,wasRegional=local.regionalMilet;
       pt = [a, h];
       if(!geo.terrain.inspect(a,h))geo.nearest(a, h);
       refreshInfo();
       document.querySelector("aside").classList.remove("fold");
       document.querySelector("aside").scrollTop = 0;
       if(space==="explore")focusPilot();
+      if(hadPair||local.pair||wasRegional!==local.regionalMilet)api.paint(false);
       api.draw();
       return true;
     },
@@ -1277,6 +1322,10 @@ export async function research(api) {
          q.get("tilt")?.trim() && Number.isFinite(+q.get("tilt"))?+q.get("tilt"):0.35]
       : null,
     restore() {
+      if(pt&&space==="explore"){
+        document.querySelector("aside").classList.remove("fold");
+        focusPilot();
+      }
       if(["efes","milet"].includes(q.get("story")))return chapter(+(q.get("story")==="milet"),Number(q.get("step")||1)-1);
     },
   };

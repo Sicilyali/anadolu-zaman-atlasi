@@ -1,1 +1,0 @@
-self.onmessage=({data:{id:f,w:n,h:d,cells:g}})=>{try{let a=new ImageData(n,d),t=new Uint8Array(n*d);for(let e=0;e<t.length;e++){t[e]=g[2*e];let o=g[2*e+1],s=4*e;a.data[s]=a.data[s+1]=a.data[s+2]=o,a.data[s+3]=255}self.postMessage({id:f,image:a,dem:t},[a.data.buffer,t.buffer])}catch{self.postMessage({id:f})}};

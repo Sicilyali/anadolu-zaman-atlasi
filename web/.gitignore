@@ -1,0 +1,10 @@
+.next/
+node_modules/
+out/
+public/
+next-env.d.ts
+*.tsbuildinfo
+
+__pycache__/
+.lighthouseci/
+lh-report/

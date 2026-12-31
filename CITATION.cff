@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Cite the software and the individual datasets used in your map."
+title: "Anadolu Zaman Atlası / Anatolia Through Time"
+type: software
+authors:
+  - name: "Sicilyali"
+    website: "https://github.com/Sicilyali"
+version: "20.11"
+repository-code: "https://github.com/Sicilyali/anadolu-zaman-atlasi"
+url: "https://sicilyali.github.io/anadolu-zaman-atlasi/"
+license: MIT
+keywords:
+  - historical GIS
+  - Anatolia
+  - archaeology
+  - historical geography
+  - coastal geomorphology
