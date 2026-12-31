@@ -1447,7 +1447,7 @@ function labels(i, alpha, live) {
     ctx.strokeText(t, u, v);
     ctx.fillStyle = !dark()?"#283735":big ? "#fff3d3" : r.star ? "#ffe098" : "#f6f1e6";
     ctx.fillText(t, u, v);
-    if (live) hit.push([u, v, w + 2, sz * 0.6, r]);
+    if (live) hit.push([u, v, w + 2, sz * 0.6, r, t, sz, big]);
     return true;
   }
   if (stars)
@@ -2649,7 +2649,7 @@ async function init() {
         if(!gl)tilt=0;
         rebuild();
       },
-      async print(width,values){
+      async print(width,values,vector=false){
         const previous=cameraState();
         try{
           clearTimeout(refresh);cancelAnimationFrame(move);cancelAnimationFrame(motionFrame);
@@ -2662,7 +2662,17 @@ async function init() {
           if(flat.width!==width*2 || (gl && (flat.getContext("webgl2").isContextLost()||flat.getContext("webgl2").drawingBufferWidth!==flat.width)))throw Error("GPU");
           const image=raster(flat.width,flat.height),g=image.getContext("2d");
           g.drawImage(flat,0,0);g.drawImage(cv,0,0);
-          return {image,pxLon:k*S*dpr,pxLat:S*dpr,km:111.32*Math.cos(lat*Math.PI/180)/(k*S*dpr),
+          const data=vector?{
+            year:stamp(idx),land:span>90?coarse:fine,
+            labels:hit.filter(row=>row[5]).map(([u,v,,,r,text,size,big])=>({u:u*dpr,v:v*dpr,text,size:size*dpr,big})),
+            rows:inFrame(epochs[idx][3],box).map(r=>({
+              id:r.id,name:englishBoot?(r.source||(r.id==="dynasty"?"Ottoman Empire":r.n)):r.n,
+              city:r.city,x:r.x,y:r.y,major:!!r.star,shape:shapes.get(r.p),color:mapColors().tint[r.c],
+              source:r.id==="dynasty"?"Padişahlar Atlası":r.source?"Cliopatria":idx===last?"Natural Earth":"Atlas compilation",
+              from:r.from??null,to:r.to??null,record:r.source||r.id
+            }))
+          }:null;
+          return {data,image,pxLon:k*S*dpr,pxLat:S*dpr,km:111.32*Math.cos(lat*Math.PI/180)/(k*S*dpr),
             model:ott(idx)?timeMap[yearOf(idx)]:null,modern:idx===last};
         }finally{
           paperSize=null;[lng,lat,span,az,tilt]=previous;resize();

@@ -33,6 +33,8 @@ export function openPair({years,fmt,t,y,camera,lang}){
  <label><input type="checkbox" id="graticule" checked> ${t("Geographic grid","Koordinat ağı")}</label>
  <label><input type="checkbox" id="symbols" checked> ${t("Legend","Lejant")}</label>
  <button id="applyPrint">${t("Done","Tamam")}</button></div></details>
+ <select id="geoFormat" aria-label="${t("Export format","Aktarım biçimi")}"><option value="vector">${t("Vector PDF","Vektör PDF")}</option><option value="svg">SVG</option><option value="tif">GeoTIFF</option><option value="json">GeoJSON</option><option value="qgis">QGIS ZIP</option></select>
+ <button id="exportGIS">${t("Export","Aktar")}</button>
  <button id="paper">A4 PNG</button><button id="pdfOut">PDF</button><button id="closeTwin" aria-label="${t("Close","Kapat")}">×</button></div>
  <div class="maps"></div><div class="bar">${t("Click to query both dates · Drag to pan, scroll to zoom. Outlines are approximate. Unmapped areas may lack records. Print resets north and tilt.","İki yılı sorgulamak için haritaya dokunun. Kaydırma ve yakınlaştırma bağlıdır. Sınırlar yaklaşık. Boş alanlarda veri eksik olabilir. Baskı kuzey yukarı ve eğimsizdir.")}</div>`;
  document.body.append(d);d.showModal();
@@ -75,7 +77,8 @@ export function openPair({years,fmt,t,y,camera,lang}){
  $("#applyPrint").onclick=()=>$("details").open=false;
  $("#paper").onclick=()=>render(false);
  $("#pdfOut").onclick=()=>render(true);
- async function render(pdf){
+ $("#exportGIS").onclick=()=>render(false,$("#geoFormat").value);
+ async function render(pdf,format){
    $("details").open=false;
    const opts={pdf,title:$("#mapTitle").value.trim(),author:$("#byline").value.trim(),grid:$("#graticule").checked,legend:$("#symbols").checked};
    sync();lock(true);
@@ -86,9 +89,12 @@ export function openPair({years,fmt,t,y,camera,lang}){
      const sheets=[];
      for(const i of which){
        if(panes[i].index()!==+dates[i].value)throw Error("Date mismatch");
-       sheets.push({...await panes[i].print(layout?1620:810,view),name:"AB"[i]+"   /   "+title(panes[i].index())});
+       sheets.push({...await panes[i].print(layout?1620:810,view,!!format),name:"AB"[i]+"   /   "+title(panes[i].index())});
      }
-     if(d.open)await poster(sheets,view,t,opts);
+     if(d.open&&format){
+       const {output}=await import("./gis.js?v=20.12");
+       await output(sheets,view,t,opts,format);
+     }else if(d.open)await poster(sheets,view,t,opts);
      message();
    }catch(e){console.error(e);status.textContent=t("Export failed. Try one panel.","Çıktı alınamadı. Tek panel deneyin.")}
    finally{lock(false)}
