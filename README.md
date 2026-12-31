@@ -4,6 +4,8 @@
 
 ![1453 siyasi haritasından bir kesit](kapak.webp)
 
+[Ders föyü](docs/iki-liman.pdf) · [Basın kiti](docs/basin.md) · [Tanıtım videosu](web/press/Anadolu-Zaman-Atlasi.mp4) · [Test ölçümleri](docs/validation.md)
+
 ## Liman kenti Efes bugün neden denizden uzakta?
 
 Bir haritada bir kıyı çizgisini görmek kolay. O çizginin hangi yıla, hangi araştırmaya ve hangi belirsizliklere dayandığını anlamak daha zor. Atlas, siyasi sınırları ve fiziki çevredeki değişimleri aynı üç boyutlu haritada incelemeye yarar. Öğrenciler bir noktadan başlayabilir. Araştırmacılar aynı görünümü paylaşabilir ve model sonuçlarını kaynaklarıyla indirebilir.

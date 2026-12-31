@@ -1,7 +1,7 @@
 name: Atlas
 on:
   push:
-    branches: [main, v20-next]
+    branches: [main, v20-next, release/v20.11]
   pull_request:
     branches: [main, v20-next]
   workflow_dispatch:
@@ -68,11 +68,21 @@ jobs:
           test -s web/out/v20-preview/v19.3/index.html
           test -s web/out/v20-preview/atlas-20.11.html
           cp README.md CONTRIBUTING.md web/out/
+          mkdir -p web/out/web
+          cp -a docs journal web/out/
+          cp -a web/press web/out/web/
+          cp web/README.md web/out/web/
+          cp docs/iki-liman.pdf web/press/Anadolu-Zaman-Atlasi.mp4 .
+          zip -q basin-kiti.zip kapak.webp og.jpg mobile.png web/press/desktop.webp web/press/milet.webp web/press/Anadolu-Zaman-Atlasi.mp4 docs/basin.md docs/iki-liman.pdf THIRD_PARTY_NOTICES.md METHODS.md CITATION.cff
           (cd web/out && zip -qr ../../anadolu-zaman-atlasi-v20.11.zip . -x 'v19-preview/*' 'v20-preview/*')
       - uses: actions/upload-artifact@v4
         with:
           name: atlas-release
-          path: anadolu-zaman-atlasi-v20.11.zip
+          path: |
+            anadolu-zaman-atlasi-v20.11.zip
+            basin-kiti.zip
+            iki-liman.pdf
+            Anadolu-Zaman-Atlasi.mp4
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
@@ -91,8 +101,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
   release:
-    needs: deploy
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release/v20.11'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -105,7 +115,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh label create 'veri doğrulama' --color 326659 --description 'Bilimsel kaynak ve konum kontrolü' --force
+          if ! gh label list --limit 200 --json name --jq '.[].name' | grep -Fxq 'veri doğrulama'; then
+            gh label create 'veri doğrulama' --color 326659 --description 'Bilimsel kaynak ve konum kontrolü'
+          fi
           if ! gh release view v20.11 >/dev/null 2>&1; then
-            gh release create v20.11 --target "$GITHUB_SHA" --title 'Anadolu Zaman Atlası · v20.11' --notes 'Efes ve Milet kıyı geçmişi, TR/EN sayfalar, veri kaynakları ve yeniden üretilebilir CSV. ZIP içindeki lisans notlarını inceleyin. Yerel kullanım için HTTP sunucusu gerekir.' anadolu-zaman-atlasi-v20.11.zip
+            gh release create v20.11 --target "$GITHUB_SHA" --title 'Anadolu Zaman Atlası · v20.11' --notes 'Efes ve Milet kıyı geçmişi, TR/EN sayfalar, veri kaynakları ve yeniden üretilebilir CSV. ZIP içindeki lisans notlarını inceleyin. Yerel kullanım için HTTP sunucusu gerekir. Kıyı modelleri yaklaşık evrelerdir. ZIP dosyasında ders föyü ve basın materyalleri yer alır.' anadolu-zaman-atlasi-v20.11.zip basin-kiti.zip iki-liman.pdf Anadolu-Zaman-Atlasi.mp4
           fi
