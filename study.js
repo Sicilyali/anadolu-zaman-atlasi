@@ -1127,6 +1127,12 @@ export async function research(api) {
   const export19=document.createElement("button");
   export19.textContent="PNG ↓";
   $("share").after(export19);
+  const note1878=document.createElement("a");
+  note1878.href=new URL("src/1878.html",document.baseURI).href;
+  note1878.style.cssText="display:block;padding:10px 4px;color:inherit;font-size:14px;text-decoration:underline";
+  const label1878=()=>note1878.textContent=t("1878 · Why do the areas differ?","1878 · Alanlar neden farklı?");
+  label1878();$("lang").addEventListener("click",label1878);
+  $("share").parentElement.after(note1878);
   export19.onclick=()=>snapshot(api,t("Anatolia Through Time","Anadolu Zaman Atlası")+" · "+fmt(y),[
     t("Approximate map • V"+version+" • Centre ","Yaklaşık harita • V"+version+" • Merkez ")+api.camera().slice(0,2).map(n=>n.toFixed(4)).join(", "),
     enabled[8]&&$("phase").textContent,
