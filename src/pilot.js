@@ -29,21 +29,22 @@ export function pilot({q,t,fmt,link,years,owners,onAction}){
  let mod,pending,broken=false,view,show=q.get("shoreDiff")==="1";
  const key=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i').trim();
  const nearby=pt=>cases.findIndex(c=>Math.hypot((pt[0]-c.xy[0])*.79,pt[1]-c.xy[1])*111<=12);
+ const exampleButtons=()=>'<h3>'+t('How did the coast change?','Kıyı nasıl değişti?')+'</h3>'+
+       '<small>'+t('Compare two models at a core location.','Bir sondaj konumunda iki kıyı modelini karşılaştır.')+'</small><div class="row">'+
+       examples.map((ex,i)=>'<button data-example="'+i+'">'+cases[i].names.split(' · ')[t(2,0)]+' · '+ex.code+'</button>').join('')+'</div>';
  function render(space,pt,y,seas,coast){
    const focused=panel.contains(document.activeElement)?document.activeElement.id:"";
    view=null;
    panel.replaceChildren();
    if(space==='stories'){
-     panel.innerHTML=cases.map((c,i)=>'<button class="question" data-tell="'+i+'">'+(i?t('How did the gulf at Miletus fill in?','Milet Körfezi nasıl doldu?'):t('Why is Ephesus inland today?','Efes neden bugün denizden uzakta?'))+' ›</button>').join('');
+     panel.innerHTML=cases.map((c,i)=>'<button class="question" data-tell="'+i+'">'+(i?t('How did the gulf at Miletus fill in?','Milet Körfezi nasıl doldu?'):t('Why is Ephesus inland today?','Efes neden bugün denizden uzakta?'))+' ›</button>').join('')+exampleButtons();
      return;
    }
    if(space!=='explore')return;
    let html='<h3>'+t('What was here before?','Burada eskiden ne vardı?')+'</h3><div class="row">'+buttons()+'</div>';
    if(!pt){
      panel.innerHTML=html+'<small>'+t('Pick a point or search for a place.','Haritadan bir nokta seç veya yer ara.')+'</small>'+
-       '<h3>'+t('How did the coast change?','Kıyı nasıl değişti?')+'</h3>'+
-       '<small>'+t('Compare two models at a core location.','Bir sondaj konumunda iki kıyı modelini karşılaştır.')+'</small><div class="row">'+
-       examples.map((ex,i)=>'<button data-example="'+i+'">'+cases[i].names.split(' · ')[t(2,0)]+' · '+ex.code+'</button>').join('')+'</div>';
+       exampleButtons();
      return;
    }
    html+='<p>'+pt[1].toFixed(4)+'° · '+pt[0].toFixed(4)+'°</p>';

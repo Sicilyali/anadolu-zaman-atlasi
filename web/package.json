@@ -13,9 +13,14 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "clipper-lib": "6.4.2",
+    "dejavu-fonts-ttf": "2.37.3",
+    "fflate": "0.8.4",
+    "jspdf": "4.2.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "sql.js": "1.17.0",
     "typescript": "5.9.3"
   },
   "devDependencies": {

@@ -23,3 +23,28 @@ body #scale,body #years button,body header button,body #hint,body #yearbox input
 @media(max-width:370px){body header{gap:1px}body header>button{padding-inline:1px}}
 @media(max-height:580px){body nav{display:grid;grid-template-columns:repeat(2,44px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Short landscape phones: keep the centre of the map clear of the sheet. */
+@media (orientation:landscape) and (max-height:480px) and (min-width:568px){
+ body{--atlas-side:clamp(280px,39vw,348px)}
+ body aside:not(.fold),body aside.lab:not(.fold),
+ body aside.lab:has(#shoreHistory):not(.fold):not(.tall){
+   left:8px;right:auto;bottom:81px;width:var(--atlas-side);
+   height:auto;max-height:min(55dvh,calc(100dvh - 133px));scroll-padding-top:46px
+ }
+ body aside.tall:not(.fold),body aside.lab.tall:not(.fold){height:calc(100dvh - 133px);max-height:calc(100dvh - 133px)}
+ body aside:not(.fold) #spaces{position:static}
+ body aside.fold,body aside.fold.lab{
+   left:8px;right:auto;bottom:81px;width:168px;height:46px;padding:0 4px;overflow:hidden
+ }
+ body aside.fold #spaces{display:none!important}
+ body:has(aside:not(.fold)) #navtime{
+   left:calc(var(--atlas-side) + 14px);max-width:calc(100vw - var(--atlas-side) - 78px)
+ }
+ body:has(aside:not(.fold)) #navtime #jump{flex:1;min-width:0}
+ body #guide,body #guide:has(#chapter:not([hidden])){
+   top:100px;right:104px;width:auto;max-height:min(30dvh,calc(100dvh - 184px))
+ }
+ body:has(aside:not(.fold)) #guide{left:calc(var(--atlas-side) + 14px)}
+ body nav{top:min(108px,calc(100dvh - 209px));grid-template-columns:repeat(2,44px);gap:0;padding:0}
+}

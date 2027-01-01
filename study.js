@@ -395,7 +395,7 @@ export async function research(api) {
     );
     toggle(open);
   }
-  let queuedPoint;
+  let queuedPoint,exampleFocus;
   function context() {
     local.render(space,api.worldReady()?pt:null,y,geo.seas,enabled[8]);
     geo.ui();
@@ -674,7 +674,11 @@ export async function research(api) {
         : t("Show differences", "Farkları göster"),
     );
     let left = m === 0 ? "Cliopatria " + y : "A · " + y,
-      right = m === 0 ? "Padişahlar " + y : "B · " + b;
+      right = m === 0 ? "Padişahlar " + keys[y] : "B · " + b;
+    if(m===1){
+      left+=" → "+keys[y];
+      right+=" → "+keys[b];
+    }
     put(
       "pair",
       m === 2
@@ -694,6 +698,7 @@ export async function research(api) {
           (m !== 2 && (!A || !B)
             ? t(" · □ Missing layer", " · □ Katman yok")
             : "");
+    if(m===1)$("swatch").append(t(" · Ottoman only. Background A. → model year"," · Yalnız Osmanlı. Altlık A. → model yılı"));
     put("range", world(y).length + t(" records", " kayıt"));
     let o = ott(y)[0],
       src =
@@ -954,7 +959,7 @@ export async function research(api) {
       document.head.prepend(base);
     }else document.querySelector("base").href=document.baseURI;
     window.history.replaceState(null,"",u);
-    ui();
+    ui();api.refreshEvidence();
   };
   $("layers").onchange = async () => {
     const turnoverInput=$("layers").querySelectorAll("input")[5];
@@ -1100,6 +1105,13 @@ export async function research(api) {
     y = years[i];
     clearTimeout(delay);
     if (open && (!preview || m!==2 || enabled[8])) refreshInfo();
+    // atlas.update resets the sheet after sync, even if the coast model is cached.
+    if(exampleFocus){
+      const target=exampleFocus;exampleFocus=null;
+      queueMicrotask(()=>{
+        if(open&&space==="explore"&&pt===target.point&&y===target.year)focusPilot();
+      });
+    }
   }
   if (q.has("layers"))
     enabled = Array.from({length:9},(_,i)=>q.get("layers")[i]==="1");
@@ -1133,8 +1145,9 @@ export async function research(api) {
   const label1878=()=>note1878.textContent=t("1878 · Why do the areas differ?","1878 · Alanlar neden farklı?");
   label1878();$("lang").addEventListener("click",label1878);
   $("share").parentElement.after(note1878);
-  export19.onclick=()=>snapshot(api,t("Anatolia Through Time","Anadolu Zaman Atlası")+" · "+fmt(y),[
+  const capture=()=>snapshot(api,t("Anatolia Through Time","Anadolu Zaman Atlası")+" · "+fmt(y),[
     t("Approximate map • V"+version+" • Centre ","Yaklaşık harita • V"+version+" • Merkez ")+api.camera().slice(0,2).map(n=>n.toFixed(4)).join(", "),
+    compare()&&[$("pair").textContent,$("swatch").textContent].join(" · "),
     enabled[8]&&$("phase").textContent,
     enabled[8]&&"Stock et al. · 10.1002/esp.3914 / Herda et al. · PDIA 2016",
     geo.story.site>=0&&geo.story.step===4&&"Contains modified Copernicus Sentinel data 2025",
@@ -1143,6 +1156,44 @@ export async function research(api) {
     "Natural Earth · Mapzen · Cliopatria (10.1038/s41597-025-04516-9) · Padişahlar Atlası (10.5281/zenodo.24258905)",
     "github.com/Sicilyali/anadolu-zaman-atlasi/tree/v20-next"
   ]);
+  export19.onclick=()=>capture().save();
+  const pairButton=document.createElement("button");
+  pairButton.type="button";
+  let first=null;
+  function pairLabel(){
+    pairButton.textContent=first?"B → PNG":"A + B";
+    pairButton.title=first?t("Save both dates or click again in the same year to cancel","İki tarihi kaydet veya aynı yılda tekrar basarak iptal et"):t("Capture A, change year, then capture B","A’yı al, yılı değiştir, B’yi al");
+    pairButton.setAttribute("aria-label",pairButton.title);
+  }
+  pairLabel();
+  $("lang").addEventListener("click",pairLabel);
+  export19.after(pairButton);
+  if(window===parent){
+    const twin=document.createElement("button");
+    twin.id="twinLaunch";
+    const label=()=>twin.textContent=t("Dual map · A4","Çift harita · A4");
+    label();$("lang").addEventListener("click",label);
+    twin.style.cssText="width:100%;margin:4px 0;min-height:44px";
+    $("share").parentElement.append(twin);
+    $("share").parentElement.style.flexWrap="wrap";
+    twin.onclick=async()=>{
+      api.stop();twin.disabled=true;
+      try{
+        const {openPair}=await import(new URL("src/twin.js?v=20.12",document.baseURI).href);
+        openPair({years,fmt,t,y,camera:api.camera(),lang:tr?"tr":"en"});
+      }catch{alert(t("Could not load comparison","Karşılaştırma yüklenemedi"))}
+      finally{twin.disabled=false}
+    };
+  }
+  pairButton.onclick=()=>{
+    if(!first){first={year:y,frame:capture(),camera:api.camera()};pairLabel();return}
+    if(y!==first.year){
+      if(api.camera().some((n,i)=>Math.abs(n-first.camera[i])>1e-5)&&
+        !confirm(t("Camera changed. Save different views?","Kamera değişti. Farklı görünümler kaydedilsin mi?")))return;
+      capture().save(first.frame);
+    }
+    first=null;pairLabel();
+  };
   const local=pilot({q,t,fmt,link,years,owners,onAction(action,value){
     if(action==="shoreCsv"){save(value.name+"-phases.csv",value.csv());return}
     if(action==="change"||action==="phase"){
@@ -1159,7 +1210,15 @@ export async function research(api) {
     if(action==="coast"){local.clearPair();enabled[8]=!enabled[8];ui();focusPilot();return}
     if(action==="story"){chapter(value,0);return}
     if(action==="swap"){local.other=y;go(years.indexOf(value));return}
-    if(action==="example"){visit(value.xy,true);go(years.indexOf(value.years[0]));return}
+    if(action==="example"){
+      // Shore cards belong to Explore. Stop any scheduled chapter before rendering the point.
+      if(space==="stories"){
+        geo.story.close();space="explore";$("geoPick").textContent="";
+      }
+      visit(value.xy,true);
+      exampleFocus={point:pt,year:value.years[0]};
+      go(years.indexOf(value.years[0]));return;
+    }
     if(action==="visit"){visit(value);return}
     const was=local.pair,wasRegional=local.regionalMilet;
     context();
@@ -1308,8 +1367,13 @@ export async function research(api) {
       api.stop();
       if (space!=="explore"&&geo.rivers.click(sx, sy)) {
         const pane = document.querySelector("aside");
+        // Stories hides geoPick. Reveal the selected feature without moving the map.
+        if(space==="stories"){
+          geo.story.close();space="landscape";ui();
+        }
         pane.classList.remove("fold");
-        pane.scrollTop = 0;
+        const pick=$("geoPick");
+        pane.scrollTop=Math.max(0,pick.getBoundingClientRect().top-pane.getBoundingClientRect().top+pane.scrollTop-94);
         return true;
       }
       const hadPair=local.pair,wasRegional=local.regionalMilet;

@@ -9,7 +9,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const to=join(root,'web/public');
 rmSync(to,{recursive:true,force:true});mkdirSync(to);
 for(const file of readdirSync(root)){
-  if(['src','terrain','assets18','study.js','.nojekyll','METHODS.md','V19.md','research.html'].includes(file)||/\.(bin|geojson|webp|png|jpg)$/.test(file))
+  if(['src','terrain','assets18','study.js','.nojekyll','METHODS.md','V19.md','research.html','Osmanli-1878-v6.html','Kaynaklar-1878.csv'].includes(file)||/\.(bin|geojson|webp|png|jpg)$/.test(file))
     cpSync(join(root,file),join(to,file),{recursive:true});
 }
 cpSync(join(root,'sw.js'),join(to,'sw.js'));
@@ -37,3 +37,12 @@ await build({...settings,entryPoints:['../src/atlas.js'],outfile:join(to,'src/ma
     }
   }]});
 await import('./brand.mjs');
+
+// Export dependencies stay off the interactive startup path.
+await build({entryPoints:['gis.mjs'],outfile:join(to,'src/gis.js'),bundle:true,format:'esm',minify:true,legalComments:'inline',external:['./geopackage.js'],loader:{'.ttf':'base64'}});
+for(const dep of ['fflate','jspdf','dejavu-fonts-ttf']){
+  cpSync('node_modules/'+dep+'/LICENSE',join(to,'src/'+dep+'-LICENSE.txt'));
+}
+await build({entryPoints:['geopackage.mjs'],outfile:join(to,'src/geopackage.js'),bundle:true,format:'esm',minify:true,legalComments:'inline',external:['node:*','fs','path','crypto','module','url']});
+cpSync('node_modules/sql.js/LICENSE',join(to,'src/sql.js-LICENSE.txt'));
+await build({entryPoints:['areas.mjs'],outfile:join(to,'src/areas.js'),bundle:true,format:'esm',minify:true,legalComments:'inline'});
